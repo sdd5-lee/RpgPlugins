@@ -106,6 +106,12 @@ public class RandomBoxListener implements Listener {
             return;
         }
 
+        // 돈을 빼기 전에 상자가 비었는지 먼저 확인한다.
+        if (boxManager.getContents(data.boxName).isEmpty()) {
+            player.sendMessage("§c[!] 이 랜덤상자는 비어있습니다. 관리자에게 문의하세요.");
+            return;
+        }
+
         if (data.cost > 0) {
             if (!bankAvailable) {
                 player.sendMessage("§c[!] 결제 시스템을 사용할 수 없어 이 뽑기 블록은 현재 이용할 수 없습니다.");
