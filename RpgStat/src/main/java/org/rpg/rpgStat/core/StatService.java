@@ -1,0 +1,648 @@
+package org.rpg.rpgStat.core;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.rpg.rpgStat.api.BuffView;
+import org.rpg.rpgStat.api.DamageRequest;
+import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.GeneralStat;
+import org.rpg.rpgStat.api.MobProfile;
+import org.rpg.rpgStat.api.MobStatProvider;
+import org.rpg.rpgStat.api.RpgBuffApplyEvent;
+import org.rpg.rpgStat.api.RpgStatApi;
+import org.rpg.rpgStat.api.RpgStatChangeEvent;
+import org.rpg.rpgStat.api.StatModifier;
+import org.rpg.rpgStat.api.StatSnapshot;
+import org.rpg.rpgStat.buff.ActiveBuff;
+import org.rpg.rpgStat.buff.BuffDefinition;
+import org.rpg.rpgStat.buff.BuffRegistry;
+import org.rpg.rpgStat.player.PlayerData;
+import org.rpg.rpgStat.player.PlayerDataStore;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+
+/** 스탯, 포인트, 효과, 피해 요청을 관리한다. 메인 스레드에서만 쓴다. */
+public final class StatService implements RpgStatApi {
+
+    /** {@link #dealDamage}가 만든 피해를 이벤트에서 알아보기 위한 정보. */
+    public static final class PendingDamage {
+        public final LivingEntity attacker;
+        public final LivingEntity victim;
+        public final DamageRequest request;
+        private boolean applied;
+
+        private PendingDamage(LivingEntity attacker, LivingEntity victim, DamageRequest request) {
+            this.attacker = attacker;
+            this.victim = victim;
+            this.request = request;
+        }
+
+        public void markApplied() {
+            applied = true;
+        }
+    }
+
+    private final JavaPlugin plugin;
+    private final Settings settings;
+    private final BuffRegistry buffs;
+    private final PlayerDataStore store;
+    private final Map<UUID, EntityState> states = new HashMap<>();
+    private final Map<UUID, PlayerData> players = new HashMap<>();
+    private final List<MobStatProvider> providers = new ArrayList<>();
+    private PendingDamage pending;
+    private boolean warnedHealthLimit;
+
+    private final NamespacedKey healthKey;
+    private final NamespacedKey attackSpeedKey;
+    private final NamespacedKey moveSpeedKey;
+    private final NamespacedKey rootKey;
+
+    public StatService(JavaPlugin plugin, Settings settings, BuffRegistry buffs, PlayerDataStore store) {
+        this.plugin = plugin;
+        this.settings = settings;
+        this.buffs = buffs;
+        this.store = store;
+        healthKey = new NamespacedKey(plugin, "max_health");
+        attackSpeedKey = new NamespacedKey(plugin, "attack_speed");
+        moveSpeedKey = new NamespacedKey(plugin, "move_speed");
+        rootKey = new NamespacedKey(plugin, "root");
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    public BuffRegistry buffRegistry() {
+        return buffs;
+    }
+
+    // ==========================================
+    // 접속과 종료
+    // ==========================================
+
+    public void join(Player player, PlayerData data) {
+        UUID uuid = player.getUniqueId();
+        players.put(uuid, data);
+        EntityState state = new EntityState();
+        for (PlayerData.SavedBuff saved : data.buffs()) {
+            BuffDefinition definition = buffs.find(saved.id());
+            if (definition == null || saved.ticks() <= 0 || saved.tier() < 1 || saved.tier() > BuffDefinition.MAX_TIER) continue;
+            state.buffs.put(definition.id(), new ActiveBuff(definition, saved.tier(), saved.ticks(), saved.source(),
+                    saved.sourceAttack(), saved.shield()));
+        }
+        states.put(uuid, state);
+        recalculate(player);
+        player.setHealthScale(20);
+        if (!player.isDead() && data.healthRatio() > 0) {
+            player.setHealth(Math.max(1, data.healthRatio() * maxHealth(player)));
+        }
+    }
+
+    public void quit(Player player) {
+        PlayerData data = players.remove(player.getUniqueId());
+        if (data == null) return;
+        capture(player, data);
+        data.takeDirty();
+        store.save(player.getUniqueId(), data);
+        states.remove(player.getUniqueId());
+        clearAttributes(player);
+    }
+
+    /** 바뀐 유저만 저장한다. */
+    public void saveDirty() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            PlayerData data = players.get(player.getUniqueId());
+            if (data == null || !data.takeDirty()) continue;
+            capture(player, data);
+            data.takeDirty();
+            store.save(player.getUniqueId(), data);
+        }
+    }
+
+    private void capture(Player player, PlayerData data) {
+        data.setHealthRatio(player.isDead() ? 1 : Math.clamp(player.getHealth() / maxHealth(player), 0, 1));
+        List<PlayerData.SavedBuff> saved = new ArrayList<>();
+        for (ActiveBuff buff : state(player).buffs.values()) {
+            saved.add(new PlayerData.SavedBuff(buff.definition().id(), buff.tier(), buff.remainingTicks(), buff.source(),
+                    buff.sourceAttack(), buff.shield()));
+        }
+        data.setBuffs(saved);
+    }
+
+    public PlayerData data(Player player) {
+        PlayerData data = players.get(player.getUniqueId());
+        if (data == null) throw new IllegalStateException("스탯을 아직 불러오지 않은 유저입니다: " + player.getUniqueId());
+        return data;
+    }
+
+    /** 월드에서 사라진 몬스터의 상태를 지운다. */
+    public void forget(LivingEntity entity) {
+        if (states.remove(entity.getUniqueId()) != null) clearAttributes(entity);
+    }
+
+    // ==========================================
+    // 스탯
+    // ==========================================
+
+    private EntityState state(LivingEntity entity) {
+        EntityState state = states.get(entity.getUniqueId());
+        if (state == null) {
+            state = new EntityState();
+            if (!(entity instanceof Player)) state.profile = findProfile(entity);
+            states.put(entity.getUniqueId(), state);
+        }
+        if (state.stats == null) recalculate(entity, state);
+        return state;
+    }
+
+    private MobProfile findProfile(LivingEntity entity) {
+        for (MobStatProvider provider : providers) {
+            MobProfile profile = provider.getProfile(entity);
+            if (profile != null) return profile;
+        }
+        return null;
+    }
+
+    /** 스탯을 불러온 유저이거나 RPG 몬스터면 true. 나머지 바닐라 몬스터는 자기 피해 수치를 그대로 쓴다. */
+    public boolean hasOwnStats(LivingEntity entity) {
+        return players.containsKey(entity.getUniqueId()) || state(entity).profile != null;
+    }
+
+    /** 스탯이나 효과가 하나라도 있으면 true. */
+    public boolean isManaged(LivingEntity entity) {
+        if (hasOwnStats(entity)) return true;
+        EntityState state = state(entity);
+        return !state.buffs.isEmpty() || !state.sources.isEmpty();
+    }
+
+    @Override
+    public StatSnapshot getStats(LivingEntity entity) {
+        return state(entity).stats;
+    }
+
+    /** 지금 스탯에 변화를 더해서 계산만 해 본다. */
+    public StatSnapshot statsWith(LivingEntity entity, Collection<StatModifier> extra) {
+        EntityState state = state(entity);
+        List<StatModifier> modifiers = state.modifiers();
+        modifiers.addAll(extra);
+        return calculate(entity, state, modifiers);
+    }
+
+    private StatSnapshot calculate(LivingEntity entity, EntityState state, List<StatModifier> modifiers) {
+        PlayerData data = players.get(entity.getUniqueId()); // NPC처럼 접속하지 않은 유저 엔티티는 없다
+        if (data != null) {
+            return settings.calculator.calculate(data.level(), settings.playerBase(data.level()), data.points(), modifiers);
+        }
+        Map<DetailStat, Double> base = new EnumMap<>(DetailStat.class);
+        base.put(DetailStat.CRIT_DAMAGE, 150.0);
+        AttributeInstance health = entity.getAttribute(Attribute.MAX_HEALTH);
+        base.put(DetailStat.MAX_HEALTH, health == null ? 20.0 : health.getBaseValue());
+        if (state.profile != null) base.putAll(state.profile.stats());
+        int level = state.profile == null ? 1 : state.profile.level();
+        return settings.calculator.calculate(level, base, Map.of(), modifiers);
+    }
+
+    public void recalculate(LivingEntity entity) {
+        EntityState state = states.get(entity.getUniqueId());
+        if (state == null) state(entity);
+        else recalculate(entity, state);
+    }
+
+    private void recalculate(LivingEntity entity, EntityState state) {
+        state.stats = calculate(entity, state, state.modifiers());
+        applyAttributes(entity, state);
+        Bukkit.getPluginManager().callEvent(new RpgStatChangeEvent(entity, state.stats));
+    }
+
+    @Override
+    public void setSource(LivingEntity entity, String source, Collection<StatModifier> modifiers) {
+        EntityState state = state(entity);
+        List<StatModifier> next = List.copyOf(modifiers);
+        List<StatModifier> previous = next.isEmpty() ? state.sources.remove(source) : state.sources.put(source, next);
+        if (next.equals(previous == null ? List.of() : previous)) return;
+        recalculate(entity, state);
+    }
+
+    @Override
+    public void removeSource(LivingEntity entity, String source) {
+        setSource(entity, source, List.of());
+    }
+
+    @Override
+    public void registerMobProvider(MobStatProvider provider) {
+        providers.add(provider);
+        reloadProfiles();
+    }
+
+    @Override
+    public void unregisterMobProvider(MobStatProvider provider) {
+        if (providers.remove(provider)) reloadProfiles();
+    }
+
+    private void reloadProfiles() {
+        for (UUID uuid : List.copyOf(states.keySet())) {
+            if (Bukkit.getEntity(uuid) instanceof LivingEntity entity) refreshMob(entity);
+        }
+    }
+
+    @Override
+    public void refreshMob(LivingEntity entity) {
+        if (entity instanceof Player) return;
+        EntityState state = state(entity);
+        state.profile = findProfile(entity);
+        recalculate(entity, state);
+    }
+
+    // ==========================================
+    // 바닐라 속성에 반영
+    // ==========================================
+
+    public double maxHealth(LivingEntity entity) {
+        AttributeInstance attribute = entity.getAttribute(Attribute.MAX_HEALTH);
+        return attribute == null ? 20 : Math.max(1, attribute.getValue());
+    }
+
+    private void applyAttributes(LivingEntity entity, EntityState state) {
+        StatSnapshot stats = state.stats;
+        AttributeInstance health = entity.getAttribute(Attribute.MAX_HEALTH);
+        if (health != null) {
+            double before = maxHealth(entity);
+            double ratio = entity.getHealth() / before;
+            double wanted = stats.get(DetailStat.MAX_HEALTH);
+            setModifier(health, healthKey, wanted - health.getBaseValue(), AttributeModifier.Operation.ADD_NUMBER);
+            double after = maxHealth(entity);
+            // 최대 체력이 바뀌어도 남은 체력의 비율은 그대로 둔다
+            if (after != before && !entity.isDead() && entity.getHealth() > 0) {
+                entity.setHealth(Math.clamp(ratio * after, Math.min(1, after), after));
+            }
+            if (!warnedHealthLimit && after < wanted - 1) {
+                warnedHealthLimit = true;
+                plugin.getLogger().warning("최대 체력이 서버 한도에 걸렸습니다(" + Math.round(wanted) + " → " + Math.round(after)
+                        + "). spigot.yml의 settings.attribute.maxHealth.max를 올려 주세요.");
+            }
+        }
+        setModifier(entity.getAttribute(Attribute.ATTACK_SPEED), attackSpeedKey,
+                stats.get(DetailStat.ATTACK_SPEED) / 100, AttributeModifier.Operation.ADD_SCALAR);
+        setModifier(entity.getAttribute(Attribute.MOVEMENT_SPEED), moveSpeedKey,
+                stats.get(DetailStat.MOVE_SPEED) / 100, AttributeModifier.Operation.ADD_SCALAR);
+        double root = state.isRestricted(BuffDefinition.Restriction.MOVE) ? -1 : 0;
+        setModifier(entity.getAttribute(Attribute.MOVEMENT_SPEED), rootKey, root, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+        setModifier(entity.getAttribute(Attribute.JUMP_STRENGTH), rootKey, root, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+    }
+
+    /** 속성은 월드 파일에도 저장되므로, 플러그인을 빼거나 청크가 내려갈 때 남지 않게 지운다. */
+    public void clearAttributes(LivingEntity entity) {
+        AttributeInstance health = entity.getAttribute(Attribute.MAX_HEALTH);
+        if (health != null) {
+            double ratio = entity.getHealth() / maxHealth(entity);
+            double before = maxHealth(entity);
+            setModifier(health, healthKey, 0, AttributeModifier.Operation.ADD_NUMBER);
+            double after = maxHealth(entity);
+            if (after != before && !entity.isDead() && entity.getHealth() > 0) entity.setHealth(Math.clamp(ratio * after, Math.min(1, after), after));
+        }
+        setModifier(entity.getAttribute(Attribute.ATTACK_SPEED), attackSpeedKey, 0, AttributeModifier.Operation.ADD_SCALAR);
+        setModifier(entity.getAttribute(Attribute.MOVEMENT_SPEED), moveSpeedKey, 0, AttributeModifier.Operation.ADD_SCALAR);
+        setModifier(entity.getAttribute(Attribute.MOVEMENT_SPEED), rootKey, 0, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+        setModifier(entity.getAttribute(Attribute.JUMP_STRENGTH), rootKey, 0, AttributeModifier.Operation.MULTIPLY_SCALAR_1);
+    }
+
+    public void clearAllAttributes() {
+        for (UUID uuid : List.copyOf(states.keySet())) {
+            if (Bukkit.getEntity(uuid) instanceof LivingEntity entity) forget(entity);
+        }
+    }
+
+    private static void setModifier(AttributeInstance attribute, NamespacedKey key, double amount,
+                                    AttributeModifier.Operation operation) {
+        if (attribute == null) return;
+        for (AttributeModifier modifier : List.copyOf(attribute.getModifiers())) {
+            if (!modifier.getKey().equals(key)) continue;
+            if (modifier.getAmount() == amount) return;
+            attribute.removeModifier(modifier);
+        }
+        if (amount != 0) attribute.addModifier(new AttributeModifier(key, amount, operation, EquipmentSlotGroup.ANY));
+    }
+
+    // ==========================================
+    // 레벨과 포인트
+    // ==========================================
+
+    @Override
+    public int getLevel(Player player) {
+        return data(player).level();
+    }
+
+    @Override
+    public void setLevel(Player player, int level) {
+        if (level < 1 || level > settings.levels.maxLevel()) {
+            throw new IllegalArgumentException("레벨은 1부터 " + settings.levels.maxLevel() + "까지입니다: " + level);
+        }
+        changeLevel(player, level);
+    }
+
+    @Override
+    public boolean ascend(Player player) {
+        if (data(player).level() != settings.levels.maxLevel()) return false;
+        changeLevel(player, settings.levels.ascendedLevel());
+        return true;
+    }
+
+    private void changeLevel(Player player, int level) {
+        PlayerData data = data(player);
+        data.setLevel(level);
+        resetIfOverspent(player, data);
+        recalculate(player);
+    }
+
+    /** 레벨이나 추가 포인트가 줄어 찍은 포인트가 더 많아지면 모두 되돌린다. */
+    private void resetIfOverspent(Player player, PlayerData data) {
+        if (data.availablePoints(settings.levels) >= 0) return;
+        data.clearPoints();
+        player.sendMessage("§e[스탯] §f받은 포인트가 줄어서 찍은 스탯을 모두 되돌렸습니다.");
+    }
+
+    @Override
+    public int getPoints(Player player, GeneralStat stat) {
+        return data(player).points(stat);
+    }
+
+    @Override
+    public int getAvailablePoints(Player player) {
+        return data(player).availablePoints(settings.levels);
+    }
+
+    @Override
+    public boolean addPoints(Player player, GeneralStat stat, int amount) {
+        PlayerData data = data(player);
+        if (amount <= 0 || amount > data.availablePoints(settings.levels)) return false;
+        data.setPoints(stat, data.points(stat) + amount);
+        recalculate(player);
+        return true;
+    }
+
+    @Override
+    public int refundPoints(Player player, GeneralStat stat, int amount) {
+        PlayerData data = data(player);
+        int refunded = Math.min(Math.max(0, amount), data.points(stat));
+        if (refunded == 0) return 0;
+        data.setPoints(stat, data.points(stat) - refunded);
+        recalculate(player);
+        return refunded;
+    }
+
+    @Override
+    public int resetPoints(Player player) {
+        int refunded = data(player).clearPoints();
+        if (refunded > 0) recalculate(player);
+        return refunded;
+    }
+
+    /** 레벨과 상관없이 관리자가 주거나 빼는 포인트. */
+    public void addBonusPoints(Player player, int amount) {
+        PlayerData data = data(player);
+        data.setBonusPoints(Math.addExact(data.bonusPoints(), amount));
+        resetIfOverspent(player, data);
+        recalculate(player);
+    }
+
+    // ==========================================
+    // 효과
+    // ==========================================
+
+    @Override
+    public boolean applyBuff(LivingEntity target, String buffId, int tier, int ticks, LivingEntity source) {
+        BuffDefinition definition = buffs.find(buffId);
+        if (definition == null) throw new IllegalArgumentException("없는 효과입니다: " + buffId);
+        if (tier < 1 || tier > BuffDefinition.MAX_TIER) throw new IllegalArgumentException("단계는 1부터 3까지입니다: " + tier);
+        if (target.isDead()) return false;
+
+        EntityState state = state(target);
+        boolean control = definition.tags().contains(BuffDefinition.TAG_CONTROL);
+        if (isImmune(state.profile, definition) || control && state.controlImmuneTicks > 0) return false;
+        ActiveBuff current = state.buffs.get(definition.id());
+        if (current != null && current.tier() > tier) return false;
+        // 풀리기 전에 다시 걸어 계속 묶어 두는 것을 막는다
+        if (control && current != null) return false;
+
+        double duration = ticks > 0 ? ticks : definition.defaultTicks(tier);
+        if (definition.harmful()) duration *= 1 - state.stats.get(DetailStat.STATUS_RESIST) / 100;
+
+        RpgBuffApplyEvent event = new RpgBuffApplyEvent(target, source, definition.id(), tier, (int) Math.max(1, Math.round(duration)));
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled() || event.getTicks() <= 0) return false;
+
+        // 건 대상이 없으면(명령어블럭 등) 받는 대상의 공격력으로 지속 피해를 계산한다
+        double attack = getStats(source != null ? source : target).get(DetailStat.ATTACK);
+        double shield = maxHealth(target) * BuffDefinition.at(definition.shield(), tier) / 100;
+        ActiveBuff applied = new ActiveBuff(definition, tier, event.getTicks(), source == null ? null : source.getUniqueId(), attack, shield);
+        state.buffs.put(definition.id(), current != null && current.tier() == tier ? current.renewed(applied) : applied);
+        markDirty(target);
+        recalculate(target, state);
+        return true;
+    }
+
+    private static boolean isImmune(MobProfile profile, BuffDefinition definition) {
+        return profile != null && (profile.immunities().contains(definition.id())
+                || !Collections.disjoint(profile.immunities(), definition.tags()));
+    }
+
+    private void markDirty(LivingEntity entity) {
+        PlayerData data = players.get(entity.getUniqueId());
+        if (data != null) data.setBuffs(data.buffs());
+    }
+
+    @Override
+    public boolean removeBuff(LivingEntity target, String buffId) {
+        BuffDefinition definition = buffs.find(buffId);
+        if (definition == null) return false;
+        EntityState state = state(target);
+        if (state.buffs.remove(definition.id()) == null) return false;
+        markDirty(target);
+        recalculate(target, state);
+        return true;
+    }
+
+    public void clearBuffs(LivingEntity target) {
+        EntityState state = states.get(target.getUniqueId());
+        if (state == null || state.buffs.isEmpty()) return;
+        state.buffs.clear();
+        state.controlImmuneTicks = 0;
+        markDirty(target);
+        recalculate(target, state);
+    }
+
+    @Override
+    public List<BuffView> getBuffs(LivingEntity target) {
+        return state(target).buffs.values().stream().map(ActiveBuff::view).toList();
+    }
+
+    @Override
+    public boolean canUseSkill(LivingEntity entity) {
+        return !state(entity).isRestricted(BuffDefinition.Restriction.SKILL);
+    }
+
+    public boolean canAttack(LivingEntity entity) {
+        EntityState state = states.get(entity.getUniqueId());
+        return state == null || !state.isRestricted(BuffDefinition.Restriction.ATTACK);
+    }
+
+    /** 효과의 시간을 흘려보내고 주기 효과를 발동한다. */
+    public void tickBuffs(int ticks) {
+        for (UUID uuid : List.copyOf(states.keySet())) {
+            EntityState state = states.get(uuid);
+            if (state == null || state.buffs.isEmpty() && state.controlImmuneTicks <= 0) continue;
+            if (!(Bukkit.getEntity(uuid) instanceof LivingEntity entity) || entity.isDead()) continue;
+            tickBuffs(entity, state, ticks);
+        }
+    }
+
+    private void tickBuffs(LivingEntity entity, EntityState state, int ticks) {
+        state.controlImmuneTicks = Math.max(0, state.controlImmuneTicks - ticks);
+        Location now = entity.getLocation();
+        state.moving = state.lastLocation != null && state.lastLocation.getWorld() == now.getWorld()
+                && state.lastLocation.distanceSquared(now) > 0.0025;
+        state.lastLocation = now;
+
+        List<ActiveBuff> due = new ArrayList<>();
+        boolean expired = false;
+        for (Iterator<ActiveBuff> it = state.buffs.values().iterator(); it.hasNext(); ) {
+            ActiveBuff buff = it.next();
+            if (buff.advance(ticks)) due.add(buff);
+            if (buff.remainingTicks() > 0 && !buff.isShieldBroken()) continue;
+            it.remove();
+            expired = true;
+            if (buff.definition().tags().contains(BuffDefinition.TAG_CONTROL)) {
+                state.controlImmuneTicks = settings.controlImmunityTicks;
+            }
+        }
+        if (expired) {
+            markDirty(entity);
+            recalculate(entity, state);
+        }
+        // 피해로 대상이 죽거나 효과가 바뀔 수 있으므로 순회가 끝난 뒤에 발동한다
+        for (ActiveBuff buff : due) {
+            if (entity.isDead()) return;
+            firePeriodic(entity, state, buff);
+        }
+    }
+
+    private void firePeriodic(LivingEntity entity, EntityState state, ActiveBuff buff) {
+        BuffDefinition.Periodic periodic = buff.definition().periodic();
+        double heal = BuffDefinition.at(periodic.heal(), buff.tier());
+        if (heal > 0) heal(entity, maxHealth(entity) * heal / 100);
+        double damage = BuffDefinition.at(periodic.damage(), buff.tier());
+        if (damage <= 0) return;
+        double attack = buff.sourceAttack() * damage / 100 * (state.moving ? periodic.movingMultiplier() : 1);
+        LivingEntity source = buff.source() != null && Bukkit.getEntity(buff.source()) instanceof LivingEntity living ? living : null;
+        strike(source, entity, DamageRequest.overTime(attack));
+    }
+
+    // ==========================================
+    // 피해와 회복
+    // ==========================================
+
+    @Override
+    public boolean dealDamage(LivingEntity attacker, LivingEntity target, DamageRequest request) {
+        return strike(attacker, target, request);
+    }
+
+    /** 바닐라 피해를 1만큼 일으키고, 이벤트에서 실제 수치로 바꾼다. */
+    private boolean strike(LivingEntity attacker, LivingEntity target, DamageRequest request) {
+        if (target.isDead()) return false;
+        DamageSource.Builder source = DamageSource.builder(DamageType.MAGIC);
+        if (attacker != null) source.withCausingEntity(attacker).withDirectEntity(attacker);
+
+        PendingDamage previous = pending;
+        PendingDamage current = new PendingDamage(attacker, target, request);
+        int noDamageTicks = target.getNoDamageTicks();
+        double lastDamage = target.getLastDamage();
+        target.setNoDamageTicks(0);
+        pending = current;
+        try {
+            target.damage(1, source.build());
+        } finally {
+            pending = previous;
+            // 지속 피해가 무적 시간을 만들어 일반 공격을 막지 않게 되돌린다
+            target.setNoDamageTicks(noDamageTicks);
+            target.setLastDamage(lastDamage);
+        }
+        return current.applied;
+    }
+
+    /** 지금 처리 중인 피해가 {@link #dealDamage}로 요청된 것이면 그 정보, 아니면 null. */
+    public PendingDamage pendingFor(LivingEntity victim) {
+        return pending != null && pending.victim.equals(victim) ? pending : null;
+    }
+
+    @Override
+    public double heal(LivingEntity target, double amount) {
+        if (target.isDead() || amount <= 0) return 0;
+        double before = target.getHealth();
+        double after = Math.min(maxHealth(target), before + amount * healingMultiplier(target));
+        if (after <= before) return 0;
+        target.setHealth(after);
+        return after - before;
+    }
+
+    public double healingMultiplier(LivingEntity target) {
+        return Math.max(0, 1 + state(target).sum(BuffDefinition::healingReceived) / 100);
+    }
+
+    /** 주는 피해나 받는 피해 버프의 배율. 합계를 설정한 한도 안으로 맞춘다. */
+    public double damageMultiplier(LivingEntity entity, Function<BuffDefinition, double[]> values) {
+        return 1 + Math.clamp(state(entity).sum(values), -settings.buffLimit, settings.buffLimit) / 100;
+    }
+
+    public double reflectPercent(LivingEntity entity) {
+        return state(entity).sum(BuffDefinition::reflect);
+    }
+
+    public double shield(LivingEntity entity) {
+        return state(entity).shield();
+    }
+
+    /** 먼저 걸린 보호막부터 깎는다. 다 닳은 보호막은 다음 시간 처리 때 사라진다. */
+    public void consumeShield(LivingEntity entity, double amount) {
+        for (ActiveBuff buff : state(entity).buffs.values()) {
+            double used = Math.min(amount, buff.shield());
+            buff.consumeShield(used);
+            amount -= used;
+        }
+    }
+
+    public double lastDamage(LivingEntity entity) {
+        return state(entity).lastDamage;
+    }
+
+    public void setLastDamage(LivingEntity entity, double damage) {
+        state(entity).lastDamage = damage;
+    }
+
+    /** 1초마다 체력 재생 스탯만큼 회복한다. */
+    public void regenerate() {
+        for (Map.Entry<UUID, EntityState> entry : List.copyOf(states.entrySet())) {
+            StatSnapshot stats = entry.getValue().stats;
+            if (stats == null || stats.get(DetailStat.HEALTH_REGEN) <= 0) continue;
+            if (Bukkit.getEntity(entry.getKey()) instanceof LivingEntity entity) heal(entity, stats.get(DetailStat.HEALTH_REGEN));
+        }
+    }
+}
