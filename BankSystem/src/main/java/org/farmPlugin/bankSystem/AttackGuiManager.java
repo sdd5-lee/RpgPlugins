@@ -169,7 +169,7 @@ public class AttackGuiManager implements Listener {
                 long finalAmount = AttackSettings.applyMultiplier(amount, multiplier);
 
                 ItemStack ticket = createAttackTicketItem(finalAmount, targetUuid, target.getName());
-                viewer.getInventory().addItem(ticket);
+                BankCommand.giveTicket(viewer, ticket);
                 AttackSettings.markTargetedDrawn(viewer.getUniqueId());
                 TicketPurchaseLog.record(viewer.getUniqueId(), "지정", amount, finalAmount);
 

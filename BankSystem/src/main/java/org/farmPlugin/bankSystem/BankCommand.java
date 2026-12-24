@@ -151,7 +151,7 @@ public class BankCommand implements CommandExecutor, TabCompleter {
                     }
 
                     ItemStack attackTicket = createAttackTicketItem(amount, attackTarget.getUniqueId(), attackTarget.getName());
-                    player.getInventory().addItem(attackTicket);
+                    giveTicket(player, attackTicket);
                     sender.sendMessage("§a" + attackTarget.getName() + "§a님을 대상으로 하는 §f"
                             + formatMoneyShort(amount) + "원§a짜리 공격권을 발급했습니다!");
 
@@ -182,7 +182,7 @@ public class BankCommand implements CommandExecutor, TabCompleter {
                     long finalAmount = AttackSettings.applyMultiplier(amount, multiplier);
 
                     ItemStack randomTicket = createRandomAttackTicketItem(finalAmount);
-                    player.getInventory().addItem(randomTicket);
+                    giveTicket(player, randomTicket);
 
                     String multiplierText = String.format("%.2f", multiplier);
                     String sign = multiplier >= 0 ? "§a+" : "§c";
@@ -234,7 +234,7 @@ public class BankCommand implements CommandExecutor, TabCompleter {
                     }
 
                     ItemStack attackTicket = createAttackTicketItem(amount, attackTarget.getUniqueId(), attackTarget.getName());
-                    recipient.getInventory().addItem(attackTicket);
+                    giveTicket(recipient, attackTicket);
                     sender.sendMessage("§a" + recipient.getName() + "§a님에게 §e" + attackTarget.getName()
                             + "§a 대상 §f" + formatMoneyShort(amount) + "원§a짜리 공격권을 지급했습니다!");
 
@@ -288,7 +288,7 @@ public class BankCommand implements CommandExecutor, TabCompleter {
                         long finalAmount = AttackSettings.applyMultiplier(amount, multiplier);
 
                         ItemStack randomTicket = createRandomAttackTicketItem(finalAmount);
-                        recipient.getInventory().addItem(randomTicket);
+                        giveTicket(recipient, randomTicket);
                         TicketPurchaseLog.record(recipient.getUniqueId(), "랜덤", amount, finalAmount);
 
                         String multiplierText = String.format("%.2f", multiplier);
@@ -446,6 +446,20 @@ public class BankCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    // 공격권을 지급한다. 인벤토리에 못 들어가면 발밑에 떨어뜨린다.
+    // 환불하면 배수를 다시 뽑을 수 있으므로 수표와 달리 취소하지 않는다.
+    static void giveTicket(Player player, ItemStack ticket) {
+        // 죽은 상태에서 인벤토리에 넣은 아이템은 부활할 때 사라진다.
+        if (player.isDead()) {
+            player.getWorld().dropItem(player.getLocation(), ticket);
+            return;
+        }
+        for (ItemStack left : player.getInventory().addItem(ticket).values()) {
+            player.getWorld().dropItem(player.getLocation(), left);
+            player.sendMessage("§c인벤토리가 가득 차서 공격권이 바닥에 떨어졌습니다!");
+        }
+    }
+
     private ItemStack createAttackTicketItem(long amount, UUID targetUuid, String targetName) {
         ItemStack ticket = new ItemStack(Material.PAPER);
         ItemMeta meta = ticket.getItemMeta();
@@ -599,6 +613,11 @@ public class BankCommand implements CommandExecutor, TabCompleter {
             player.sendMessage("§c10원 미만의 수표는 뽑을 수 없습니다.");
             return;
         }
+        // 죽은 상태에서 인벤토리에 넣은 아이템은 부활할 때 사라진다.
+        if (player.isDead()){
+            player.sendMessage("§c지금은 수표를 뽑을 수 없습니다.");
+            return;
+        }
         if (bankManager.getMoney(uuid) < amount){
             player.sendMessage("§c잔액이 부족합니다");
             return;
@@ -631,7 +650,11 @@ public class BankCommand implements CommandExecutor, TabCompleter {
             cheque.setItemMeta(meta);
         }
 
-        player.getInventory().addItem(cheque);
+        if (!player.getInventory().addItem(cheque).isEmpty()) {
+            bankManager.addMoney(uuid, amount);
+            player.sendMessage("§c인벤토리가 가득 차서 수표를 발행하지 못했습니다. 돈은 빠지지 않았습니다.");
+            return;
+        }
         player.sendMessage("§a" + formatMoneyShort(amount) + "원짜리 수표를 발행했습니다!");
     }
 
