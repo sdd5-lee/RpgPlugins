@@ -2,6 +2,7 @@ package org.rpg.rpgStat.api;
 
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 
 import java.util.Collection;
 import java.util.List;
@@ -74,6 +75,9 @@ public interface RpgStatApi {
 
     /** 공격자의 스탯으로 피해를 준다. 무적 시간의 영향을 받지 않는다. 적용되지 않으면 false. */
     boolean dealDamage(LivingEntity attacker, LivingEntity target, DamageRequest request);
+
+    /** 유저가 쏜 투사체의 공격력. 쏜 순간의 스탯과 활을 당긴 정도가 들어 있다. 알 수 없으면 0. */
+    double getShotAttack(Projectile projectile);
 
     /** 치유감소를 반영해 회복한다. 실제 회복량을 돌려준다. */
     double heal(LivingEntity target, double amount);

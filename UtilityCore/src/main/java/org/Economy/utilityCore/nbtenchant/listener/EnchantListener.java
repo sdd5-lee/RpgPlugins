@@ -14,17 +14,14 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
-import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -50,8 +47,6 @@ public class EnchantListener implements Listener {
     private final Set<Block> natureCycleGuard = new HashSet<>();
     private final Map<UUID, Long> hasteCooldowns = new HashMap<>();
 
-    private final Set<UUID> resonanceProcessing = new HashSet<>();
-
     public EnchantListener(EnchantManager manager, JavaPlugin plugin) {
         this.manager = manager;
         this.plugin = plugin;
@@ -60,59 +55,6 @@ public class EnchantListener implements Listener {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> manager.refreshPlayer(event.getPlayer()), 5L);
-    }
-
-    @EventHandler
-    public void onEntityDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player damager)) return;
-        if (!(event.getEntity() instanceof LivingEntity target)) return;
-        ItemStack weapon = damager.getInventory().getItemInMainHand();
-        if (weapon.getType().isAir()) return;
-
-        int lifeStealLevel = manager.getEnchantLevel(weapon, "흡혈");
-        int executeLevel = manager.getEnchantLevel(weapon, "처형");
-        int weaknessLevel = manager.getEnchantLevel(weapon, "쇠약");
-        int frostLevel = manager.getEnchantLevel(weapon, "서리일격");
-
-        double damage = event.getFinalDamage();
-        if (lifeStealLevel > 0) {
-            double healAmount = damage * (0.1 * lifeStealLevel);
-            double newHealth = Math.min(damager.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue(), damager.getHealth() + healAmount);
-            damager.setHealth(newHealth);
-            damager.playSound(damager.getLocation(), Sound.ENTITY_WITCH_DRINK, 0.5f, 2.0f);
-        }
-        if (weaknessLevel > 0) target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, weaknessLevel - 1));
-        if (frostLevel > 0) target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 100, frostLevel - 1));
-        if (executeLevel > 0) {
-            double maxHealth = target.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
-            if ((target.getHealth() - damage) <= (maxHealth * 0.15)) {
-
-                target.getWorld().spawnParticle(Particle.SOUL, target.getLocation().add(0, 1, 0), 30, 0.5, 0.5, 0.5, 0.1);
-                target.getWorld().playSound(target.getLocation(), Sound.ENTITY_WITHER_BREAK_BLOCK, 1.0f, 1.5f);
-
-                double newHealth = target.getHealth() - 100.0;
-
-                if (newHealth <= 0) {
-                    target.setHealth(0.01);
-                } else {
-                    target.setHealth(newHealth);
-                }
-            }
-        }
-        int resonanceLevel = manager.getEnchantLevel(weapon, "공명");
-        if (resonanceLevel > 0 && resonanceProcessing.add(damager.getUniqueId())) {
-            try {
-                double trueDamage = resonanceLevel == 1 ? damage % 0.5 : (resonanceLevel == 2 ? damage % 0.75 : damage);
-                for (Entity nearby : target.getWorld().getNearbyEntities(target.getLocation(), 5.0, 5.0, 5.0)) {
-                    if (nearby instanceof LivingEntity living && !nearby.equals(damager) && !nearby.equals(target)) {
-                        living.damage(trueDamage, damager);
-                    }
-                }
-                target.getWorld().spawnParticle(Particle.SOUL, target.getLocation().add(0, 1, 0), 1);
-            } finally {
-                resonanceProcessing.remove(damager.getUniqueId());
-            }
-        }
     }
 
     @EventHandler
@@ -176,22 +118,7 @@ public class EnchantListener implements Listener {
         ItemStack bow = event.getBow();
         if (bow == null) return;
 
-        int explosiveLevel = manager.getEnchantLevel(bow, "폭발화살");
         int sniperLevel = manager.getEnchantLevel(bow, "저격수");
-        int advPowerLevel = manager.getEnchantLevel(bow, "상위힘");
-
-        if (advPowerLevel > 0) {
-            int vanillaPower = bow.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.POWER);
-            int effectivePower = vanillaPower + (advPowerLevel * 2);
-
-            float totalBonus = effectivePower > 0 ? (effectivePower * 0.5f + 0.5f) : 0f;
-            float vanillaAlreadyApplied = vanillaPower > 0 ? (vanillaPower * 0.5f + 0.5f) : 0f;
-            double extraBonus = totalBonus - vanillaAlreadyApplied;
-
-            if (extraBonus > 0) {
-                arrow.setMetadata("adv_power_bonus", new FixedMetadataValue(plugin, extraBonus));
-            }
-        }
         if (sniperLevel > 0) {
             arrow.setGravity(false);
             arrow.setVelocity(arrow.getVelocity().multiply(2.0));
@@ -199,9 +126,6 @@ public class EnchantListener implements Listener {
             arrow.getWorld().playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 2.0f);
         }
 
-        if (explosiveLevel > 0) {
-            arrow.setMetadata("explosive_level", new FixedMetadataValue(plugin, explosiveLevel));
-        }
         if (manager.getEnchantLevel(bow, "화살의창조자") > 0) {
             ItemStack consumable = event.getConsumable();
             if (consumable != null && !consumable.getType().isAir()) {
@@ -211,37 +135,6 @@ public class EnchantListener implements Listener {
                     player.getInventory().addItem(refundArrow);
                 }, 1L);
             }
-        }
-    }
-
-    @EventHandler
-    public void onArrowDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Arrow arrow)) return;
-        if (arrow.hasMetadata("adv_power_bonus")) {
-            double bonus = arrow.getMetadata("adv_power_bonus").get(0).asDouble();
-            event.setDamage(event.getDamage() + bonus);
-        }
-    }
-
-    @EventHandler
-    public void onArrowHit(ProjectileHitEvent event) {
-        if (!(event.getEntity() instanceof Arrow arrow)) return;
-        if (arrow.hasMetadata("explosive_level")) {
-            int level = arrow.getMetadata("explosive_level").get(0).asInt();
-            Location hitLoc = arrow.getLocation();
-
-            double arrowDamage = arrow.getDamage() * arrow.getVelocity().length();
-            double finalExplosionDamage = arrowDamage * (1.0 + (level * 0.5));
-
-            hitLoc.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, hitLoc, 1);
-            hitLoc.getWorld().playSound(hitLoc, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
-
-            for (org.bukkit.entity.Entity nearby : hitLoc.getWorld().getNearbyEntities(hitLoc, 4.0, 4.0, 4.0)) {
-                if (nearby instanceof LivingEntity living && !nearby.equals(arrow.getShooter())) {
-                    living.damage(finalExplosionDamage, arrow.getShooter() instanceof org.bukkit.entity.Entity shooter ? shooter : null);
-                }
-            }
-            arrow.remove();
         }
     }
 
@@ -627,7 +520,8 @@ public class EnchantListener implements Listener {
         }
     }
 
-    @EventHandler
+    // 취소된 피해에는 발동하지 않도록 피해가 확정된 뒤에 처리한다
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerTakeDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         ItemStack chestplate = player.getInventory().getChestplate();

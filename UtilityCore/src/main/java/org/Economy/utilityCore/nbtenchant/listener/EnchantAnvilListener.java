@@ -156,6 +156,7 @@ public class EnchantAnvilListener implements Listener {
             }
         }
 
+        toApply.keySet().removeIf(name -> !manager.isValidEnchant(name)); // 없어진 인챈트가 섞인 책도 나머지는 쓸 수 있게 한다
         if (toApply.isEmpty()) {
             player.sendMessage("§c유효한 커스텀 인챈트 책이 아닙니다.");
             return;

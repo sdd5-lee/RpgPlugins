@@ -2,7 +2,7 @@ name: UtilityCore
 version: '${version}'
 main: org.Economy.utilityCore.UtilityCore
 api-version: '1.21'
-softdepend: [BankSystem,JobAndBagPlugin]
+softdepend: [BankSystem,JobAndBagPlugin,RpgStat]
 commands:
   보호권지급:
     description: 인벤토리 보호권을 지급받습니다.

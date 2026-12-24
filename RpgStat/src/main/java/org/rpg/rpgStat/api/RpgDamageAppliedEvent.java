@@ -1,6 +1,7 @@
 package org.rpg.rpgStat.api;
 
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
@@ -11,14 +12,18 @@ public class RpgDamageAppliedEvent extends Event {
 
     private final LivingEntity attacker;
     private final LivingEntity victim;
+    private final Projectile projectile;
+    private final double attack;
     private final double damage;
     private final boolean critical;
     private final boolean triggerEffects;
 
-    public RpgDamageAppliedEvent(LivingEntity attacker, LivingEntity victim, double damage,
-                                 boolean critical, boolean triggerEffects) {
+    public RpgDamageAppliedEvent(LivingEntity attacker, LivingEntity victim, Projectile projectile, double attack,
+                                 double damage, boolean critical, boolean triggerEffects) {
         this.attacker = attacker;
         this.victim = victim;
+        this.projectile = projectile;
+        this.attack = attack;
         this.damage = damage;
         this.critical = critical;
         this.triggerEffects = triggerEffects;
@@ -30,6 +35,16 @@ public class RpgDamageAppliedEvent extends Event {
 
     public LivingEntity getVictim() {
         return victim;
+    }
+
+    /** 화살이나 삼지창 등에 맞았으면 그 투사체, 아니면 null. */
+    public Projectile getProjectile() {
+        return projectile;
+    }
+
+    /** 방어력과 치명타를 적용하기 전의 공격력. 광역 피해를 이 공격에 비례하게 할 때 쓴다. */
+    public double getAttack() {
+        return attack;
     }
 
     public double getDamage() {

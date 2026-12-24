@@ -8,10 +8,14 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.rpg.rpgStat.api.BuffView;
 import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
@@ -43,6 +47,10 @@ import java.util.function.Function;
 /** 스탯, 포인트, 효과, 피해 요청을 관리한다. 메인 스레드에서만 쓴다. */
 public final class StatService implements RpgStatApi {
 
+    /** 쏜 순간의 스탯과 당긴 정도. 쏜 뒤에 무기를 바꿔도 피해가 바뀌지 않는다. */
+    public record Shot(StatSnapshot stats, double force) {
+    }
+
     /** {@link #dealDamage}가 만든 피해를 이벤트에서 알아보기 위한 정보. */
     public static final class PendingDamage {
         public final LivingEntity attacker;
@@ -68,6 +76,7 @@ public final class StatService implements RpgStatApi {
     private final Map<UUID, EntityState> states = new HashMap<>();
     private final Map<UUID, PlayerData> players = new HashMap<>();
     private final List<MobStatProvider> providers = new ArrayList<>();
+    private final Map<UUID, Shot> shots = new HashMap<>();
     private PendingDamage pending;
     private boolean warnedHealthLimit;
 
@@ -591,6 +600,37 @@ public final class StatService implements RpgStatApi {
     /** 지금 처리 중인 피해가 {@link #dealDamage}로 요청된 것이면 그 정보, 아니면 null. */
     public PendingDamage pendingFor(LivingEntity victim) {
         return pending != null && pending.victim.equals(victim) ? pending : null;
+    }
+
+    public Shot shot(Projectile projectile) {
+        return shots.get(projectile.getUniqueId());
+    }
+
+    public void trackShot(Entity projectile, StatSnapshot stats, double force) {
+        shots.put(projectile.getUniqueId(), new Shot(stats, force));
+    }
+
+    public void forgetShot(Entity projectile) {
+        shots.remove(projectile.getUniqueId());
+    }
+
+    @Override
+    public double getShotAttack(Projectile projectile) {
+        Shot shot = shot(projectile);
+        if (shot == null || !(projectile.getShooter() instanceof LivingEntity shooter)) return 0;
+        return shot.stats().get(DetailStat.ATTACK) * potionMultiplier(shooter) * shot.force();
+    }
+
+    public double potionMultiplier(LivingEntity attacker) {
+        if (attacker == null) return 1;
+        double percent = effectLevel(attacker, PotionEffectType.STRENGTH) * settings.strengthPotionPercent
+                - effectLevel(attacker, PotionEffectType.WEAKNESS) * settings.weaknessPotionPercent;
+        return Math.max(0, 1 + percent / 100);
+    }
+
+    public static int effectLevel(LivingEntity entity, PotionEffectType type) {
+        PotionEffect effect = entity.getPotionEffect(type);
+        return effect == null ? 0 : effect.getAmplifier() + 1;
     }
 
     @Override
