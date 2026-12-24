@@ -126,14 +126,17 @@ public class EnchantListener implements Listener {
         int advLootingLevel = manager.getEnchantLevel(weapon, "상위약탈");
         int slaughterLevel = manager.getEnchantLevel(weapon, "학살");
 
-        if (advLootingLevel > 0) {
+        // PlayerDeathEvent도 이 리스너로 들어온다. 플레이어가 떨어뜨린 장비는 늘리지 않는다.
+        boolean canMultiplyDrops = !(entity instanceof Player);
+
+        if (canMultiplyDrops && advLootingLevel > 0) {
             for (ItemStack drop : event.getDrops()) {
                 if (drop == null || drop.getType().isAir()) continue;
                 int bonus = random.nextInt(advLootingLevel + 1);
                 if (bonus > 0) drop.setAmount(drop.getAmount() + bonus);
             }
         }
-        if (greedLevel > 0 && random.nextDouble() < (greedLevel * 0.2)) {
+        if (canMultiplyDrops && greedLevel > 0 && random.nextDouble() < (greedLevel * 0.2)) {
             List<ItemStack> extraDrops = new ArrayList<>(event.getDrops());
             for (ItemStack drop : extraDrops) {
                 entity.getWorld().dropItemNaturally(entity.getLocation(), drop.clone());
