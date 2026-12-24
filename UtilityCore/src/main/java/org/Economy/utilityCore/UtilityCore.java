@@ -33,6 +33,7 @@ public final class UtilityCore extends JavaPlugin {
     private ItemBookManager itemBookManager;
     private RewardTableManager rewardTableManager;
     private RandomBoxSpinManager randomBoxSpinManager;
+    private EnchantAnvilListener anvilListener;
 
     @Override
     public void onEnable() {
@@ -40,7 +41,7 @@ public final class UtilityCore extends JavaPlugin {
         getLogger().info("유틸리티 시스템 시작");
 
         EnchantManager enchantManager = new EnchantManager(this);
-        EnchantAnvilListener anvilListener = new EnchantAnvilListener(enchantManager, this);
+        this.anvilListener = new EnchantAnvilListener(enchantManager, this);
         Objects.requireNonNull(getCommand("인챈트")).setExecutor(new EnchantCommand(enchantManager,anvilListener));
 
         UtilityCommand utilityCmd = new UtilityCommand(this);
@@ -95,6 +96,9 @@ public final class UtilityCore extends JavaPlugin {
     public void onDisable() {
         if (randomBoxSpinManager != null) {
             randomBoxSpinManager.shutdown();
+        }
+        if (anvilListener != null) {
+            anvilListener.shutdown();
         }
         // 서버 종료 또는 리로드 시 도감 데이터 안전하게 저장
         if (itemBookManager != null) {

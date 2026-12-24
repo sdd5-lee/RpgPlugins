@@ -186,13 +186,34 @@ public class EnchantAnvilListener implements Listener {
     @EventHandler
     public void onClose(InventoryCloseEvent e) {
         if (e.getView().getTitle().equals("§0[커스텀 모루]")) {
-            Inventory top = e.getView().getTopInventory();
-            Player p = (Player) e.getPlayer();
-            ItemStack eq = top.getItem(11);
-            ItemStack book = top.getItem(13);
+            returnInputs((Player) e.getPlayer(), e.getView().getTopInventory());
+        }
+    }
 
-            if (eq != null && !eq.getType().isAir()) p.getInventory().addItem(eq);
-            if (book != null && !book.getType().isAir()) p.getInventory().addItem(book);
+    // 플러그인이 꺼지는 중에는 InventoryCloseEvent를 받지 못하므로 열려 있는 모루를 직접 정리한다.
+    public void shutdown() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!p.getOpenInventory().getTitle().equals("§0[커스텀 모루]")) continue;
+            returnInputs(p, p.getOpenInventory().getTopInventory());
+            p.closeInventory();
+        }
+    }
+
+    // 올려둔 장비와 책을 돌려주고, 인벤토리에 못 들어간 나머지는 발밑에 떨어뜨린다.
+    private void returnInputs(Player p, Inventory top) {
+        for (int slot : new int[]{11, 13}) {
+            ItemStack item = top.getItem(slot);
+            if (item == null || item.getType().isAir()) continue;
+            top.setItem(slot, null);
+
+            // 사망으로 창이 닫힌 경우 인벤토리에 넣으면 곧바로 비워지므로 바닥에 떨어뜨린다.
+            if (p.isDead()) {
+                p.getWorld().dropItem(p.getLocation(), item);
+                continue;
+            }
+            for (ItemStack left : p.getInventory().addItem(item).values()) {
+                p.getWorld().dropItem(p.getLocation(), left);
+            }
         }
     }
 }
