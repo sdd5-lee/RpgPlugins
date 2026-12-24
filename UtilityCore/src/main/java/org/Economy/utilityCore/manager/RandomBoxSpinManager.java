@@ -162,8 +162,7 @@ public class RandomBoxSpinManager {
         if (rawSlot != CENTER_SLOT || !session.finished) return;
 
         ItemStack reward = session.reward;
-        if (!player.getInventory().addItem(reward.clone()).isEmpty()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), reward.clone());
+        if (giveReward(player, reward)) {
             player.sendMessage("§c[!] 인벤토리가 가득 차서 보상이 바닥에 떨어졌습니다!");
         } else {
             String name = reward.hasItemMeta() && reward.getItemMeta().hasDisplayName()
@@ -176,6 +175,15 @@ public class RandomBoxSpinManager {
         player.closeInventory();
     }
 
+    // 보상을 지급하고, 인벤토리에 못 들어간 나머지만 바닥에 떨어뜨린다. 떨어뜨린 것이 있으면 true.
+    private boolean giveReward(Player player, ItemStack reward) {
+        Collection<ItemStack> leftover = player.getInventory().addItem(reward.clone()).values();
+        for (ItemStack left : leftover) {
+            player.getWorld().dropItemNaturally(player.getLocation(), left);
+        }
+        return !leftover.isEmpty();
+    }
+
     public void handleClose(Player player, Inventory closedInv) {
         SpinSession session = sessions.get(player.getUniqueId());
         if (session == null || !session.inventory.equals(closedInv)) return;
@@ -183,10 +191,7 @@ public class RandomBoxSpinManager {
         if (session.currentTask != null) session.currentTask.cancel();
 
         if (session.finished) {
-            ItemStack reward = session.reward;
-            if (!player.getInventory().addItem(reward.clone()).isEmpty()) {
-                player.getWorld().dropItemNaturally(player.getLocation(), reward.clone());
-            }
+            giveReward(player, session.reward);
             player.sendMessage("§7[뽑기] 확인하지 않고 창을 닫아 보상이 자동으로 지급되었습니다.");
         }
 
