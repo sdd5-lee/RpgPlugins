@@ -177,6 +177,11 @@ public class RandomBoxSpinManager {
 
     // 보상을 지급하고, 인벤토리에 못 들어간 나머지만 바닥에 떨어뜨린다. 떨어뜨린 것이 있으면 true.
     private boolean giveReward(Player player, ItemStack reward) {
+        // 사망으로 창이 닫힌 경우 인벤토리에 넣으면 곧바로 비워지므로 바닥에 떨어뜨린다.
+        if (player.isDead()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), reward.clone());
+            return true;
+        }
         Collection<ItemStack> leftover = player.getInventory().addItem(reward.clone()).values();
         for (ItemStack left : leftover) {
             player.getWorld().dropItemNaturally(player.getLocation(), left);
@@ -190,11 +195,24 @@ public class RandomBoxSpinManager {
 
         if (session.currentTask != null) session.currentTask.cancel();
 
-        if (session.finished) {
-            giveReward(player, session.reward);
-            player.sendMessage("§7[뽑기] 확인하지 않고 창을 닫아 보상이 자동으로 지급되었습니다.");
-        }
-
+        // 보상은 뽑기를 시작할 때 이미 정해졌으므로, 도중에 닫거나 나가도 그대로 지급한다.
         sessions.remove(player.getUniqueId());
+        giveReward(player, session.reward);
+        player.sendMessage("§7[뽑기] 확인하지 않고 창을 닫아 보상이 자동으로 지급되었습니다.");
+    }
+
+    // 플러그인이 꺼지는 중에는 InventoryCloseEvent를 받지 못하므로 진행 중인 뽑기를 직접 정산한다.
+    public void shutdown() {
+        Map<UUID, SpinSession> remaining = new HashMap<>(sessions);
+        sessions.clear();
+        for (Map.Entry<UUID, SpinSession> entry : remaining.entrySet()) {
+            SpinSession session = entry.getValue();
+            if (session.currentTask != null) session.currentTask.cancel();
+
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null) continue;
+            giveReward(player, session.reward);
+            player.closeInventory();
+        }
     }
 }

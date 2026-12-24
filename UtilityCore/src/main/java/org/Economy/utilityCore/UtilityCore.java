@@ -32,6 +32,7 @@ public final class UtilityCore extends JavaPlugin {
     // 서버 종료 시 데이터를 저장하기 위해 전역 변수로 선언
     private ItemBookManager itemBookManager;
     private RewardTableManager rewardTableManager;
+    private RandomBoxSpinManager randomBoxSpinManager;
 
     @Override
     public void onEnable() {
@@ -49,7 +50,7 @@ public final class UtilityCore extends JavaPlugin {
 
         RandomBoxManager randomBoxManager = new RandomBoxManager(this);
         RandomBoxBlockManager randomBoxBlockManager = new RandomBoxBlockManager(this);
-        RandomBoxSpinManager randomBoxSpinManager = new RandomBoxSpinManager(this, randomBoxManager);
+        this.randomBoxSpinManager = new RandomBoxSpinManager(this, randomBoxManager);
 
         Objects.requireNonNull(getCommand("랜덤상자")).setExecutor(new RandomBoxCommand(randomBoxManager, randomBoxBlockManager));
 
@@ -92,6 +93,9 @@ public final class UtilityCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (randomBoxSpinManager != null) {
+            randomBoxSpinManager.shutdown();
+        }
         // 서버 종료 또는 리로드 시 도감 데이터 안전하게 저장
         if (itemBookManager != null) {
             itemBookManager.save();
