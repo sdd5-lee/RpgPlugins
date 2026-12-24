@@ -1,0 +1,309 @@
+jobs:
+  # ==========================================
+  # ⛏️ 1. 광부 (MINER)
+  # ==========================================
+  MINER:
+    "minecraft:coal_ore":
+      extra_drop: "pool_miner_iron"
+      extra_chance: 0.15
+    "minecraft:deepslate_coal_ore":
+      extra_drop: "pool_miner_iron"
+      extra_chance: 0.15
+    "minecraft:iron_ore":
+      extra_drop: "pool_miner_iron"
+      extra_chance: 0.15
+    "minecraft:deepslate_iron_ore":
+      extra_drop: "pool_miner_iron"
+      extra_chance: 0.15
+
+    "minecraft:copper_ore":
+      extra_drop: "pool_miner_gold"
+      extra_chance: 0.15
+    "minecraft:deepslate_copper_ore":
+      extra_drop: "pool_miner_gold"
+      extra_chance: 0.15
+
+    "minecraft:gold_ore":
+      extra_drop: "pool_miner_gold"
+      extra_chance: 0.15
+    "minecraft:deepslate_gold_ore":
+      extra_drop: "pool_miner_gold"
+      extra_chance: 0.15
+
+    "minecraft:redstone_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.15
+    "minecraft:deepslate_redstone_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.15
+
+    "minecraft:lapis_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.15
+    "minecraft:deepslate_lapis_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.15
+
+    "minecraft:diamond_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.30
+    "minecraft:deepslate_diamond_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.30
+
+    "minecraft:emerald_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.30
+    "minecraft:deepslate_emerald_ore":
+      extra_drop: "pool_miner_dia"
+      extra_chance: 0.30
+
+  # ==========================================
+  # 🪓 2. 건축가 (ARCHITECT)
+  # ==========================================
+  ARCHITECT:
+    "minecraft:oak_log":
+      extra_drop: "pool_architect_timber"
+      extra_chance: 0.15
+    "minecraft:spruce_log":
+      extra_drop: "pool_architect_timber"
+      extra_chance: 0.15
+    "minecraft:mangrove_log":
+      extra_drop: "pool_architect_timber"
+      extra_chance: 0.15
+
+    "minecraft:birch_log":
+      extra_drop: "pool_architect_finish"
+      extra_chance: 0.15
+    "minecraft:jungle_log":
+      extra_drop: "pool_architect_finish"
+      extra_chance: 0.15
+    "minecraft:cherry_log":
+      extra_drop: "pool_architect_finish"
+      extra_chance: 0.15
+
+    "minecraft:acacia_log":
+      extra_drop: "pool_architect_sub"
+      extra_chance: 0.15
+    "minecraft:dark_oak_log":
+      extra_drop: "pool_architect_sub"
+      extra_chance: 0.15
+
+    "minecraft:crimson_stem":
+      extra_drop: "pool_architect_sub"
+      extra_chance: 0.15
+    "minecraft:warped_stem":
+      extra_drop: "pool_architect_sub"
+      extra_chance: 0.15
+
+  # ==========================================
+  # ⚔️ 3. 모험가 (ADVENTURER)
+  # ==========================================
+  ADVENTURER:
+    "minecraft:spider":
+      extra_drop: "pool_adventurer_hide"
+      extra_chance: 0.15
+    "minecraft:cave_spider":
+      extra_drop: "pool_adventurer_hide"
+      extra_chance: 0.15
+    "minecraft:zombie":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:husk":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:drowned":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:skeleton":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:stray":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:creeper":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:slime":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:phantom":
+      extra_drop: "pool_adventurer_hide"
+      extra_chance: 0.15
+    "minecraft:witch":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:pillager":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:vindicator":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:evoker":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.30
+      luckybox_chance: 0.05
+    "minecraft:guardian":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:hoglin":
+      extra_drop: "pool_adventurer_hide"
+      extra_chance: 0.15
+    "minecraft:magma_cube":
+      extra_drop: "pool_adventurer_hide"
+      extra_chance: 0.15
+    "minecraft:piglin":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:wither_skeleton":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.15
+    "minecraft:blaze":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:ghast":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:piglin_brute":
+      extra_drop: "pool_adventurer_loot"
+      extra_chance: 0.30
+      luckybox_chance: 0.05
+    "minecraft:enderman":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+    "minecraft:shulker":
+      extra_drop: "pool_adventurer_core"
+      extra_chance: 0.15
+      luckybox_chance: 0.05
+
+  # ==========================================
+  # 🌾 4. 농부 (FARMER)
+  # ==========================================
+  FARMER:
+    "minecraft:wheat":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "minecraft:carrots":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "minecraft:pumpkin":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "minecraft:melon":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "minecraft:potatoes":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+    "minecraft:beetroots":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+    "farmersdelight:rice_panicles":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "farmersdelight:tomato":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "farmersdelight:onions":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "farmersdelight:cabbages":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "farmersdelight:rice_crop":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+
+    # 🍇 Vinery 포도 (바닥 심기: 일반/사바나/정글/타이가, maxAge 3)
+    "vinery:white_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "vinery:savanna_white_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "vinery:jungle_white_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "vinery:taiga_white_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "vinery:red_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+    "vinery:savanna_red_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+    "vinery:jungle_red_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+    "vinery:taiga_red_grape_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+
+    # 🍇 Vinery 포도 (기둥 심기, maxAge 4)
+    # grapevine_stem은 blockData의 grape= 프로퍼티로 실제 화이트/레드를 읽어서 판별함 (코드 쪽 참고)
+    "vinery:grapevine_stem_white": # 실제 config key 아님 — 코드에서 grape= 값을 읽어 합성하는 가상 키
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "vinery:grapevine_stem_red": # 실제 config key 아님 — 코드에서 grape= 값을 읽어 합성하는 가상 키
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15
+
+    # 🌟 새롭게 추가된 바닐라 작물들
+    "minecraft:cocoa":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "minecraft:sweet_berry_bush":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_seasoning"
+      extra_chance: 0.15
+    "minecraft:nether_wart":
+      quality_chance: 0.15
+      luckybox_chance: 0.05
+      extra_drop: "pool_farmer_powder"
+      extra_chance: 0.15

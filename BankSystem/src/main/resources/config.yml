@@ -1,0 +1,29 @@
+# ==========================================
+# 수표 아이템 설정 (금액별 아이템 재질)
+# ==========================================
+cheque-items:
+  tier1:
+    min-amount: 100000
+    material: "PAPER"
+  tier2:
+    min-amount: 10000
+    material: "DIAMOND"
+  tier3:
+    min-amount: 1000
+    material: "IRON_INGOT"
+  tier4:
+    min-amount: 100
+    material: "COPPER_INGOT"
+  default:
+    material: "STONE"
+
+# ==========================================
+# 수표 텍스트 설정
+# {amount} = 수표 금액, {player} = 발행인 닉네임
+# ==========================================
+cheque-text:
+  name: "&a[수표] &f{amount}&f원"
+  lore:
+    - "&7우클릭 시 돈이 지급됩니다."
+    - "&7발행인 : &l{player}"
+    - "&7[정품]"

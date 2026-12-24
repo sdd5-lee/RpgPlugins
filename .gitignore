@@ -1,0 +1,31 @@
+.gradle/
+build/
+.idea/
+
+# IDE / OS
+*.iml
+out/
+.DS_Store
+Thumbs.db
+
+# Build output (keep the Gradle wrapper)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+*.log
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+local.properties
+
+# Local Minecraft server data
+/server/
+/run/
+world/
+world_nether/
+world_the_end/

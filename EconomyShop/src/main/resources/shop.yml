@@ -1,0 +1,32 @@
+# ==========================================
+# EconomyShop 상점 데이터 파일
+# ==========================================
+
+# ==========================================
+# EconomyShop 상점 데이터 파일
+# ==========================================
+
+shops:
+  기본상점:
+    title: '#기본상점#'
+    size: 54
+    frame: downline
+    frameMaterial: GRAY_STAINED_GLASS_PANE
+    items:
+      '10':
+        itemName: 날개
+        base64: "rO0ABXNyABpvcmcuYnVra2l0LnV0aWwuaW8uV3JhcHBlcvJQR+zxEm8FAgABTAADbWFwdAAPTGph\r\
+          \ndmEvdXRpbC9NYXA7eHBzcgA1Y29tLmdvb2dsZS5jb21tb24uY29sbGVjdC5JbW11dGFibGVNYXAk\r\
+          \nU2VyaWFsaXplZEZvcm0AAAAAAAAAAAIAAkwABGtleXN0ABJMamF2YS9sYW5nL09iamVjdDtMAAZ2\r\
+          \nYWx1ZXNxAH4ABHhwdXIAE1tMamF2YS5sYW5nLk9iamVjdDuQzlifEHMpbAIAAHhwAAAABHQAAj09\r\
+          \ndAABdnQABHR5cGV0AARtZXRhdXEAfgAGAAAABHQAHm9yZy5idWtraXQuaW52ZW50b3J5Lkl0ZW1T\r\
+          \ndGFja3NyABFqYXZhLmxhbmcuSW50ZWdlchLioKT3gYc4AgABSQAFdmFsdWV4cgAQamF2YS5sYW5n\r\
+          \nLk51bWJlcoaslR0LlOCLAgAAeHAAAA9zdAAXQVJNT1VSRVJTX1dPUktTSE9QX1NLSU5zcQB+AABz\r\
+          \ncQB+AAN1cQB+AAYAAAADcQB+AAh0AAltZXRhLXR5cGV0AAl1bmhhbmRsZWR1cQB+AAYAAAADdAAI\r\
+          \nSXRlbU1ldGF0AApVTlNQRUNJRklDdACESDRzSUFBQUFBQUFBLytOaVlPQmlFRThzeXMwdkxVb3RL\r\
+          \nbzR2enkvS0xzN0lMN0FxenM3TTQyRGdDQVpTSVpVRnFRejhjRFZXNVpsNTZjVWNERnllS2FsNUpa\r\
+          \nbHBtYWxGREx3cFNWWlJsa0ZHWVpWWmJvWkJEQXdBTUdKRkExY0FBQUE9\r\n"
+        buyPrice: 200
+        sellPrice: 0
+        stock: 0
+        salesLimit: 9999

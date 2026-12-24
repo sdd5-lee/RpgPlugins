@@ -1,0 +1,17 @@
+name: EconomyShop
+version: '${version}'
+main: org.Economy.economyShop.EconomyShopPlugin
+api-version: '1.21'
+depend: [EconomyCorePlugin]
+
+commands:
+  상점:
+    description: "상점을 생성하거나 여는 명령어입니다."
+    usage: "/상점"
+permissions:
+  economyshop.admin:
+    description: "상점 플러그인의 모든 관리 권한입니다."
+    default: op
+  economyshop.open.a:
+    description: "일반 유저가 상점만 열 수 있는 특수 권한입니다."
+    default: false

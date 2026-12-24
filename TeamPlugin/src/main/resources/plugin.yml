@@ -1,0 +1,20 @@
+name: TeamPlugin
+version: '${version}'
+
+main: org.farmPlugin.teamPlugin.TeamPlugin
+api-version: '1.21'
+softdepend: [PlaceholderAPI]
+commands:
+  팀:
+    description: 팀 관리 시스템
+    usage: /팀
+    permission: teamplugin.use
+  팀데스매치:
+    description: 팀데스매치 미니게임 (레드/블루 임시 팀, 킬스코어)
+    usage: /팀데스매치 [시작|종료|레드|블루|점수]
+    permission: teamplugin.tdm
+permissions:
+  teamplugin.use:
+    default: true
+  teamplugin.tdm:
+    default: op

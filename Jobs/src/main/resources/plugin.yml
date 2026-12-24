@@ -1,0 +1,12 @@
+name: JobAndBagPlugin
+version: '${version}'
+
+main: org.farmPlugin.jobs.JobAndBagPlugin
+api-version: '1.21'
+softdepend: [PlaceholderAPI]
+load: POSTWORLD
+
+commands:
+  직업:
+    description: "직업을 확인하거나 선택합니다."
+    usage: /직업

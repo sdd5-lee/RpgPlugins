@@ -1,0 +1,27 @@
+name: BankSystem
+version: '${version}'
+main: org.farmPlugin.bankSystem.BankSystem
+api-version: '1.21'
+depend: [EconomyCorePlugin]
+softdepend: [PlaceholderAPI]
+
+commands:
+  돈:
+    description: "서버의 경제/은행 명령어입니다."
+    usage: "/돈"
+    permission: banksystem.money
+  주식:
+    description: "주식 명령어"
+    usage: "/주식"
+    permission: banksystem.stock
+
+permissions:
+  banksystem.money:
+    description: "/돈 명령어를 사용할 수 있는 권한입니다."
+    default: true
+  banksystem.stock:
+    description: "/주식 명령어를 사용할 수 있는 권한입니다."
+    default: true
+  banksystem.admin:
+    description: "은행/주식 시스템 관리자 권한입니다."
+    default: op

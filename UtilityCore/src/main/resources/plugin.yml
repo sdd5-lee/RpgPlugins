@@ -1,0 +1,44 @@
+name: UtilityCore
+version: '${version}'
+main: org.Economy.utilityCore.UtilityCore
+api-version: '1.21'
+softdepend: [BankSystem,JobAndBagPlugin]
+commands:
+  보호권지급:
+    description: 인벤토리 보호권을 지급받습니다.
+    permission: utilitycore.admin
+  스폰설정:
+    description: 현재 위치를 서버의 부활 장소로 지정합니다.
+    permission: utilitycore.admin
+  인챈트:
+    description: 인챈트를 실행합니다.
+    permission: utilitycore.admin
+  랜덤상자:
+    description: 랜덤상자를 생성하고 관리합니다.
+    permission: utilitycore.admin
+  귀환권지급:
+    description: 귀환권을 지급하거나 좌표를 설정합니다.
+    permission: utilitycore.admin
+  랜덤박스블록:
+    description: 블록을 뽑기 상자로 등록/해제합니다.
+    usage: /랜덤박스블록 등록|해제 [상자이름]
+    permission: utilitycore.admin
+  도감:
+    description: 도감을 열거나 시스템을 관리합니다.
+    usage: /도감 [목록|만들기|지우기|도감설정|열기]
+  보상테이블:
+    description: 도감 등의 보상으로 지급할 아이템 테이블을 관리합니다.
+    usage: /보상테이블 [생성|삭제|수정] <이름>
+    permission: utilitycore.admin
+  명령어블럭:
+    description: 블록에 명령어를 등록/해제합니다
+    usage: /명령어블럭 [등록|추가|해제|목록]
+    permission: utilitycore.admin
+  탐지기지급:
+    description: 특정 광물 탐지기를 지급합니다.
+    usage: /탐지기지급 [광물이름] [갯수]
+    permission: utilitycore.admin
+permissions:
+  utilitycore.admin:
+    description: "UtilityCore의 모든 관리자 명령어를 사용할 수 있는 권한입니다."
+    default: op

@@ -1,0 +1,11 @@
+name: EconomyCorePlugin
+version: '${version}'
+main: org.Economy.economyCorePlugin.EconomyCorePlugin
+api-version: '1.21'
+softdepend: [PlaceholderAPI]
+
+commands:
+  코어:
+    description: "EconomyCore 관리자 전용 명령어입니다."
+    usage: "/코어"
+    permission: op

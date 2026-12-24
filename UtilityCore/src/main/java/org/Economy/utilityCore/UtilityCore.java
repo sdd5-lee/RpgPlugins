@@ -1,0 +1,103 @@
+package org.Economy.utilityCore;
+
+import org.Economy.utilityCore.Listener.UtilityEventListener;
+import org.Economy.utilityCore.Listener.RandomBoxListener;
+import org.Economy.utilityCore.command.UtilityCommand;
+import org.Economy.utilityCore.command.RandomBoxCommand;
+import org.Economy.utilityCore.commandblacks.CommandBlockCommand;
+import org.Economy.utilityCore.commandblacks.CommandBlockListener;
+import org.Economy.utilityCore.commandblacks.CommandBlockManager;
+import org.Economy.utilityCore.manager.RandomBoxManager;
+import org.Economy.utilityCore.manager.RandomBoxBlockManager;
+import org.Economy.utilityCore.manager.RandomBoxSpinManager;
+import org.Economy.utilityCore.nbtenchant.EnchantCommand;
+import org.Economy.utilityCore.nbtenchant.listener.EnchantAnvilListener;
+import org.Economy.utilityCore.nbtenchant.listener.EnchantListener;
+import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
+import org.Economy.utilityCore.nbtenchant.task.PassiveEnchantTask;
+
+// 도감 시스템 패키지 임포트
+import org.Economy.utilityCore.itembook.command.ItemBookCommand;
+import org.Economy.utilityCore.itembook.command.RewardTableCommand;
+import org.Economy.utilityCore.itembook.listener.ItemBookListener;
+import org.Economy.utilityCore.itembook.manager.ItemBookManager;
+import org.Economy.utilityCore.itembook.manager.ItemBookSettingsManager;
+import org.Economy.utilityCore.itembook.manager.RewardTableManager;
+
+import org.bukkit.plugin.java.JavaPlugin;
+import java.util.Objects;
+
+public final class UtilityCore extends JavaPlugin {
+
+    // 서버 종료 시 데이터를 저장하기 위해 전역 변수로 선언
+    private ItemBookManager itemBookManager;
+    private RewardTableManager rewardTableManager;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        getLogger().info("유틸리티 시스템 시작");
+
+        EnchantManager enchantManager = new EnchantManager(this);
+        EnchantAnvilListener anvilListener = new EnchantAnvilListener(enchantManager, this);
+        Objects.requireNonNull(getCommand("인챈트")).setExecutor(new EnchantCommand(enchantManager,anvilListener));
+
+        UtilityCommand utilityCmd = new UtilityCommand(this);
+        Objects.requireNonNull(getCommand("보호권지급")).setExecutor(utilityCmd);
+        Objects.requireNonNull(getCommand("스폰설정")).setExecutor(utilityCmd);
+        Objects.requireNonNull(getCommand("귀환권지급")).setExecutor(utilityCmd);
+
+        RandomBoxManager randomBoxManager = new RandomBoxManager(this);
+        RandomBoxBlockManager randomBoxBlockManager = new RandomBoxBlockManager(this);
+        RandomBoxSpinManager randomBoxSpinManager = new RandomBoxSpinManager(this, randomBoxManager);
+
+        Objects.requireNonNull(getCommand("랜덤상자")).setExecutor(new RandomBoxCommand(randomBoxManager, randomBoxBlockManager));
+
+        getServer().getPluginManager().registerEvents(
+                new RandomBoxListener(randomBoxManager, randomBoxBlockManager, randomBoxSpinManager), this);
+
+        getServer().getPluginManager().registerEvents(new UtilityEventListener(this), this);
+        getServer().getPluginManager().registerEvents(new EnchantListener(enchantManager, this), this);
+        getServer().getPluginManager().registerEvents(anvilListener, this);
+        getServer().getScheduler().runTaskTimer(this, new PassiveEnchantTask(enchantManager, this), 20L, 20L);
+
+        // =========================================
+        // [ 도감 시스템 및 보상 테이블 초기화 ]
+        // =========================================
+
+        // 매니저 객체
+        this.rewardTableManager = new RewardTableManager(this);
+        this.itemBookManager = new ItemBookManager(this, rewardTableManager);
+        ItemBookSettingsManager itemBookSettingsManager = new ItemBookSettingsManager(this, itemBookManager, rewardTableManager);
+
+        //명령어 등록
+        Objects.requireNonNull(getCommand("도감")).setExecutor(new ItemBookCommand(itemBookManager, itemBookSettingsManager));
+        Objects.requireNonNull(getCommand("보상테이블")).setExecutor(new RewardTableCommand(rewardTableManager));
+
+        //  통합 리스너 등록
+        getServer().getPluginManager().registerEvents(
+                new ItemBookListener(this, itemBookManager, itemBookSettingsManager, rewardTableManager), this);
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+            enchantManager.refreshPlayer(p);
+        }
+
+        //커맨드 블럭 시스템
+        CommandBlockManager commandBlockManager = new CommandBlockManager(this);
+        getCommand("명령어블럭").setExecutor(new CommandBlockCommand(commandBlockManager));
+        getServer().getPluginManager().registerEvents(new CommandBlockListener(commandBlockManager), this);
+        Objects.requireNonNull(getCommand("탐지기지급")).setExecutor(utilityCmd);
+        getServer().getPluginManager().registerEvents(new org.Economy.utilityCore.Listener.OreScannerListener(), this);
+    }
+
+
+    @Override
+    public void onDisable() {
+        // 서버 종료 또는 리로드 시 도감 데이터 안전하게 저장
+        if (itemBookManager != null) {
+            itemBookManager.save();
+        }
+        // RewardTableManager는 내용이 변경될 때마다 자동 저장되므로 추가 호출 생략 가능
+
+        getLogger().info("유틸리티 시스템 종료");
+    }
+}

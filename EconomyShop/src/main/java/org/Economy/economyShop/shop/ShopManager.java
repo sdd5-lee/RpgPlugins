@@ -1,0 +1,939 @@
+package org.Economy.economyShop.shop;
+
+import org.Economy.economyShop.EconomyShopPlugin;
+import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.Collections;
+
+public class ShopManager {
+
+    private final EconomyShopPlugin plugin;
+    private File file;
+    private FileConfiguration config;
+
+    private final Map<String, Inventory> shopInventories = new HashMap<>();
+    private final Map<String, Map<Integer, ShopItemData>> shopDataMap = new HashMap<>(); // key: shopId (title이 아님!)
+    private final Map<String, Map<String, Long>> shopPools = new HashMap<>(); // key: shopId -> poolId -> 잔량
+    // 💡 [버그 수정] 같은 title을 가진 상점이 여러 개(예: 상점 복사) 있어도 서로 안 꼬이도록,
+    // 실제 클릭된 Inventory 객체(참조 동일성 기준)로 shopId를 역으로 찾기 위한 맵
+    private final Map<Inventory, String> inventoryToShopId = new java.util.IdentityHashMap<>();
+    private final Object saveLock = new Object();
+
+    // 💡 [저장 순서 가드] 비동기 저장 작업들이 스레드풀에서 실행 순서가 뒤바뀌어도,
+    // 더 오래된 스냅샷이 더 최신 스냅샷을 덮어쓰지 못하도록 하는 시퀀스 번호
+    private final java.util.concurrent.atomic.AtomicLong saveSeq = new java.util.concurrent.atomic.AtomicLong(0);
+    private volatile long writtenSeq = 0;
+
+    public ShopManager(EconomyShopPlugin plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "shop.yml");
+        if (!file.exists()) {
+            plugin.saveResource("shop.yml", false);
+        }
+        this.config = YamlConfiguration.loadConfiguration(file);
+        loadShops();
+    }
+
+
+    // ==========================================
+    // 🎨 신규: 이미지와 동일한 가격표(Lore) 입히기
+    // ==========================================
+    private ItemStack applyShopLore(ItemStack originalItem, long buyPrice, long sellPrice, long stock, long salesLimit) {
+        ItemStack item = originalItem.clone();
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            List<String> lore = meta.hasLore() ? meta.getLore() : new ArrayList<>();
+            lore.add("§8§m--------------------------------");
+
+            // 구매 설정이 되어 있을 때만 표시
+            if (buyPrice > 0) {
+                lore.add("§b왼쪽 클릭: §f구매 §7/ §b쉬프트+왼쪽 클릭: §f64개 구매");
+                lore.add("§a판매 가격: §e" + buyPrice + "$ §7(X64: " + (buyPrice * 64) + "$)");
+                lore.add("§c서버 잔여 재고: §e" + (stock >= 9999 ? "무제한" : stock + "개"));
+                lore.add("§8§m--------------------------------");
+            }
+
+            // 판매 설정이 되어 있을 때만 표시
+            if (sellPrice > 0) {
+                lore.add("§d오른쪽 클릭: §f판매 §7/ §d쉬프트+오른쪽 클릭: §f모두 판매");
+                lore.add("§c매입 가격: §e" + sellPrice + "$ §7(X64: " + (sellPrice * 64) + "$)");
+                lore.add("§c서버 매입 한도: §e" + (salesLimit >= 9999 ? "무제한" : salesLimit + "개"));
+                lore.add("§8§m--------------------------------");
+            }
+
+            // 둘 다 0이면 1단계(진열) 상태임
+            if (buyPrice == 0 && sellPrice == 0) {
+                lore.add("§7현재 거래가 불가능한 전시 상품입니다.");
+                lore.add("§8§m--------------------------------");
+            }
+
+            meta.setLore(lore);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public void loadShops() {
+        // 1. 기존 상점 창을 열고 있는 유저 닫기
+        for (Inventory inv : shopInventories.values()) {
+            for (org.bukkit.entity.HumanEntity viewer : new java.util.ArrayList<>(inv.getViewers())) {
+                viewer.closeInventory();
+                viewer.sendMessage("§e[시스템] 상점 데이터가 동기화되어 창이 닫혔습니다.");
+            }
+        }
+
+        // 💡 [수정된 핵심 코드] 2. 복사된 '상점 설정 창'을 열고 있는 관리자들도 모두 강제 종료
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getOpenInventory() != null) {
+                String title = p.getOpenInventory().getTitle();
+                if (title.contains("§4[상점설정]") || title.contains("§4[설정]")) {
+                    p.closeInventory();
+                    p.sendMessage("§c[시스템] 상점 데이터가 리로드되어 설정 창이 강제로 닫혔습니다.");
+                }
+            }
+        }
+
+        shopInventories.clear();
+        shopDataMap.clear();
+        shopPools.clear();
+        inventoryToShopId.clear();
+
+        ConfigurationSection shopsSection = config.getConfigurationSection("shops");
+        if (shopsSection == null) return;
+
+        for (String shopId : shopsSection.getKeys(false)) {
+            ConfigurationSection shop = shopsSection.getConfigurationSection(shopId);
+            if (shop == null) continue;
+
+            String title = shop.getString("title", "상점");
+            int size = shop.getInt("size", 54);
+
+            Inventory inv = Bukkit.createInventory(null, size, title);
+
+            String frameType = shop.getString("frame", "line");
+            String frameMaterial = shop.getString("frameMaterial", "GRAY_STAINED_GLASS_PANE");
+            decorateInventory(inv, frameType, frameMaterial);
+
+            Map<Integer, ShopItemData> slotData = new HashMap<>();
+
+            // 🪣 이 상점의 공유 재고 풀 로드 (아이템보다 먼저 읽어야 재고 계산이 가능)
+            Map<String, Long> poolMap = new HashMap<>();
+            ConfigurationSection poolsSection = shop.getConfigurationSection("pools");
+            if (poolsSection != null) {
+                for (String poolId : poolsSection.getKeys(false)) {
+                    poolMap.put(poolId, poolsSection.getLong(poolId));
+                }
+            }
+            shopPools.put(shopId, poolMap);
+
+            ConfigurationSection items = shop.getConfigurationSection("items");
+            if (items != null) {
+                for (String slotStr : items.getKeys(false)) {
+                    int slot = Integer.parseInt(slotStr);
+                    String itemName = items.getString(slotStr + ".itemName", "이름없음");
+                    String base64 = items.getString(slotStr + ".base64");
+                    long buyPrice = items.getLong(slotStr + ".buyPrice");
+                    long sellPrice = items.getLong(slotStr + ".sellPrice");
+
+                    long stock = items.getLong(slotStr + ".stock", 0);
+                    long salesLimit = items.getLong(slotStr + ".salesLimit", 0);
+
+                    String linkedItemName = items.getString(slotStr + ".linkedItem", null);
+                    long linkedAmount = items.getLong(slotStr + ".linkedAmount", 0);
+
+                    String poolId = items.getString(slotStr + ".poolId", null);
+                    long poolUnits = items.getLong(slotStr + ".poolUnits", 1);
+
+                    // 🪣 공유 매입한도 풀에 소속된 상품은 저장된 salesLimit을 무시하고 풀 기준으로 재계산
+                    if (poolId != null) {
+                        long units = poolUnits <= 0 ? 1 : poolUnits;
+                        salesLimit = poolMap.getOrDefault(poolId, 0L) / units;
+                    }
+
+                    ItemStack item = Base64Util.itemStackFromBase64(base64);
+                    if (item != null) {
+                        inv.setItem(slot, applyShopLore(item, buyPrice, sellPrice, stock, salesLimit));
+                        ShopItemData data = new ShopItemData(itemName, base64, buyPrice, sellPrice, stock, salesLimit);
+                        data.setLinkConfig(linkedItemName, linkedAmount);
+                        data.setPoolConfig(poolId, poolUnits);
+                        slotData.put(slot, data);
+                    }
+                }
+            }
+            shopInventories.put(shopId, inv);
+            shopDataMap.put(shopId, slotData);
+            inventoryToShopId.put(inv, shopId);
+        }
+    }
+
+    // 💡 [버그 수정] 실제 클릭된 Inventory 객체로 shopId를 찾는다 (title 중복 시에도 안전)
+    public String getShopIdByInventory(Inventory inv) {
+        return inventoryToShopId.get(inv);
+    }
+
+    public boolean openShop(Player player, String shopId) {
+        Inventory inv = shopInventories.get(shopId);
+        if (inv != null) {
+            player.openInventory(inv);
+            return true;
+        }
+        return false;
+    }
+
+    // ==========================================
+    // 🗑 등록된 상품 삭제 (해당 슬롯을 완전히 비움)
+    // ==========================================
+    public boolean unregisterItem(String shopId, String itemName) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return false;
+
+        int targetSlot = -1;
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName)) {
+                targetSlot = entry.getKey();
+                break;
+            }
+        }
+        if (targetSlot == -1) return false;
+
+        // 🔗 이 상품을 연동 대상으로 지정해뒀던 다른 상품이 있다면, 삭제 전에 연동을 안전하게 해제
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            ShopItemData d = entry.getValue();
+            if (itemName.equals(d.getLinkedItemName())) {
+                d.setLinkConfig(null, 0);
+                config.set("shops." + shopId + ".items." + entry.getKey() + ".linkedItem", null);
+                config.set("shops." + shopId + ".items." + entry.getKey() + ".linkedAmount", null);
+            }
+        }
+
+        slotData.remove(targetSlot);
+        inv.setItem(targetSlot, null);
+        config.set("shops." + shopId + ".items." + targetSlot, null);
+        saveConfig();
+        return true;
+    }
+
+    public boolean registerItem(String shopId, String itemName, int slot, String base64) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        if (slot < 0 || slot >= inv.getSize()) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.computeIfAbsent(shopId, k -> new HashMap<>());
+
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName) && entry.getKey() != slot) {
+                return false;
+            }
+        }
+
+        ItemStack item = Base64Util.itemStackFromBase64(base64);
+        if (item == null){
+            return false;
+        }
+        inv.setItem(slot, applyShopLore(item, 0, 0, 9999, 9999));
+        slotData.put(slot, new ShopItemData(itemName, base64, 0, 0, 9999, 9999));
+
+        config.set("shops." + shopId + ".items." + slot + ".itemName", itemName);
+        config.set("shops." + shopId + ".items." + slot + ".base64", base64);
+        config.set("shops." + shopId + ".items." + slot + ".buyPrice", 0);
+        config.set("shops." + shopId + ".items." + slot + ".sellPrice", 0);
+        config.set("shops." + shopId + ".items." + slot + ".stock", 9999);
+        config.set("shops." + shopId + ".items." + slot + ".salesLimit", 9999);
+        saveConfig();
+        return true;
+    }
+
+    // ==========================================
+    // 🆕 등록된 상품의 아이템(외형)만 교체 (가격/재고/한도 설정은 그대로 유지)
+    // ==========================================
+    public boolean reRegisterItem(String shopId, String itemName, int slot, String newBase64) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        if (slot < 0 || slot >= inv.getSize()) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return false;
+
+        ShopItemData existing = slotData.get(slot);
+        if (existing == null || !existing.getItemName().equals(itemName)) return false;
+
+        ItemStack newItem = Base64Util.itemStackFromBase64(newBase64);
+        if (newItem == null) return false;
+
+        ShopItemData updated = new ShopItemData(itemName, newBase64,
+                existing.getBuyPrice(), existing.getSellPrice(), existing.getStock(), existing.getSalesLimit());
+        updated.setLinkConfig(existing.getLinkedItemName(), existing.getLinkedAmount());
+        slotData.put(slot, updated);
+
+        inv.setItem(slot, applyShopLore(newItem, updated.getBuyPrice(), updated.getSellPrice(), updated.getStock(), updated.getSalesLimit()));
+
+        config.set("shops." + shopId + ".items." + slot + ".base64", newBase64);
+        saveConfig();
+        return true;
+    }
+
+    public boolean setBuyConfig(String shopId, String itemName, long buyPrice, long stock) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return false;
+
+        int targetSlot = -1;
+        ShopItemData targetData = null;
+
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName)) {
+                targetSlot = entry.getKey();
+                targetData = entry.getValue();
+                break;
+            }
+        }
+        if (targetSlot == -1 || targetData == null) return false;
+
+        targetData.setBuyConfig(buyPrice,stock);
+
+        ItemStack pureItem = Base64Util.itemStackFromBase64(targetData.getBase64());
+        inv.setItem(targetSlot, applyShopLore(pureItem, buyPrice, targetData.getSellPrice(), stock, targetData.getSalesLimit()));
+
+        config.set("shops." + shopId + ".items." + targetSlot + ".buyPrice", buyPrice);
+        config.set("shops." + shopId + ".items." + targetSlot + ".stock", stock);
+        saveConfig();
+        return true;
+    }
+
+    public boolean setSellConfig(String shopId, String itemName, long sellPrice, long salesLimit) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return false;
+
+        int targetSlot = -1;
+        ShopItemData targetData = null;
+
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName)) {
+                targetSlot = entry.getKey();
+                targetData = entry.getValue();
+                break;
+            }
+        }
+        if (targetSlot == -1 || targetData == null) return false;
+
+        targetData.setSellConfig(sellPrice, salesLimit);
+
+        ItemStack pureItem = Base64Util.itemStackFromBase64(targetData.getBase64());
+        inv.setItem(targetSlot, applyShopLore(pureItem, targetData.getBuyPrice(), sellPrice, targetData.getStock(), salesLimit));
+
+        config.set("shops." + shopId + ".items." + targetSlot + ".sellPrice", sellPrice);
+        config.set("shops." + shopId + ".items." + targetSlot + ".salesLimit", salesLimit);
+        saveConfig();
+        return true;
+    }
+
+    // ==========================================
+    // 🔗 아이템 연동 설정 (A 소모 시 B도 함께 소모)
+    // ==========================================
+    public boolean setLinkConfig(String shopId, String itemName, String linkedItemName, long linkedAmount) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return false;
+
+        int targetSlot = -1;
+        ShopItemData targetData = null;
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName)) {
+                targetSlot = entry.getKey();
+                targetData = entry.getValue();
+                break;
+            }
+        }
+        if (targetSlot == -1 || targetData == null) return false;
+
+        // 연동 해제(null)가 아니라면: 자기참조 금지 + 대상이 같은 상점에 실제로 존재하는지 검증
+        if (linkedItemName != null) {
+            if (linkedItemName.equals(itemName)) return false;
+
+            boolean targetExists = false;
+            for (ShopItemData d : slotData.values()) {
+                if (d.getItemName().equals(linkedItemName)) {
+                    targetExists = true;
+                    break;
+                }
+            }
+            if (!targetExists) return false;
+        } else {
+            linkedAmount = 0;
+        }
+
+        targetData.setLinkConfig(linkedItemName, linkedAmount);
+
+        config.set("shops." + shopId + ".items." + targetSlot + ".linkedItem", linkedItemName);
+        config.set("shops." + shopId + ".items." + targetSlot + ".linkedAmount", linkedAmount);
+        saveConfig();
+        return true;
+    }
+
+    // 💡 [버그 수정] title이 아니라 shopId로 조회 (같은 title을 가진 상점이 여러 개여도 안전)
+    public Integer findSlotByItemName(String shopId, String itemName) {
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return null;
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName)) return entry.getKey();
+        }
+        return null;
+    }
+
+    // ==========================================
+    // 🪣 공유 매입한도 풀 (예: 다이아몬드 1개 vs 다이아몬드블럭 9개가 같은 매입 가능 총량을 공유)
+    // ==========================================
+    public long getPoolAmount(String shopId, String poolId) {
+        return shopPools.getOrDefault(shopId, Collections.emptyMap()).getOrDefault(poolId, 0L);
+    }
+
+    // 관리자가 풀의 원재료 총량을 직접 설정 (예: 다이아몬드원석 215)
+    public boolean setPoolAmount(String shopId, String poolId, long amount) {
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null) return false;
+
+        Map<String, Long> pools = shopPools.computeIfAbsent(shopId, k -> new HashMap<>());
+        pools.put(poolId, amount);
+
+        config.set("shops." + shopId + ".pools." + poolId, amount);
+        saveConfig();
+
+        syncPoolItems(shopId, poolId, shopInventories.get(shopId));
+        return true;
+    }
+
+    // 상품을 특정 풀에 연결 (poolId=null이면 연결 해제, 이후 재고는 /상점 구매설정 으로 다시 독립 설정해야 함)
+    public boolean setPoolConfig(String shopId, String itemName, String poolId, long unitsPerItem) {
+        Inventory inv = shopInventories.get(shopId);
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        if (shopConfig == null || inv == null) return false;
+
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null) return false;
+
+        int targetSlot = -1;
+        ShopItemData targetData = null;
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            if (entry.getValue().getItemName().equals(itemName)) {
+                targetSlot = entry.getKey();
+                targetData = entry.getValue();
+                break;
+            }
+        }
+        if (targetSlot == -1 || targetData == null) return false;
+
+        if (poolId != null && unitsPerItem <= 0) return false;
+
+        targetData.setPoolConfig(poolId, poolId == null ? 1 : unitsPerItem);
+
+        config.set("shops." + shopId + ".items." + targetSlot + ".poolId", poolId);
+        config.set("shops." + shopId + ".items." + targetSlot + ".poolUnits", poolId == null ? null : unitsPerItem);
+        saveConfig();
+
+        if (poolId != null) {
+            long poolAmount = getPoolAmount(shopId, poolId);
+            targetData.setPooledSalesLimit(poolAmount / targetData.getPoolUnitsPerItem());
+        }
+        syncItemData(shopId, targetSlot, targetData, inv);
+        return true;
+    }
+
+    // 매입(판매): 풀에서 units만큼 차감하고, 이 풀을 쓰는 모든 상품의 매입한도를 재계산
+    public boolean consumePool(String shopId, String poolId, long units, Inventory inv) {
+        Map<String, Long> pools = shopPools.computeIfAbsent(shopId, k -> new HashMap<>());
+        long current = pools.getOrDefault(poolId, 0L);
+        if (units > current) return false;
+
+        long updated = current - units;
+        pools.put(poolId, updated);
+
+        config.set("shops." + shopId + ".pools." + poolId, updated);
+        saveConfig(); // 거래 즉시 저장
+
+        syncPoolItems(shopId, poolId, inv);
+        return true;
+    }
+
+    // 풀에 units만큼 되돌림 (매입한도 수동 회복 등에 사용 가능한 관리용 유틸리티)
+    public void restockPool(String shopId, String poolId, long units, Inventory inv) {
+        Map<String, Long> pools = shopPools.computeIfAbsent(shopId, k -> new HashMap<>());
+        long updated = pools.getOrDefault(poolId, 0L) + units;
+        pools.put(poolId, updated);
+
+        config.set("shops." + shopId + ".pools." + poolId, updated);
+        saveConfig();
+
+        syncPoolItems(shopId, poolId, inv);
+    }
+
+    // 같은 풀을 쓰는 모든 상품의 표시 매입한도를 재계산하고 GUI/설정에 반영
+    private void syncPoolItems(String shopId, String poolId, Inventory inv) {
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        if (slotData == null || inv == null) return;
+
+        long poolAmount = getPoolAmount(shopId, poolId);
+
+        for (Map.Entry<Integer, ShopItemData> entry : slotData.entrySet()) {
+            ShopItemData d = entry.getValue();
+            if (poolId.equals(d.getPoolId())) {
+                long units = Math.max(1, d.getPoolUnitsPerItem());
+                d.setPooledSalesLimit(poolAmount / units);
+                syncItemData(shopId, entry.getKey(), d, inv);
+            }
+        }
+    }
+
+    public boolean changeShopFrame(String shopId, String newFrameType) {
+        if (!shopInventories.containsKey(shopId)) return false;
+        config.set("shops." + shopId + ".frame", newFrameType);
+        saveConfig();
+        loadShops();
+        return true;
+    }
+
+    public boolean changeFrameMaterial(String shopId, org.bukkit.Material mat) {
+        if (!shopInventories.containsKey(shopId)) return false;
+        config.set("shops." + shopId + ".frameMaterial", mat.name());
+        saveConfig();
+        loadShops();
+        return true;
+    }
+
+    public Set<String> getShopIds() {
+        if (config.getConfigurationSection("shops") == null) return Collections.emptySet();
+        return config.getConfigurationSection("shops").getKeys(false);
+    }
+
+    public void saveConfig() {
+        String yamlText = config.saveToString();
+        // 이 저장 요청의 순번. 비동기 작업들이 스레드풀에서 뒤섞여 실행되더라도,
+        // writtenSeq보다 작은(=더 오래된) 스냅샷은 실제 쓰기 단계에서 조용히 버려진다.
+        long seq = saveSeq.incrementAndGet();
+
+        Runnable writeTask = () -> {
+            synchronized (saveLock) {
+                if (seq <= writtenSeq) return; // 이미 더 최신 데이터가 기록됨 → 이 스냅샷은 스킵
+                try {
+                    java.nio.file.Files.writeString(file.toPath(), yamlText);
+                    writtenSeq = seq;
+                } catch (IOException e) {
+                    plugin.getLogger().severe("shop.yml 저장 오류!");
+                }
+            }
+        };
+
+        if (plugin.isEnabled()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, writeTask);
+        } else {
+            writeTask.run();
+        }
+    }
+
+    public void reloadFromDisk() {
+        // 💡 메모리에 있는 최신 상태를 디스크에 먼저 강제로 반영한 뒤에 다시 읽어서,
+        // 리로드 시점에 대기 중이던 거래 데이터가 사라지는 일이 없도록 한다.
+        try {
+            java.nio.file.Files.writeString(file.toPath(), config.saveToString());
+            writtenSeq = saveSeq.incrementAndGet();
+        } catch (IOException e) {
+            plugin.getLogger().severe("상점 리로드 전 데이터 강제 동기화 실패!");
+        }
+
+        // 안전하게 최신화된 파일을 다시 메모리로 로드
+        this.config = YamlConfiguration.loadConfiguration(file);
+        loadShops();
+    }
+    private void decorateInventory(Inventory inv, String frameType, String materialName) {
+        if (frameType == null || frameType.equalsIgnoreCase("none")) return;
+
+        org.bukkit.Material mat = org.bukkit.Material.GRAY_STAINED_GLASS_PANE;
+        try { if (materialName != null) mat = org.bukkit.Material.valueOf(materialName.toUpperCase()); }
+        catch (IllegalArgumentException ignored) {}
+
+        ItemStack frameItem = new ItemStack(mat);
+        org.bukkit.inventory.meta.ItemMeta meta = frameItem.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(" ");
+            meta.setHideTooltip(true);
+            frameItem.setItemMeta(meta);
+        }
+
+        int size = inv.getSize();
+
+        int downStart = size - 18;
+        int downEnd = size - 10;
+
+        switch (frameType.toLowerCase()) {
+            case "upline":
+                for (int i = 9; i <= 17; i++) if (i < size) inv.setItem(i, frameItem);
+                break;
+            case "downline":
+                for (int i = downStart; i <= downEnd; i++) if (i >= 0 && i < size) inv.setItem(i, frameItem);
+                break;
+            case "line":
+                for (int i = 9; i <= 17; i++) if (i < size) inv.setItem(i, frameItem);
+                for (int i = downStart; i <= downEnd; i++) if (i >= 0 && i < size) inv.setItem(i, frameItem);
+                break;
+            case "border":
+                for (int i = 0; i < size; i++) {
+                    if (i < 9 || i >= size - 9 || i % 9 == 0 || (i + 1) % 9 == 0) inv.setItem(i, frameItem);
+                }
+                break;
+        }
+    }
+
+    // 💡 [버그 수정] shopId 기준으로 관리되는 상점인지 확인 (title 중복과 무관)
+    public boolean isManagedShop(String shopId) { return shopDataMap.containsKey(shopId); }
+    public ShopItemData getItemData(String shopId, int slot) {
+        Map<Integer, ShopItemData> slotData = shopDataMap.get(shopId);
+        return slotData != null ? slotData.get(slot) : null;
+    }
+
+    // ==========================================
+    // 🆕 상점설정 UI 지원용 조회 메서드
+    // ==========================================
+
+    public Inventory getShopInventory(String shopId) {
+        return shopInventories.get(shopId);
+    }
+
+    public String getShopTitleById(String shopId) {
+        ConfigurationSection shopConfig = config.getConfigurationSection("shops." + shopId);
+        return shopConfig != null ? shopConfig.getString("title", "상점") : null;
+    }
+
+    public Map<Integer, ShopItemData> getSlotDataMap(String shopId) {
+        Map<Integer, ShopItemData> data = shopDataMap.get(shopId);
+        return data != null ? Collections.unmodifiableMap(data) : Collections.emptyMap();
+    }
+
+    // ==========================================
+    // 인게임 상점 생성
+    // ==========================================
+    public boolean createShop(String shopId, int size, String frameType, String title) {
+        if (config.contains("shops." + shopId)) return false;
+
+        config.set("shops." + shopId + ".title", title);
+        config.set("shops." + shopId + ".size", size);
+        config.set("shops." + shopId + ".frame", frameType);
+        config.set("shops." + shopId + ".frameMaterial", "GRAY_STAINED_GLASS_PANE");
+        config.createSection("shops." + shopId + ".items");
+
+        saveConfig();
+        loadShops();
+        return true;
+    }
+
+    // ==========================================
+    // 🆕 상점 복사 (품목/가격/재고/연동/재고풀 전부 포함)
+    // ==========================================
+    public boolean copyShop(String sourceShopId, String newShopId, String newTitle) {
+        ConfigurationSection sourceSection = config.getConfigurationSection("shops." + sourceShopId);
+        if (sourceSection == null) return false; // 원본 상점 없음
+        if (config.contains("shops." + newShopId)) return false; // 새 상점 이름이 이미 존재함
+
+        // 아이템/재고풀/프레임/사이즈 등 상점 전체를 깊은 복사
+        Map<String, Object> copiedValues = sourceSection.getValues(true);
+        config.createSection("shops." + newShopId, copiedValues);
+
+        // 💡 [중요] 복사본은 원본과 다른 title을 가져야 GUI에서 서로 구분됨
+        config.set("shops." + newShopId + ".title", newTitle);
+
+        saveConfig();
+        loadShops();
+        return true;
+    }
+
+    // ==========================================
+    // 인게임 상점 삭제
+    // ==========================================
+    public boolean deleteShop(String shopId) {
+        if (!config.contains("shops." + shopId)) return false;
+
+        config.set("shops." + shopId, null);
+
+        saveConfig();
+        loadShops();
+        return true;
+    }
+
+    // 💡 [버그 수정] title로 shopId를 역추적하지 않고, shopId를 그대로 받는다.
+    // (제목이 같은 상점이 여러 개 있으면 title 검색은 항상 먼저 매칭되는 하나만 찾아서,
+    //  실제로는 다른 상점에서 거래했는데 엉뚱한 상점의 config가 갱신되는 문제가 있었음)
+    public void syncItemData(String shopId, int slot, ShopItemData data, Inventory inv) {
+        ItemStack pureItem = Base64Util.itemStackFromBase64(data.getBase64());
+        if (pureItem != null) {
+            inv.setItem(slot, applyShopLore(pureItem, data.getBuyPrice(), data.getSellPrice(), data.getStock(), data.getSalesLimit()));
+        }
+
+        if (config.contains("shops." + shopId)) {
+            config.set("shops." + shopId + ".items." + slot + ".stock", data.getStock());
+            config.set("shops." + shopId + ".items." + slot + ".salesLimit", data.getSalesLimit());
+            saveConfig(); // 거래 즉시 저장
+        }
+    }
+    // ==========================================
+    // 🆕 상점 데이터 간편 추출 (shop_prices.yml 생성)
+    // ==========================================
+    public void exportShopList(org.bukkit.command.CommandSender sender) {
+        File listFile = new File(plugin.getDataFolder(), "shop_prices.yml");
+        YamlConfiguration listConfig = new YamlConfiguration();
+
+        ConfigurationSection shopsSection = config.getConfigurationSection("shops");
+        if (shopsSection == null) {
+            sender.sendMessage("§c추출할 상점 데이터가 없습니다.");
+            return;
+        }
+
+        for (String shopId : shopsSection.getKeys(false)) {
+            // 경로 오류 수정됨
+            ConfigurationSection items = shopsSection.getConfigurationSection(shopId + ".items");
+            if (items == null) continue;
+
+            for (String slotStr : items.getKeys(false)) {
+                String itemName = items.getString(slotStr + ".itemName", "이름없음");
+
+                // 💡 아이템 이름이 아닌 '기존 슬롯 번호'를 고유 Key로 사용하여 데이터 증발 완벽 방지
+                String path = "shops." + shopId + "." + slotStr;
+                listConfig.set(path + ".itemName", itemName);
+                listConfig.set(path + ".newSlot", Integer.parseInt(slotStr)); // 위치를 바꾸고 싶을 때 수정할 항목
+                listConfig.set(path + ".buyPrice", items.getLong(slotStr + ".buyPrice"));
+                listConfig.set(path + ".sellPrice", items.getLong(slotStr + ".sellPrice"));
+                listConfig.set(path + ".stock", items.getLong(slotStr + ".stock"));
+                listConfig.set(path + ".salesLimit", items.getLong(slotStr + ".salesLimit"));
+
+                // 🔗 연동 아이템 (없으면 필드 자체가 안 생김)
+                String linkedItem = items.getString(slotStr + ".linkedItem", null);
+                if (linkedItem != null) {
+                    listConfig.set(path + ".linkedItem", linkedItem);
+                    listConfig.set(path + ".linkedAmount", items.getLong(slotStr + ".linkedAmount", 0));
+                }
+
+                // 🪣 공유 매입한도 풀 (없으면 필드 자체가 안 생김, 있으면 salesLimit 값은 병합 시 무시됨)
+                String poolId = items.getString(slotStr + ".poolId", null);
+                if (poolId != null) {
+                    listConfig.set(path + ".poolId", poolId);
+                    listConfig.set(path + ".poolUnits", items.getLong(slotStr + ".poolUnits", 1));
+                }
+            }
+
+            // 🪣 이 상점의 공유 재고 풀 총량도 함께 추출 (파일에서 직접 수정 가능하도록)
+            ConfigurationSection poolsSection = shopsSection.getConfigurationSection(shopId + ".pools");
+            if (poolsSection != null) {
+                for (String poolId : poolsSection.getKeys(false)) {
+                    listConfig.set("pools." + shopId + "." + poolId, poolsSection.getLong(poolId));
+                }
+            }
+        }
+
+        try {
+            listConfig.save(listFile);
+            sender.sendMessage("§ashop_prices.yml 파일이 성공적으로 생성되었습니다!");
+            sender.sendMessage("§7(위치를 변경하려면 'newSlot' 값을, 가격/재고를 변경하려면 해당 값을 수정한 뒤 /상점 리스트병합 을 사용하세요.)");
+            sender.sendMessage("§7(연동: linkedItem/linkedAmount, 재고풀: poolId/poolUnits, 풀 총량: 'pools' 섹션도 함께 수정 가능합니다.)");
+        } catch (java.io.IOException e) {
+            sender.sendMessage("§cshop_prices.yml 파일 저장 중 오류가 발생했습니다.");
+            e.printStackTrace();
+        }
+    }
+
+    // ==========================================
+    // 🆕 상점 데이터 병합 및 백업 (기존 shop.yml 덮어쓰기)
+    // ==========================================
+    public void mergeShopList(org.bukkit.command.CommandSender sender) {
+        File listFile = new File(plugin.getDataFolder(), "shop_prices.yml");
+        if (!listFile.exists()) {
+            sender.sendMessage("§cshop_prices.yml 파일이 존재하지 않습니다. 먼저 /상점 리스트추출 을 사용하세요.");
+            return;
+        }
+
+        YamlConfiguration listConfig = YamlConfiguration.loadConfiguration(listFile);
+        ConfigurationSection listShops = listConfig.getConfigurationSection("shops");
+        if (listShops == null) {
+            sender.sendMessage("§cshop_prices.yml에 병합할 상점 데이터가 없습니다.");
+            return;
+        }
+
+        // 1. 기존 shop.yml 백업 생성 (log/년-월-일-시shop.yml)
+        File logFolder = new File(plugin.getDataFolder(), "log");
+        if (!logFolder.exists()) logFolder.mkdirs();
+
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd-HH");
+        String dateStr = sdf.format(new java.util.Date());
+        File backupFile = new File(logFolder, dateStr + "shop.yml");
+
+        try {
+            java.nio.file.Files.copy(file.toPath(), backupFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            sender.sendMessage("§a기존 상점 데이터가 백업되었습니다: log/" + backupFile.getName());
+        } catch (java.io.IOException e) {
+            sender.sendMessage("§c백업 파일 생성 중 오류가 발생했습니다. 데이터 보호를 위해 병합을 취소합니다.");
+            e.printStackTrace();
+            return;
+        }
+
+        ConfigurationSection oldShops = config.getConfigurationSection("shops");
+        if (oldShops == null) return;
+
+        // 2. 기존 파일에서 Base64 데이터만 안전하게 임시 저장 (Map<상점ID, Map<기존슬롯, Base64>>)
+        Map<String, Map<String, String>> base64Map = new HashMap<>();
+        for (String shopId : oldShops.getKeys(false)) {
+            ConfigurationSection items = oldShops.getConfigurationSection(shopId + ".items");
+            if (items == null) continue;
+
+            Map<String, String> itemMap = new HashMap<>();
+            for (String slotStr : items.getKeys(false)) {
+                String base64 = items.getString(slotStr + ".base64");
+                if (base64 != null) {
+                    itemMap.put(slotStr, base64);
+                }
+            }
+            base64Map.put(shopId, itemMap);
+        }
+
+        // 3. shop_prices.yml 데이터를 기준으로 덮어쓰기
+        int mergedCount = 0;
+        int skippedCount = 0;
+
+        for (String shopId : listShops.getKeys(false)) {
+            ConfigurationSection shopItems = listShops.getConfigurationSection(shopId);
+            if (shopItems == null) continue;
+
+            // 💡 [변경] 무조건 초기화하지 않고, 기존 아이템을 전부 Map으로 복사해 둔 뒤
+            // shop_prices.yml에 있는 항목만 갱신/이동시키고 나머지는 그대로 보존한다.
+            Map<String, Object> mergedItems = new java.util.LinkedHashMap<>();
+            ConfigurationSection existingItems = oldShops.getConfigurationSection(shopId + ".items");
+            if (existingItems != null) {
+                for (String slotStr : existingItems.getKeys(false)) {
+                    ConfigurationSection itemSec = existingItems.getConfigurationSection(slotStr);
+                    if (itemSec != null) {
+                        mergedItems.put(slotStr, itemSec.getValues(true));
+                    }
+                }
+            }
+
+            for (String oldSlotStr : shopItems.getKeys(false)) {
+                ConfigurationSection itemData = shopItems.getConfigurationSection(oldSlotStr);
+                if (itemData == null) continue;
+
+                String itemName = itemData.getString("itemName", "이름없음");
+                int newSlot = itemData.getInt("newSlot", Integer.parseInt(oldSlotStr)); // 변경된 슬롯 읽기
+                long buyPrice = itemData.getLong("buyPrice");
+                long sellPrice = itemData.getLong("sellPrice");
+                long stock = itemData.getLong("stock");
+                long salesLimit = itemData.getLong("salesLimit");
+
+                // 🔗 연동 / 🪣 재고풀 필드도 함께 읽음 (없으면 null/기본값)
+                String linkedItem = itemData.getString("linkedItem", null);
+                long linkedAmount = itemData.getLong("linkedAmount", 0);
+                String poolId = itemData.getString("poolId", null);
+                long poolUnits = itemData.getLong("poolUnits", 1);
+
+                // 기존 슬롯 번호를 이용해 무조건 안전하게 Base64 매칭
+                String base64 = null;
+                if (base64Map.containsKey(shopId) && base64Map.get(shopId).containsKey(oldSlotStr)) {
+                    base64 = base64Map.get(shopId).get(oldSlotStr);
+                }
+
+                if (base64 != null) {
+                    String newSlotKey = String.valueOf(newSlot);
+
+                    // 💡 슬롯 번호가 겹치면 shop_prices.yml 쪽이 우선이므로 경고만 남기고 덮어씀
+                    if (mergedItems.containsKey(newSlotKey) && !newSlotKey.equals(oldSlotStr)) {
+                        sender.sendMessage("§e[!] [" + shopId + "] 슬롯 " + newSlotKey + " 번호가 중복되어 shop_prices.yml의 '" + itemName + "' 항목이 우선 적용됩니다.");
+                    }
+
+                    // 이 항목은 갱신되어 newSlot으로 이동하므로 원래 자리(oldSlotStr)에서는 제거
+                    mergedItems.remove(oldSlotStr);
+
+                    Map<String, Object> itemMap = new java.util.LinkedHashMap<>();
+                    itemMap.put("itemName", itemName);
+                    itemMap.put("base64", base64);
+                    itemMap.put("buyPrice", buyPrice);
+                    itemMap.put("sellPrice", sellPrice);
+                    itemMap.put("stock", stock);
+                    itemMap.put("salesLimit", salesLimit);
+                    if (linkedItem != null) {
+                        itemMap.put("linkedItem", linkedItem);
+                        itemMap.put("linkedAmount", linkedAmount);
+                    }
+                    if (poolId != null) {
+                        itemMap.put("poolId", poolId);
+                        itemMap.put("poolUnits", poolUnits);
+                    }
+
+                    mergedItems.put(newSlotKey, itemMap);
+                    mergedCount++;
+                } else {
+                    skippedCount++;
+                    String warn = "[" + shopId + "] 상점의 슬롯 " + oldSlotStr + "(" + itemName + ") Base64 데이터를 찾지 못해 누락되었습니다. (shop_prices.yml에서 슬롯 번호를 직접 추가/변경했을 가능성이 있습니다 - 병합은 새 아이템 추가가 아니라 기존 아이템의 수정만 지원합니다)";
+                    plugin.getLogger().warning(warn);
+                    sender.sendMessage("§c[!] " + warn);
+                    // 💡 매칭 실패 시 원본 슬롯은 건드리지 않고 그대로 둔다 (mergedItems에서 제거하지 않음)
+                }
+            }
+
+            // 💡 최종적으로 이 상점의 items 섹션을 mergedItems(보존된 기존 항목 + 병합된 항목)로 통째로 교체
+            config.set("shops." + shopId + ".items", null);
+            if (!mergedItems.isEmpty()) {
+                config.createSection("shops." + shopId + ".items", mergedItems);
+            }
+        }
+
+        // 🪣 shop_prices.yml에 담긴 공유 재고 풀 총량도 함께 병합
+        ConfigurationSection listPools = listConfig.getConfigurationSection("pools");
+        if (listPools != null) {
+            for (String poolShopId : listPools.getKeys(false)) {
+                ConfigurationSection shopPoolsSection = listPools.getConfigurationSection(poolShopId);
+                if (shopPoolsSection == null) continue;
+
+                config.set("shops." + poolShopId + ".pools", null); // 기존 풀 초기화 후 재구성
+                for (String poolId : shopPoolsSection.getKeys(false)) {
+                    config.set("shops." + poolShopId + ".pools." + poolId, shopPoolsSection.getLong(poolId));
+                }
+            }
+        }
+
+        // 4. 저장 및 리로드
+        saveConfig();
+        loadShops();
+
+        if (mergedCount == 0) {
+            sender.sendMessage("§c[!] 병합된 상품이 하나도 없습니다! shop_prices.yml의 슬롯 번호/상점이름이 실제 shop.yml과 일치하는지 확인해주세요.");
+        } else {
+            sender.sendMessage("§a성공적으로 " + mergedCount + "개 상품이 병합되어 실시간으로 반영되었습니다! §7(연동/재고풀 설정 포함)"
+                    + (skippedCount > 0 ? " §c(" + skippedCount + "개는 누락되어 제외됨, 위 경고 확인)" : ""));
+        }
+    }
+}
