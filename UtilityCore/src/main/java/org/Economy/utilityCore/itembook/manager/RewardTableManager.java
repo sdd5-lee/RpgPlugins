@@ -77,8 +77,8 @@ public class RewardTableManager {
         for (String b64 : b64List) {
             ItemStack item = Base64Util.itemStackFromBase64(b64);
             if (item != null) {
-                if (!player.getInventory().addItem(item).isEmpty()) {
-                    player.getWorld().dropItemNaturally(player.getLocation(), item);
+                for (ItemStack left : player.getInventory().addItem(item).values()) {
+                    player.getWorld().dropItemNaturally(player.getLocation(), left);
                 }
             }
         }
