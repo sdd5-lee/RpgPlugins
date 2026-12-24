@@ -67,6 +67,9 @@ public final class BankSystem extends JavaPlugin {
             stockManager.saveStocks();
         }, 6000L, 6000L);
 
+        // 잔액이 바뀌었으면 5초 안에 저장해서 서버가 갑자기 꺼져도 손실을 줄인다.
+        getServer().getScheduler().runTaskTimer(this, bankManager::saveIfDirty, 100L, 100L);
+
         getLogger().info("경제 시스템 부팅 완료! (메모리 캐싱 및 비동기 저장 활성화)");
     }
 
