@@ -4,6 +4,7 @@ import org.rpg.rpgDungeon.boss.BossFight;
 import org.rpg.rpgDungeon.boss.Ground;
 import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Gimmick;
+import org.rpg.rpgDungeon.look.SpotMark;
 
 import java.util.List;
 
@@ -14,7 +15,7 @@ final class LurePlay extends GimmickPlay {
     private static final int CHOICES = 4;
 
     private Zone zone;
-    private int time;
+    private SpotMark mark;
 
     LurePlay(BossFight fight, Gimmick gimmick) {
         super(fight, gimmick, gimmick.time());
@@ -25,11 +26,12 @@ final class LurePlay extends GimmickPlay {
         List<Zone> choices = Ground.spots(run, gimmick.spots(), CHOICES, gimmick.distance()).stream().map(spot -> Zone.circle(spot, gimmick.range())).toList();
         // 이미 서 있는 자리는 고르지 않는다
         zone = choices.stream().filter(choice -> !choice.contains(fight.entity().getLocation())).findAny().orElse(choices.getFirst());
+        mark = mark(zone);
     }
 
     @Override
     protected void draw() {
-        if (time++ % DRAW_TICKS == 0) zone.draw(READY, 1);
+        mark.show(SpotMark.READY);
     }
 
     @Override
@@ -39,6 +41,7 @@ final class LurePlay extends GimmickPlay {
 
     @Override
     public void end() {
+        mark.remove();
     }
 
     @Override

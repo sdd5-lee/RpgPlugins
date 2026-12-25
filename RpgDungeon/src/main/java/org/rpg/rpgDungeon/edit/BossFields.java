@@ -33,6 +33,7 @@ final class BossFields {
                 Fields.integer("level", "레벨", 1, 1, MAX_LEVEL),
                 Fields.decimal("health", "체력 배율", 1, 0.1, 0.01, 1000, "몬스터의 체력에 곱합니다.", "인원에 따른 배율은 기본 설정에 있습니다."),
                 Fields.material("icon", "아이콘", Material.DRAGON_HEAD),
+                kinds.look(),
                 Fields.choice("debuff", "보스전 디버프", "", () -> Kinds.orNothing(kinds.buffs()), "싸우는 동안 걸립니다.", "boss-로 시작하는 것을 고릅니다."),
                 Fields.page("attack", "공격", Material.IRON_SWORD, List.of(
                         Fields.decimal("every", "사이 시간(초)", 3, 0.5, 0.1, 120),
@@ -63,6 +64,7 @@ final class BossFields {
     private Field moves(String path, String name, String... help) {
         return Fields.list(path, name, Material.BLAZE_POWDER, new ElementType("패턴", Material.BLAZE_POWDER, move -> move.getString("name", "이름 없음"), move -> List.of(
                 Fields.text("name", "이름", null, "맞은 사람에게 보입니다."),
+                kinds.look(),
                 Fields.list("steps", "동작 목록", Material.REPEATER, step(), "위에서부터 차례로 합니다."),
                 embers()), BossFields::fillMove), help);
     }
@@ -80,6 +82,7 @@ final class BossFields {
         return new ElementType("패턴", Material.BELL, call -> call.getInt("at") + "%: " + call.getString("name", "이름 없음"), call -> List.of(
                 Fields.integer("at", "체력(%)", 50, 1, 100),
                 Fields.text("name", "이름", null),
+                kinds.look(),
                 Fields.list("steps", "동작 목록", Material.REPEATER, step()),
                 embers()), draft -> {
             fillMove(draft);
@@ -171,6 +174,7 @@ final class BossFields {
                 Fields.integer("at", "나오는 체력(%)", 50, 1, 99),
                 Fields.kind("type", "종류", null, () -> Kinds.options(Gimmick.Type.values(), Gimmick.Type::id, Gimmick.Type::displayName)),
                 Fields.text("name", "이름", null),
+                kinds.look(),
                 Fields.text("text", "하는 방법", "", "비워 두면 종류에 맞는 설명이 나옵니다."),
                 Fields.decimal("warn", "예고 시간(초)", 2, 0.5, 0, 30),
                 Fields.decimal("seconds", "제한 시간(초)", 25, 1, 0.1, 600),

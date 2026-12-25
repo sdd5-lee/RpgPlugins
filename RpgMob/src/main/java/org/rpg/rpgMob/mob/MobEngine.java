@@ -2,6 +2,7 @@ package org.rpg.rpgMob.mob;
 
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
+import org.rpg.rpgMob.api.EffectArea;
 
 import java.util.Set;
 
@@ -24,6 +25,16 @@ public interface MobEngine {
 
     /** @return 지운 수 */
     int removeOldSpawners();
+
+    /** 몬스터가 쓸 수 있는 스킬의 이름 전체. */
+    default Set<String> skills() {
+        return Set.of();
+    }
+
+    /** 스킬을 이펙트로 쓴다. 없는 이름이면 false. */
+    default boolean playEffect(LivingEntity caster, String skill, EffectArea area) {
+        return false;
+    }
 
     MobEngine NONE = new MobEngine() {
         @Override

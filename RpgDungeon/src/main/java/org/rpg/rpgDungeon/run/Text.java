@@ -1,8 +1,7 @@
 package org.rpg.rpgDungeon.run;
 
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.entity.Player;
+import org.rpg.rpgCore.api.ActionBar;
 
 /** 유저에게 보이는 글. */
 public final class Text {
@@ -14,7 +13,7 @@ public final class Text {
     }
 
     public static void actionBar(Player player, String text) {
-        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacy(text));
+        ActionBar.send(player, text);
     }
 
     /** 틱을 초로. 1틱이라도 남았으면 1초다. */

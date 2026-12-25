@@ -1,11 +1,12 @@
 package org.rpg.rpgDungeon.boss.gimmick;
 
-import org.bukkit.Color;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.rpg.rpgDungeon.boss.BossFight;
+import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Gimmick;
+import org.rpg.rpgDungeon.look.SpotMark;
 import org.rpg.rpgDungeon.run.Run;
 import org.rpg.rpgDungeon.run.Text;
 
@@ -13,11 +14,6 @@ import org.rpg.rpgDungeon.run.Text;
 public abstract class GimmickPlay {
 
     public enum Result { GOING, DONE, FAILED }
-
-    protected static final Color READY = Color.fromRGB(255, 200, 40);
-    protected static final Color FILLED = Color.fromRGB(80, 255, 80);
-    /** 자리를 다시 그리는 간격. */
-    protected static final int DRAW_TICKS = 5;
 
     protected final BossFight fight;
     protected final Run run;
@@ -127,6 +123,10 @@ public abstract class GimmickPlay {
 
     protected final boolean isWarning() {
         return warn > 0;
+    }
+
+    protected final SpotMark mark(Zone zone) {
+        return new SpotMark(fight, gimmick.look(), zone);
     }
 
     /** 서 있는 사람 수로 정한 자리 수. */

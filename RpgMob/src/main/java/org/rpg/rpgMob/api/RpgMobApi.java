@@ -1,5 +1,6 @@
 package org.rpg.rpgMob.api;
 
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -12,6 +13,9 @@ import java.util.Set;
  * 모든 메서드는 메인 스레드에서만 부른다.
  */
 public interface RpgMobApi {
+
+    /** 보스 패턴의 이펙트로 쓰는 MythicMobs 스킬의 이름 앞부분. */
+    String BOSS_EFFECT = "RPGBOSS_";
 
     /** RPG 몬스터가 아니면 null. */
     MobView getMob(Entity entity);
@@ -44,4 +48,23 @@ public interface RpgMobApi {
 
     /** 자리를 비워 보상을 받을 수 없는 상태인지. */
     boolean isIdle(Player player);
+
+    // ---- 이펙트 ----
+
+    /** MythicMobs에 있는 스킬의 이름 전체. */
+    Set<String> getSkillNames();
+
+    /**
+     * MythicMobs 스킬로 이펙트를 보여 준다. 스킬 안의 {@code rpgfx} 부품은 이 자리의 모양과 크기를 따라 그린다.
+     *
+     * @return 없는 이름이면 false
+     */
+    boolean playEffect(LivingEntity caster, String skill, EffectArea area);
+
+    /**
+     * 바닥을 칠해서 자리를 보여 준다.
+     *
+     * @param area {@code ticks}가 0보다 크면 그동안 가운데에서부터 차오른다
+     */
+    FloorMark markFloor(EffectArea area, Color color);
 }
