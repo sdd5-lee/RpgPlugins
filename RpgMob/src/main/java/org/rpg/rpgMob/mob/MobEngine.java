@@ -4,15 +4,10 @@ import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.rpg.rpgMob.api.EffectArea;
 
-import java.util.List;
 import java.util.Set;
 
 /** 몬스터를 실제로 만드는 플러그인. MythicMobs가 없으면 {@link #NONE}을 쓴다. */
 public interface MobEngine {
-
-    /** 스포너 하나. */
-    record SpawnPoint(String name, String mob, String location, int alive, String max) {
-    }
 
     boolean exists(String mob);
 
@@ -22,18 +17,14 @@ public interface MobEngine {
     /** 다른 플러그인이 막았으면 null. */
     LivingEntity spawn(String mob, Location location, int level);
 
-    /**
-     * 스포너를 만들고 저장한다.
-     *
-     * @return 스포너의 이름
-     * @throws IllegalArgumentException 만들 수 없으면
-     */
-    String createSpawner(String ground, String mob, Location location, int max, int minLevel, int maxLevel, int cooldownSeconds);
+    /** 걸어서 가게 한다. */
+    void walk(LivingEntity mob, Location to);
 
-    List<SpawnPoint> spawners(String ground);
+    /** 자리가 생기기 전에 사냥터 명령어로 만든 스포너의 수. */
+    int oldSpawners();
 
-    /** 우리가 만든 스포너가 아니면 false. */
-    boolean removeSpawner(String name);
+    /** @return 지운 수 */
+    int removeOldSpawners();
 
     /** 몬스터가 쓸 수 있는 스킬의 이름 전체. */
     default Set<String> skills() {
@@ -62,18 +53,17 @@ public interface MobEngine {
         }
 
         @Override
-        public String createSpawner(String ground, String mob, Location location, int max, int minLevel, int maxLevel, int cooldownSeconds) {
-            throw new IllegalArgumentException("MythicMobs가 없어서 스포너를 만들 수 없습니다.");
+        public void walk(LivingEntity mob, Location to) {
         }
 
         @Override
-        public List<SpawnPoint> spawners(String ground) {
-            return List.of();
+        public int oldSpawners() {
+            return 0;
         }
 
         @Override
-        public boolean removeSpawner(String name) {
-            return false;
+        public int removeOldSpawners() {
+            return 0;
         }
     };
 }

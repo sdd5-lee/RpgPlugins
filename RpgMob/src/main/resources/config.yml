@@ -24,7 +24,7 @@ money: {base: 5, per-level: 1}    # 몬스터 하나의 돈
 
 owner-seconds: 3        # 처음 때린 사람을 기억하는 시간. 다시 때릴 때마다 새로 셉니다
 idle-seconds: 180       # 이동도 시점 변화도 없을 때 보상을 막기까지의 시간
-max-total-mobs: 150     # 서버 전체의 RPG 몬스터 수. 스포너에서 나오는 것만 막습니다
+max-total-mobs: 150     # 서버 전체의 RPG 몬스터 수. 사냥터에서 나오는 것만 막습니다
 
 level-gap:
   free: 10                   # 레벨 차이가 이만큼일 때까지는 줄이지 않습니다

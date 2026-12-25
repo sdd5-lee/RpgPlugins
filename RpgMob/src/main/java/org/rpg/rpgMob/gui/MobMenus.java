@@ -21,6 +21,7 @@ import org.rpg.rpgCore.settings.SettingsPage;
 import org.rpg.rpgMob.RpgMob;
 import org.rpg.rpgMob.content.ExpTable;
 import org.rpg.rpgMob.content.MobFiles;
+import org.rpg.rpgMob.ground.Spot;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.RpgStatApi;
 
@@ -37,10 +38,10 @@ public final class MobMenus {
 
     private static final int MAX_LEVEL = 1000;
     private static final int MAX_MOBS = 500;
+    private static final int MAX_RESPAWN = 86_400;
     private static final int MAX_BASE = 1_000_000;
     private static final int MAX_MULTIPLIER = 1000;
     private static final int PARTY_SIZE = 8;
-    /** 스포너의 파일 이름에도 쓰므로 영어만 받는다. */
     private static final Pattern GROUND_ID = Pattern.compile("[a-z0-9_]+");
     private static final Pattern LEVEL_RANGE = Pattern.compile("(\\d{1,4})\\s*~\\s*(\\d{1,4})\\s+(\\d{1,4}(?:\\.\\d+)?)");
 
@@ -115,8 +116,7 @@ public final class MobMenus {
                         new FileListMenu(editing, "§8몬스터 파일", files.mobs()::files, this::mobType, back).open(player), "역할, 레벨, 드롭을 고칩니다."),
                 Fields.link("MythicMobs 몬스터 등록", Material.SPAWNER, this::register, "MythicMobs에 만든 몬스터를 골라", "RPG 스탯과 드롭을 붙입니다."),
                 Fields.link("사냥터", Material.GRASS_BLOCK, (player, back) ->
-                        new SectionListMenu(editing, "§8사냥터", grounds(), groundType(), back).open(player), "구역, 권장 레벨, 드롭을 고칩니다."),
-                Fields.link("스포너", Material.TRIAL_SPAWNER, this::chooseGround, "사냥터마다 몬스터가 나오는 곳입니다."),
+                        new SectionListMenu(editing, "§8사냥터", grounds(), groundType(), back).open(player), "구역, 몬스터가 나오는 자리, 드롭을 고칩니다."),
                 Fields.link("경험치표", Material.EXPERIENCE_BOTTLE, (player, back) ->
                         new SettingsMenu(editing, "§8경험치표", files.levels(), this::levelFields, back).open(player), "레벨마다 필요한 경험치입니다."),
                 Fields.page("stats", "몬스터의 기본 스탯", Material.IRON_SWORD, statFields(), "여기에 역할과 몬스터의 배율을 곱합니다."),
@@ -130,7 +130,7 @@ public final class MobMenus {
                 Fields.page("luck", "행운 1마다", Material.RABBIT_FOOT, luck),
                 Fields.decimal("owner-seconds", "주인을 기억하는 시간(초)", 3, 0.5, 0, 600, "다시 때릴 때마다 새로 셉니다."),
                 Fields.integer("idle-seconds", "자리 비움으로 보는 시간(초)", 180, 1, 86_400, "움직이지 않으면 보상을 막습니다."),
-                Fields.integer("max-total-mobs", "서버 전체의 몬스터 수", 150, 0, 10_000, "스포너에서 나오는 것만 막습니다."),
+                Fields.integer("max-total-mobs", "서버 전체의 몬스터 수", 150, 0, 10_000, "사냥터에서 나오는 것만 막습니다."),
                 Fields.toggle("exp-bar", "경험치 바에 RPG 레벨 보이기", true),
                 Fields.toggle("ground-title", "사냥터에 들어갈 때 이름 보이기", true));
     }
@@ -259,8 +259,9 @@ public final class MobMenus {
                 Fields.integer("limit", "최대", 50, 0, MAX_MOBS));
         List<Field> fields = List.of(
                 Fields.required("name", "이름", "새 사냥터"),
-                Fields.range("level", "권장 레벨", 1, MAX_LEVEL, "새로 만드는 스포너의 레벨로도 씁니다."),
-                Fields.area("area", "구역", "정한 뒤에 스포너를 만들 수 있습니다."),
+                Fields.range("level", "권장 레벨", 1, MAX_LEVEL, "들어갈 때 이름과 함께 보여 줍니다."),
+                Fields.area("area", "구역", "이 안에서 나온 몬스터만 공통 드롭을 줍니다."),
+                Fields.entries("spots", "몬스터가 나오는 자리", Material.TRIAL_SPAWNER, spotType(), "자리마다 가운데에서 7×7칸 안에만 나옵니다."),
                 Fields.page("max-mobs", "일반 몬스터의 수", Material.ZOMBIE_HEAD, limits, "정예는 세지 않습니다."),
                 Fields.button(Material.CHEST, "공통 드롭", MobMenus::dropCount,
                         (menu, player) -> openDrops(player, menu.node(), "사냥터", menu.returnTo(player)), "이곳의 일반 몬스터가 모두 떨어뜨립니다."));
@@ -271,17 +272,21 @@ public final class MobMenus {
             draft.set("max-mobs.base", 20);
             draft.set("max-mobs.per-player", 5);
             draft.set("max-mobs.limit", 50);
-        }, List.of("§7이 사냥터의 스포너는 남습니다.", "§7/사냥터관리 스폰목록으로 먼저 지워 주세요.")).checking(id -> {
+        }, List.of("§7몬스터가 나오는 자리와 드롭도 지워집니다.")).checking(id -> {
             if (!GROUND_ID.matcher(id).matches()) throw new IllegalArgumentException("사냥터의 이름에는 영어 소문자, 숫자, _만 쓸 수 있습니다. 화면에 보이는 이름은 만든 뒤에 따로 정합니다.");
         });
     }
 
-    private void chooseGround(Player player, Runnable back) {
-        Map<String, String> names = new LinkedHashMap<>();
-        files.grounds().all().forEach(ground -> names.put(ground.id(), ground.name() + (ground.area() == null ? " §c구역 없음" : "")));
-        ChoiceMenu[] list = new ChoiceMenu[1];
-        list[0] = new ChoiceMenu(plugin, "§8사냥터 고르기", names, id -> new SpawnerMenu(plugin, editing, id, () -> list[0].show(player)).open(player), back);
-        list[0].open(player);
+    private SectionType spotType() {
+        List<Field> mobs = files.mobs().all().stream().map(def -> Fields.optional(def.id(), def.id() + " §7" + def.role().name() + " " + def.minLevel() + "~" + def.maxLevel(),
+                1, 0, Spot.MAX_MOBS, "나오지 않음")).toList();
+        List<Field> fields = List.of(
+                Fields.place("place", "가운데", "여기에서 7×7칸 안에 나옵니다."),
+                Fields.range("level", "몬스터의 레벨", 1, MAX_LEVEL),
+                Fields.page("mobs", "나오는 몬스터", Material.ZOMBIE_HEAD, mobs, "한 명이 있을 때의 수입니다.", "모두 합쳐 " + Spot.MAX_MOBS + "마리까지 놓을 수 있습니다."),
+                Fields.integer("per-player", "한 명 늘 때마다 더 나오는 수", 0, 0, Spot.MAX_MOBS, "모두 합쳐 " + Spot.MAX_MOBS + "마리를 넘지 않습니다."),
+                Fields.integer("respawn", "다시 나오는 시간(초)", Spot.DEFAULT_RESPAWN, 1, MAX_RESPAWN, "죽은 뒤부터 셉니다."));
+        return new SectionType("자리", (id, now) -> Menu.button(Material.TRIAL_SPAWNER, "§b" + id, Fields.summary(fields, now)), fields, draft -> draft.set("level", List.of(1, 10)));
     }
 
     // ==========================================
