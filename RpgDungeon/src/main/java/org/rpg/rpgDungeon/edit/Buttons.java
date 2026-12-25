@@ -24,6 +24,9 @@ import java.util.function.Function;
 /** RpgCore의 {@link Fields}에 없는 칸. */
 final class Buttons {
 
+    /** 막힌 자리에서 위로 올라가 볼 높이. */
+    private static final int CLIMB = 8;
+
     interface Action {
         void run(SettingsMenu menu, Player player, ClickType click);
     }
@@ -177,8 +180,11 @@ final class Buttons {
     static void visit(Player player, String worldName, Point point) {
         World world = Bukkit.getWorld(worldName);
         if (world == null) throw new IllegalArgumentException("없는 월드입니다: " + worldName);
+        Location place = new Location(world, point.x(), point.y(), point.z(), point.yaw(), point.pitch());
+        // 누르는 장치의 자리는 블록 속이라 그 위에 세운다
+        for (int i = 0; i < CLIMB && !place.getBlock().isPassable(); i++) place.add(0, 1, 0);
         player.closeInventory();
-        player.teleport(new Location(world, point.x(), point.y(), point.z(), point.yaw(), point.pitch()));
+        player.teleport(place);
     }
 
     private static String describe(ConfigurationSection now, String path) {

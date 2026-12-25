@@ -205,7 +205,10 @@ public final class Content {
                     .forEach(spot -> result.add("던전 " + dungeon.name() + ": 방 " + room.name() + "에 자리 '" + spot + "'을(를) 정하지 않아 가운데 둘레에 놓습니다."));
         }
         for (Boss boss : bosses.all()) addMissingMobs(result, "보스 " + boss.name(), boss.mobs(), mobs);
-        for (Room room : rooms.all()) if (room.layout().generated()) result.add("방 " + room.name() + ": 구역을 정하지 않아 둥근 돌 방을 만들어 씁니다.");
+        for (Room room : rooms.all()) {
+            String missing = room.layout().generated() ? "구역을 정하지 않았습니다" : room.problem() == null ? room.findMapProblem() : null;
+            if (missing != null) result.add("방 " + room.name() + ": " + missing + ". 둥근 돌 방을 만들어 씁니다.");
+        }
         return result;
     }
 

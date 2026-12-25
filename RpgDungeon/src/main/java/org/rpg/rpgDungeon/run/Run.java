@@ -1,6 +1,7 @@
 package org.rpg.rpgDungeon.run;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -99,7 +100,7 @@ public final class Run {
         this.passage = passage;
         this.number = number;
         this.dungeon = dungeon;
-        this.room = services.content().rooms().get(dungeon.room());
+        this.room = slot.room();
         this.boss = dungeon.boss() == null ? null : services.content().bosses().get(dungeon.boss());
         this.settings = services.content().settings();
         this.slot = slot;
@@ -175,8 +176,12 @@ public final class Run {
             downs.stand(member, player);
             return;
         }
-        if (member.state != Member.State.ALIVE || !member.fighting) downs.eliminate(member);
-        else player.sendMessage(Text.PREFIX + "도전을 이어서 합니다.");
+        if (member.state != Member.State.ALIVE || !member.fighting) {
+            downs.eliminate(member);
+            return;
+        }
+        player.setGameMode(GameMode.ADVENTURE); // 서버 설정에 따라 접속할 때 기본 모드로 바뀐다
+        player.sendMessage(Text.PREFIX + "도전을 이어서 합니다.");
     }
 
     private void closeIfEmpty() {

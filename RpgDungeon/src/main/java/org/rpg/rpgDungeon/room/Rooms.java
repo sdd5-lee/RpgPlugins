@@ -62,21 +62,30 @@ public final class Rooms {
     }
 
     /**
-     * 빈 공간을 빌리고, 없으면 짓기 시작한다.
+     * 빈 공간을 빌리고, 없으면 짓기 시작한다. 맵에 그 방이 없으면 둥근 돌 방으로 대신한다.
      *
      * @param max 공간의 최대 수
      * @return 자리가 없으면 null
      */
-    public Slot acquire(Room room, int max) {
-        Slot free = slots.stream().filter(slot -> !slot.busy && slot.layout().equals(room.layout())).findFirst().orElse(null);
-        if (free == null) {
-            Slot other = slots.stream().filter(slot -> !slot.busy).findFirst().orElse(null);
-            if (slots.size() >= max && other == null) return null;
-            if (slots.size() >= max) discard(other);
-            free = create(room.layout());
+    public Slot acquire(Room wanted, int max) {
+        List<Slot> idle = slots.stream().filter(slot -> !slot.busy).toList();
+        if (slots.size() >= max && idle.isEmpty()) return null;
+        Room room = resolve(wanted);
+        Slot chosen = idle.stream().filter(slot -> slot.layout().equals(room.layout())).findFirst().orElse(null);
+        if (chosen == null) {
+            if (slots.size() >= max) discard(idle.getFirst());
+            chosen = create(room.layout());
         }
-        free.busy = true;
-        return free;
+        chosen.room = room;
+        chosen.busy = true;
+        return chosen;
+    }
+
+    private Room resolve(Room wanted) {
+        String problem = wanted.findMapProblem();
+        if (problem == null) return wanted;
+        plugin.getLogger().warning("방 " + wanted.name() + "을(를) 둥근 돌 방으로 대신합니다. " + problem);
+        return wanted.withoutMap();
     }
 
     private Slot create(Room.Layout layout) {

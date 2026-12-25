@@ -5,6 +5,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.farmPlugin.teamPlugin.api.PartyView;
 import org.rpg.rpgDungeon.content.Dungeon;
+import org.rpg.rpgDungeon.content.Room;
 import org.rpg.rpgDungeon.room.Rooms;
 import org.rpg.rpgDungeon.room.Slot;
 
@@ -192,10 +193,15 @@ public final class Entrance {
             cancel(ticket, "던전이 바뀌어 들어갈 수 없습니다.");
             return false;
         }
-        ticket.slot = rooms.acquire(services.content().rooms().get(ticket.dungeon.room()), services.content().settings().maxOpen());
+        Room room = services.content().rooms().get(ticket.dungeon.room());
+        ticket.slot = rooms.acquire(room, services.content().settings().maxOpen());
         if (ticket.slot == null) return false;
         ticket.left = services.content().settings().enterTime();
         ticket.tell("§d" + ticket.dungeon.name() + "§f에 " + Text.time(ticket.left) + " 뒤에 들어갑니다. 그만두려면 /던전 취소");
+        if (!ticket.slot.room().equals(room)) {
+            ticket.online().stream().filter(player -> player.hasPermission("rpgdungeon.admin"))
+                    .forEach(player -> player.sendMessage(Text.PREFIX + "§7맵에서 방을 찾지 못해 둥근 돌 방을 씁니다. /던전관리 확인"));
+        }
         return true;
     }
 
