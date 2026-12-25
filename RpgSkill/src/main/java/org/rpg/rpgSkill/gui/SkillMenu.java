@@ -92,13 +92,7 @@ public final class SkillMenu extends Menu {
             service.unmet(player, skill).forEach(reason -> lore.add("§c" + reason));
             return decorate(button(Material.GRAY_DYE, "§8" + skill.name(), lore), false);
         }
-        if (level < skill.maxLevel()) {
-            List<String> now = skill.describe(level);
-            List<String> next = skill.describe(level + 1);
-            for (int i = 0; i < next.size(); i++) {
-                if (!next.get(i).equals(now.get(i))) lore.add("§8다음 레벨: " + next.get(i));
-            }
-        }
+        skill.upcoming(level).forEach(line -> lore.add("§8" + line));
         if (!skill.passive()) lore.add("§e좌클릭: 장착");
         lore.add(level < skill.maxLevel() ? "§e우클릭: 강화 (포인트 1)" : "§a최고 레벨");
         if (level > 1) lore.add("§eQ: 1레벨 되돌리기");

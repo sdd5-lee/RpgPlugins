@@ -3,7 +3,7 @@ version: '${version}'
 main: org.rpg.rpgSkill.RpgSkill
 api-version: '1.21'
 depend: [RpgStat, RpgCore]
-softdepend: [MythicMobs]
+softdepend: [MythicMobs, RpgItem]
 
 commands:
   스킬:

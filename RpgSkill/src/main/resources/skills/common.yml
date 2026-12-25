@@ -19,6 +19,7 @@ first-aid:
   description:
     - "2초 동안 멈춰 최대 체력의 {heal}%를 회복한다"
     - "맞으면 끊긴다"
+  heal: true
   source: "시작마을 상점"
   cooldown: 30
   values:
@@ -33,6 +34,7 @@ sprint:
   description:
     - "질풍 8초"
     - "공격하면 풀린다"
+    - "효과 단계: {tier}"
   source: "시작마을 상점"
   cooldown: 30
   mythic: RPG_sprint
@@ -79,6 +81,7 @@ catch-breath:
   icon: WIND_CHARGE
   description:
     - "자신에게 재생 10초"
+    - "효과 단계: {tier}"
   source: "알브헤임 상점"
   cooldown: 45
   mythic: RPG_catch_breath
@@ -117,6 +120,7 @@ dwarven-bulwark:
   icon: DEEPSLATE_BRICKS
   description:
     - "자신에게 보호막 8초"
+    - "효과 단계: {tier}"
   source: "니다벨리르 정예"
   cooldown: 40
   mythic: RPG_dwarven_bulwark
@@ -141,6 +145,7 @@ mud-splash:
   icon: MUD
   description:
     - "앞쪽 부채꼴 5칸의 적에게 둔화 6초"
+    - "효과 단계: {tier}"
   source: "바나헤임 정예"
   cooldown: 20
   mythic: RPG_mud_splash
@@ -155,6 +160,7 @@ campfire:
     - "반경 5칸의 유저가 20초 동안 1초마다 불을 피운 유저 최대 체력의 {heal}%씩 회복한다"
   cast-conditions:
     - {type: not-in-combat}
+  heal: true
   source: "니플헤임 상점"
   cooldown: 90
   values:
@@ -194,6 +200,7 @@ war-horn:
   icon: GOAT_HORN
   description:
     - "반경 10칸의 파티원에게 철벽 10초"
+    - "효과 단계: {tier}"
   source: "요툰헤임 퀘스트"
   cooldown: 75
   mythic: RPG_war_horn
@@ -218,6 +225,7 @@ burning-spirit:
   icon: BLAZE_POWDER
   description:
     - "자신에게 광폭 10초"
+    - "효과 단계: {tier}"
   source: "무스펠헤임 정예"
   cooldown: 75
   mythic: RPG_burning_spirit

@@ -86,9 +86,9 @@ public final class SkillAdminCommand implements TabExecutor {
                 service.clearCooldowns(player);
                 yield player.getName() + "의 재사용 대기를 모두 없앴습니다.";
             }
-            case "지급" -> service.grantSkill(player, skill.id()) ? player.getName() + "에게 " + skill.name() + "을(를) 주었습니다."
+            case "지급" -> service.grantSkill(player, skill.id()) ? player.getName() + "에게 스킬을 주었습니다: " + skill.name()
                     : skill.auto() ? "조건을 채우면 저절로 열리는 스킬입니다." : "이미 배운 스킬입니다.";
-            case "회수" -> service.revokeSkill(player, skill.id()) ? skill.name() + "을(를) 지웠습니다." : "배우지 않은 스킬입니다.";
+            case "회수" -> service.revokeSkill(player, skill.id()) ? "스킬을 지웠습니다: " + skill.name() : "배우지 않은 스킬입니다.";
             case "레벨" -> {
                 if (!service.hasSkill(player, skill.id())) yield "먼저 스킬을 배워야 합니다.";
                 service.setLevel(player, skill, number);
@@ -96,7 +96,7 @@ public final class SkillAdminCommand implements TabExecutor {
             }
             case "시전" -> {
                 String problem = service.castTest(player, skill, number);
-                yield problem == null ? skill.name() + "을(를) 시전했습니다." : problem;
+                yield problem == null ? "스킬을 시전했습니다: " + skill.name() : problem;
             }
             case "책" -> {
                 try {

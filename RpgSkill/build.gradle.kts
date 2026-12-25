@@ -6,5 +6,6 @@ repositories {
 dependencies {
     compileOnly(project(":RpgStat"))
     compileOnly(project(":RpgCore"))
+    compileOnly(project(":RpgItem"))
     compileOnly("io.lumine:Mythic-Dist:5.14.0") { isTransitive = false }
 }

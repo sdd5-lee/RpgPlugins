@@ -75,7 +75,6 @@ public final class Settings {
 
     /** 바닐라 무기이거나, RPG 장비가 피해 종류를 적어 둔 무기. */
     boolean isWeapon(ItemStack item) {
-        if (item == null || item.getType().isAir()) return false;
         NamespacedKey kind = RpgStatApi.DAMAGE_KIND_KEY;
         if (item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(kind, PersistentDataType.STRING)) return true;
         String name = item.getType().name();

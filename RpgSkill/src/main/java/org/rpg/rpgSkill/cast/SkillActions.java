@@ -619,7 +619,7 @@ public final class SkillActions {
                 health = caster.getHealth();
                 if (!cast.active() || moved || hurt) {
                     cancel();
-                    if (cast.active()) caster.sendMessage("§c[스킬] " + cast.skill().name() + "이(가) 끊겼습니다.");
+                    if (cast.active()) caster.sendMessage("§c[스킬] 시전이 끊겼습니다: " + cast.skill().name());
                     return;
                 }
                 if (age % 10 == 0) showAt(params, caster.getLocation(), 0.8);

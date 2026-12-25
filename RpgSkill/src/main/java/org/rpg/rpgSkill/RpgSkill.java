@@ -9,6 +9,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.Reward;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgItem.api.RpgItemApi;
 import org.rpg.rpgSkill.api.RpgSkillApi;
 import org.rpg.rpgSkill.cast.SkillActions;
 import org.rpg.rpgSkill.cast.SkillEngine;
@@ -18,6 +19,8 @@ import org.rpg.rpgSkill.command.SkillAdminCommand;
 import org.rpg.rpgSkill.command.SkillCommand;
 import org.rpg.rpgSkill.hotbar.HotbarListener;
 import org.rpg.rpgSkill.item.SkillBooks;
+import org.rpg.rpgSkill.link.ItemLink;
+import org.rpg.rpgSkill.link.RpgItemLink;
 import org.rpg.rpgSkill.listener.CombatListener;
 import org.rpg.rpgSkill.listener.PlayerListener;
 import org.rpg.rpgSkill.mythic.MythicEngine;
@@ -72,11 +75,12 @@ public final class RpgSkill extends JavaPlugin {
             return;
         }
 
+        ItemLink items = connectItems();
         Targets targets = new Targets();
         effects = new TimedEffects(stats);
-        CombatListener combat = new CombatListener(this, stats, effects, targets);
+        CombatListener combat = new CombatListener(this, stats, effects, targets, items);
         SkillActions actions = new SkillActions(this, stats, targets, effects, combat);
-        service = new SkillService(this, core, stats, settings, targets, registry);
+        service = new SkillService(this, core, stats, settings, targets, items, registry);
         combat.connect(service, actions);
         SkillEngine engine = connectMythic(actions);
         actions.setEngine(engine);
@@ -149,6 +153,12 @@ public final class RpgSkill extends JavaPlugin {
             getLogger().log(Level.SEVERE, "스킬 파일을 다시 읽지 못했습니다.", e);
             return "파일을 읽지 못해 그대로 두었습니다. 서버 로그를 확인해 주세요.";
         }
+    }
+
+    private ItemLink connectItems() {
+        if (!getServer().getPluginManager().isPluginEnabled("RpgItem")) return ItemLink.NONE;
+        RpgItemApi api = getServer().getServicesManager().load(RpgItemApi.class);
+        return api == null ? ItemLink.NONE : new RpgItemLink(api);
     }
 
     // ==========================================

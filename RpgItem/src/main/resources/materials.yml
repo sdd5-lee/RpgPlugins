@@ -1,0 +1,211 @@
+# 제작 재료. 계획서 6-2의 표와 같습니다.
+# 이름표(PDC)로 구분하므로 바닐라 아이템의 이름만 바꿔서는 재료로 쓸 수 없습니다.
+# boss-shard: true 를 적으면 보스 조각이 되어 제작이나 분해로는 만들 수 없습니다.
+# model: "이름공간:이름" 은 리소스팩의 아이템 모델, glow: true 는 반짝임입니다.
+# 게임에서 /장비관리 재료등록 으로 만든 재료는 custom-materials.yml 에 따로 저장됩니다.
+
+tough_strap:
+  name: 질긴 가죽끈
+  material: LEATHER
+  grade: common
+  lore: ["미드가르드, 시작마을 앞산의 일반 몬스터"]
+mossy_stone:
+  name: 이끼 낀 돌
+  material: MOSSY_COBBLESTONE
+  grade: common
+  lore: ["미드가르드, 안개 늪의 일반 몬스터"]
+rusty_blade_shard:
+  name: 녹슨 칼 조각
+  material: IRON_NUGGET
+  grade: common
+  lore: ["미드가르드, 옛 전장의 언덕의 일반 몬스터"]
+draugr_flame:
+  name: 드라우그의 녹색 불꽃
+  material: LIME_DYE
+  grade: rare
+  lore: ["미드가르드 정예: 드라우그 파수병"]
+lindworm_slough:
+  name: 린드부름의 허물
+  material: TURTLE_SCUTE
+  grade: epic
+  lore: ["린드부름 보상 상자"]
+faded_petal:
+  name: 빛바랜 꽃잎
+  material: PINK_PETALS
+  grade: common
+  lore: ["알브헤임, 저무는 숲의 일반 몬스터"]
+crystal_shard:
+  name: 수정 조각
+  material: AMETHYST_SHARD
+  grade: common
+  lore: ["알브헤임, 거울 호수의 일반 몬스터"]
+silver_feather:
+  name: 은빛 깃털
+  material: FEATHER
+  grade: common
+  lore: ["알브헤임, 대장장이의 길의 일반 몬스터"]
+broken_wing:
+  name: 부러진 날개뼈
+  material: PHANTOM_MEMBRANE
+  grade: rare
+  lore: ["알브헤임 정예: 날개 단 파수꾼"]
+volund_ring:
+  name: 볼룬드의 반지
+  material: GOLD_INGOT
+  grade: epic
+  lore: ["볼룬드 보상 상자"]
+rough_iron:
+  name: 거친 철광석
+  material: RAW_IRON
+  grade: common
+  lore: ["니다벨리르, 버려진 갱도의 일반 몬스터"]
+chewed_ore:
+  name: 씹다 만 광물
+  material: RAW_COPPER
+  grade: common
+  lore: ["니다벨리르, 놀 왕국 성벽의 일반 몬스터"]
+glowing_gem:
+  name: 빛나는 원석
+  material: GLOWSTONE_DUST
+  grade: common
+  lore: ["니다벨리르, 빛나는 광맥의 일반 몬스터"]
+swallowed_jewel:
+  name: 삼킨 보석
+  material: EMERALD
+  grade: rare
+  lore: ["니다벨리르 정예: 광맥 포식자"]
+gnoll_king_tooth:
+  name: 놀 왕의 광석 이빨
+  material: DIAMOND
+  grade: epic
+  lore: ["놀 왕 보상 상자"]
+goblin_charm:
+  name: 고블린 부적
+  material: PAPER
+  grade: common
+  lore: ["바나헤임, 고블린 숲의 일반 몬스터"]
+orc_tusk:
+  name: 오크 어금니
+  material: BONE
+  grade: common
+  lore: ["바나헤임, 오크 평원의 일반 몬스터"]
+troll_blood:
+  name: 굳은 트롤 피
+  material: REDSTONE
+  grade: common
+  lore: ["바나헤임, 트롤 늪의 일반 몬스터"]
+ogre_sinew:
+  name: 오거 힘줄
+  material: STRING
+  grade: common
+  lore: ["바나헤임, 오거 고원의 일반 몬스터"]
+tribe_seal:
+  name: 부족의 인장
+  material: GOLD_NUGGET
+  grade: rare
+  lore: ["바나헤임 정예: 고블린 주술사, 오크 싸움대장, 늙은 트롤, 오거 문지기"]
+broken_crown:
+  name: 부러진 왕관
+  material: RAW_GOLD
+  grade: epic
+  lore: ["적대 종족의 왕 보상 상자 (세 왕이 같은 재료를 준다)"]
+frozen_cloth:
+  name: 언 천 조각
+  material: LIGHT_BLUE_DYE
+  grade: common
+  lore: ["니플헤임, 안개 들판의 일반 몬스터"]
+frost_bone:
+  name: 서리 뼛조각
+  material: BONE_MEAL
+  grade: common
+  lore: ["니플헤임, 얼음 묘지의 일반 몬스터"]
+unmelting_ice:
+  name: 녹지 않는 얼음
+  material: BLUE_ICE
+  grade: common
+  lore: ["니플헤임, 엘리바가르 강가의 일반 몬스터"]
+frozen_heart:
+  name: 얼어붙은 심장
+  material: HEART_OF_THE_SEA
+  grade: rare
+  lore: ["니플헤임 정예: 서리 거인의 시체"]
+primal_frost:
+  name: 태초의 서리
+  material: PACKED_ICE
+  grade: epic
+  lore: ["거인족 좀비 보상 상자"]
+grey_shroud:
+  name: 잿빛 수의
+  material: GRAY_WOOL
+  grade: common
+  lore: ["헬, 궁전 바깥 홀의 일반 몬스터"]
+nameless_bone:
+  name: 이름 없는 뼈
+  material: SKELETON_SKULL
+  grade: common
+  lore: ["헬, 굶주림의 식당의 일반 몬스터"]
+hel_chain_link:
+  name: 저승의 사슬 고리
+  material: IRON_INGOT
+  grade: rare
+  lore: ["헬 정예: 저승 사냥개"]
+garm_chain:
+  name: 가름의 끊어진 사슬
+  material: NETHERITE_SCRAP
+  grade: epic
+  lore: ["가름 보상 상자"]
+giant_wolf_fang:
+  name: 거대 늑대 이빨
+  material: POINTED_DRIPSTONE
+  grade: common
+  lore: ["요툰헤임, 늑대 고개의 일반 몬스터"]
+tiger_hide:
+  name: 산군 가죽
+  material: RABBIT_HIDE
+  grade: common
+  lore: ["요툰헤임, 산군의 골짜기의 일반 몬스터"]
+giant_rubble:
+  name: 거인의 돌 부스러기
+  material: GRAVEL
+  grade: common
+  lore: ["요툰헤임, 거인의 돌밭의 일반 몬스터"]
+frozen_claw:
+  name: 얼어붙은 발톱
+  material: PRISMARINE_SHARD
+  grade: common
+  lore: ["요툰헤임, 무너진 산길의 일반 몬스터"]
+stone_heart_shard:
+  name: 돌 심장 조각
+  material: FLINT
+  grade: rare
+  lore: ["요툰헤임 정예: 돌심장 거인"]
+hrungnir_whetstone:
+  name: 흐룽그니르의 숫돌 조각
+  material: GRINDSTONE
+  grade: epic
+  lore: ["흐룽그니르 보상 상자"]
+warm_ash:
+  name: 식지 않는 재
+  material: GUNPOWDER
+  grade: common
+  lore: ["무스펠헤임, 잿빛 들판의 일반 몬스터"]
+obsidian_shard:
+  name: 흑요석 파편
+  material: OBSIDIAN
+  grade: common
+  lore: ["무스펠헤임, 용암 강의 일반 몬스터"]
+hard_lava:
+  name: 굳은 용암
+  material: MAGMA_BLOCK
+  grade: common
+  lore: ["무스펠헤임, 화산 기슭의 일반 몬스터"]
+undying_flame:
+  name: 꺼지지 않는 불꽃
+  material: BLAZE_POWDER
+  grade: rare
+  lore: ["무스펠헤임 정예: 불의 기수"]
+surtr_ember:
+  name: 수르트의 불씨 심장
+  material: MAGMA_CREAM
+  grade: epic
+  lore: ["수르트 보상 상자"]

@@ -1,0 +1,126 @@
+package org.rpg.rpgItem.equip;
+
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgItem.content.EffectDef;
+import org.rpg.rpgItem.content.EquipSlot;
+import org.rpg.rpgItem.content.ItemDef;
+import org.rpg.rpgItem.item.ItemFactory;
+import org.rpg.rpgStat.api.RpgStatApi;
+
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/** 착용한 장비의 스탯을 부위마다 RpgStat에 등록하고, 작동하는 고유 효과를 기억한다. */
+public final class EquipmentTracker implements Listener {
+
+    private static final class Worn {
+        final EnumMap<EquipSlot, ItemStack> seen = new EnumMap<>(EquipSlot.class);
+        final EnumMap<EquipSlot, List<EffectDef>> effects = new EnumMap<>(EquipSlot.class);
+        int level = -1;
+    }
+
+    private final RpgStatApi stats;
+    private final ItemFactory items;
+    private final Map<UUID, Worn> players = new HashMap<>();
+
+    public EquipmentTracker(RpgStatApi stats, ItemFactory items) {
+        this.stats = stats;
+        this.items = items;
+    }
+
+    public void refreshAll() {
+        Bukkit.getOnlinePlayers().forEach(this::refresh);
+    }
+
+    /** 설정을 다시 읽었을 때 모두 처음부터 계산하게 한다. */
+    public void forgetAll() {
+        players.clear();
+    }
+
+    /** 플러그인이 꺼질 때 장비 스탯을 뺀다. */
+    public void shutdown() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            for (EquipSlot slot : EquipSlot.values()) stats.removeSource(player, slot.source());
+        }
+        players.clear();
+    }
+
+    /** 바뀐 부위만 다시 등록한다. */
+    public void refresh(Player player) {
+        if (Bukkit.getPlayer(player.getUniqueId()) == null) return; // NPC
+        Worn worn = players.computeIfAbsent(player.getUniqueId(), key -> new Worn());
+        int level = stats.getLevel(player);
+        boolean levelChanged = worn.level != level;
+        boolean first = worn.level < 0;
+        worn.level = level;
+
+        for (EquipSlot slot : EquipSlot.values()) {
+            ItemStack item = player.getInventory().getItem(slot.bukkit());
+            if (item != null && item.getType().isAir()) item = null;
+            boolean itemChanged = !Objects.equals(item, worn.seen.get(slot));
+            if (!first && !levelChanged && !itemChanged) continue;
+
+            if (item != null && items.refreshText(item)) player.getInventory().setItem(slot.bukkit(), item);
+            worn.seen.put(slot, item == null ? null : item.clone());
+            apply(player, worn, slot, item, itemChanged);
+        }
+    }
+
+    private void apply(Player player, Worn worn, EquipSlot slot, ItemStack item, boolean notify) {
+        worn.effects.remove(slot);
+        ItemDef.Equipment def = items.equipment(item);
+        if (def == null || def.slot() != slot) {
+            stats.removeSource(player, slot.source());
+            return;
+        }
+        if (def.requiredLevel() > worn.level) {
+            stats.removeSource(player, slot.source());
+            if (notify) player.sendMessage("§c[장비] 레벨 " + def.requiredLevel() + "부터 쓸 수 있습니다. 지금은 스탯이 적용되지 않습니다.");
+            return;
+        }
+        stats.setSource(player, slot.source(), items.modifiers(item, def));
+        worn.effects.put(slot, def.effects());
+    }
+
+    /** 같은 효과가 여러 부위에 있어도 하나로 본다. */
+    public Collection<EffectDef> activeEffects(Player player) {
+        Worn worn = players.get(player.getUniqueId());
+        if (worn == null) return List.of();
+        Map<String, EffectDef> unique = new LinkedHashMap<>();
+        worn.effects.values().forEach(effects -> effects.forEach(effect -> unique.putIfAbsent(effect.id(), effect)));
+        return List.copyOf(unique.values());
+    }
+
+    // 무기를 바꾸자마자 때리거나 쏴도 맞는 수치가 쓰이도록, RpgStat이 계산하기 전에 확인한다
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onBeforeDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player victim) refresh(victim);
+        if (event instanceof EntityDamageByEntityEvent byEntity && byEntity.getDamager() instanceof Player attacker) refresh(attacker);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onBeforeShoot(EntityShootBowEvent event) {
+        if (event.getEntity() instanceof Player player) refresh(player);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        players.remove(event.getPlayer().getUniqueId());
+    }
+}

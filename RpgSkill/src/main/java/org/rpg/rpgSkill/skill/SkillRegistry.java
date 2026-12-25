@@ -29,8 +29,6 @@ import java.util.stream.Stream;
 public final class SkillRegistry {
 
     private static final Pattern ID = Pattern.compile("[a-z0-9_-]+");
-    /** 스킬 레벨에 따른 RpgStat 효과의 단계. 스킬이 따로 정하지 않으면 이 값을 쓴다. */
-    public static final String TIER = "tier";
 
     private final Map<String, SkillDefinition> skills;
 
@@ -104,7 +102,7 @@ public final class SkillRegistry {
         if (kind == null && !kindName.equals("higher")) throw new IllegalArgumentException("kind는 physical, magic, higher 중 하나여야 합니다");
 
         Map<String, LevelValue> values = new LinkedHashMap<>();
-        values.put(TIER, defaultTier);
+        values.put(SkillDefinition.TIER, defaultTier);
         ConfigurationSection rawValues = section.getConfigurationSection("values");
         if (rawValues != null) {
             for (String key : rawValues.getKeys(false)) values.put(key, LevelValue.parse(rawValues, key, maxLevel));
@@ -140,7 +138,7 @@ public final class SkillRegistry {
                 List.copyOf(section.getStringList("description")), List.copyOf(section.getMapList("conditions")),
                 List.copyOf(section.getMapList("cast-conditions")), acquire.equals("auto"), section.getString("source", ""),
                 maxLevel, kind, cooldown, target, Collections.unmodifiableMap(values), mythic,
-                section.getBoolean("ignore-silence"), List.copyOf(effects));
+                section.getBoolean("ignore-silence"), section.getBoolean("heal"), List.copyOf(effects));
     }
 
     private static PassiveEffect parseEffect(Map<?, ?> raw, Set<String> values, String mythic) {

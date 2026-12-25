@@ -15,6 +15,7 @@ import org.rpg.rpgSkill.api.SkillLearnEvent;
 import org.rpg.rpgSkill.cast.SkillCast;
 import org.rpg.rpgSkill.cast.SkillEngine;
 import org.rpg.rpgSkill.cast.Targets;
+import org.rpg.rpgSkill.link.ItemLink;
 import org.rpg.rpgSkill.skill.PassiveEffect;
 import org.rpg.rpgSkill.skill.SkillCategory;
 import org.rpg.rpgSkill.skill.SkillDefinition;
@@ -44,12 +45,15 @@ public final class SkillService implements RpgSkillApi {
     private static final String MODULE = "rpgskill";
     /** 침묵 중에 쓸 수 있는 스킬도 기절 중에는 쓸 수 없다. */
     private static final String STUN = "stun";
+    /** 한 번 더 나가는 스킬이 처음 것과 겹쳐 보이지 않게 두는 틈(틱). */
+    private static final long ECHO_DELAY = 8;
 
     private final Plugin plugin;
     private final RpgCoreApi core;
     private final RpgStatApi stats;
     private final Settings settings;
     private final Targets targets;
+    private final ItemLink items;
     private final Map<UUID, SkillData> players = new HashMap<>();
     /** 조건을 읽은 스킬. 조건이 잘못된 스킬은 들어 있지 않아 쓸 수 없다. */
     private final Map<String, ConditionSet> conditions = new HashMap<>();
@@ -60,12 +64,14 @@ public final class SkillService implements RpgSkillApi {
     /** 장착이나 레벨이 바뀌었을 때 핫바의 아이콘을 다시 그린다. */
     private Consumer<Player> onChange = player -> { };
 
-    public SkillService(Plugin plugin, RpgCoreApi core, RpgStatApi stats, Settings settings, Targets targets, SkillRegistry registry) {
+    public SkillService(Plugin plugin, RpgCoreApi core, RpgStatApi stats, Settings settings, Targets targets, ItemLink items,
+                        SkillRegistry registry) {
         this.plugin = plugin;
         this.core = core;
         this.stats = stats;
         this.settings = settings;
         this.targets = targets;
+        this.items = items;
         this.registry = registry;
     }
 
@@ -253,7 +259,7 @@ public final class SkillService implements RpgSkillApi {
         // 스킬북은 바로 없어지므로 배운 기록도 바로 저장한다
         core.saveThen(player, () -> { }, () -> { });
 
-        player.sendMessage("§e[스킬] §a" + skill.name() + "§f을(를) 배웠습니다. §7/스킬");
+        player.sendMessage("§e[스킬] §f새 스킬을 배웠습니다: §a" + skill.name() + " §7/스킬");
         if (skill.category() == SkillCategory.HIDDEN) {
             player.sendTitle("§d" + skill.name(), "§7잊힌 힘이 깨어났다", 10, 70, 20);
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
@@ -441,13 +447,18 @@ public final class SkillService implements RpgSkillApi {
         SkillDefinition skill = equipped(player, slot);
         if (skill == null) return null;
         ItemStack weapon = player.getInventory().getItem(0);
-        boolean armed = weaponCheck != null ? weapon != null && weaponCheck.test(player, weapon) : settings.isWeapon(weapon);
-        if (!armed) return "1번 칸에 무기가 필요합니다";
+        if (!isWeapon(player, weapon)) return "1번 칸에 무기가 필요합니다";
+        if (!items.isUsable(player, weapon)) return "이 무기를 쓰기에는 레벨이 모자랍니다";
         double left = getCooldown(player, skill.id());
         if (left > 0) return skill.name() + " 재사용 대기 " + SkillDefinition.format(Math.max(0.1, left)) + "초";
         ConditionSet condition = castConditions.get(skill.id());
         if (!condition.isMet(player)) return condition.unmet(player).getFirst();
         return cast(player, skill, getSkillLevel(player, skill.id()), false);
+    }
+
+    private boolean isWeapon(Player player, ItemStack item) {
+        if (item == null || item.getType().isAir()) return false;
+        return weaponCheck != null ? weaponCheck.test(player, item) : items.isWeapon(item) || settings.isWeapon(item);
     }
 
     /** 안내 문구를 돌려준다. 시전했으면 null. */
@@ -474,9 +485,24 @@ public final class SkillService implements RpgSkillApi {
             else data.cooldowns.put(skill.id(), previous);
             return cast.failed() ? "쓸 수 있는 대상이나 자리가 없습니다" : "스킬 효과를 불러오지 못했습니다. 관리자에게 알려 주세요";
         }
-        if (!free) rollReset(player, skill);
+        if (!free) {
+            rollReset(player, skill);
+            applyItemEffects(cast);
+        }
         onChange.accept(player);
         return null;
+    }
+
+    /** 장비의 고유 효과에 스킬을 썼다고 알린다. "다음 스킬이 한 번 더" 나가는 효과가 있었으면 한 번 더 시전한다. */
+    private void applyItemEffects(SkillCast cast) {
+        Player player = cast.caster();
+        // 이번 시전으로 생기는 표시는 다음 스킬에 써야 하므로 먼저 확인한다
+        boolean echo = items.useEcho(player, cast.skill());
+        items.skillCast(player, cast.target());
+        if (!echo) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (cast.active()) cast(player, cast.skill(), cast.level(), true);
+        }, ECHO_DELAY);
     }
 
     private boolean canCast(Player player, SkillDefinition skill) {

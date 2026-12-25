@@ -63,6 +63,7 @@ heal:
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
+  heal: true
   source: "사제 1차 · 사제"
   cooldown: 6
   target: {type: ally, range: 20}
@@ -77,6 +78,7 @@ healing-song:
   icon: MUSIC_DISC_CAT
   description:
     - "반경 10칸의 파티원에게 재생 10초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -143,6 +145,7 @@ prayer-chain:
   icon: IRON_BARS
   description:
     - "적 4명에게 {damage}% 피해, 둔화 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -197,6 +200,7 @@ priests-prayer:
   icon: CANDLE
   description:
     - "활력과 총명 20초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -245,6 +249,7 @@ thorn-herb:
   icon: SWEET_BERRIES
   description:
     - "적 5명에게 {damage}% 피해, 맹독 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -317,6 +322,7 @@ dazzling-flash:
   icon: GLOWSTONE
   description:
     - "주변 7칸에 {damage}% 피해, 혼미 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -334,9 +340,11 @@ eirs-touch:
   icon: GOLDEN_APPLE
   description:
     - "파티원 한 명이나 자신을 자기 최대 체력의 {heal}%만큼 회복하고 보호막 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
+  heal: true
   source: "사제 3차 · 에이르의 손길"
   cooldown: 20
   target: {type: ally, range: 20}
@@ -354,6 +362,7 @@ herb-smoke:
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
+  heal: true
   source: "사제 3차 · 에이르의 손길"
   cooldown: 30
   values:
@@ -436,6 +445,7 @@ undying-light:
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 4}
+  heal: true
   source: "사제 4차 · 발두르의 빛"
   kind: magic
   cooldown: 30
@@ -452,6 +462,7 @@ baldurs-radiance:
   description:
     - "불굴과 재생 12초"
     - "그동안 자신이 주는 회복량 +20%"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 4}

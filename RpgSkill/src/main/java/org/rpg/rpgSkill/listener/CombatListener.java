@@ -20,6 +20,7 @@ import org.rpg.rpgSkill.cast.SkillActions;
 import org.rpg.rpgSkill.cast.SkillCast;
 import org.rpg.rpgSkill.cast.Targets;
 import org.rpg.rpgSkill.cast.TimedEffects;
+import org.rpg.rpgSkill.link.ItemLink;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.PassiveEffect;
 import org.rpg.rpgSkill.skill.PassiveEffect.Kind;
@@ -52,6 +53,7 @@ public final class CombatListener implements Listener, Passives {
     private final RpgStatApi stats;
     private final TimedEffects effects;
     private final Targets targets;
+    private final ItemLink items;
     private SkillService service;
     private SkillActions actions;
 
@@ -63,11 +65,12 @@ public final class CombatListener implements Listener, Passives {
     private final Map<UUID, Map<String, Long>> triggerTimes = new HashMap<>();
     private boolean redirecting;
 
-    public CombatListener(Plugin plugin, RpgStatApi stats, TimedEffects effects, Targets targets) {
+    public CombatListener(Plugin plugin, RpgStatApi stats, TimedEffects effects, Targets targets, ItemLink items) {
         this.plugin = plugin;
         this.stats = stats;
         this.effects = effects;
         this.targets = targets;
+        this.items = items;
     }
 
     public void connect(SkillService service, SkillActions actions) {
@@ -91,10 +94,16 @@ public final class CombatListener implements Listener, Passives {
         if (!(event.getEntity() instanceof Player player)) return;
         DamageCause cause = event.getCause();
         if (cause == DamageCause.KILL || cause == DamageCause.SUICIDE || cause == DamageCause.VOID) return;
-        if (cause == DamageCause.FALL && effects.useNoFall(player) || effects.isDodging(player)) event.setCancelled(true);
-        else if (event instanceof EntityDamageByEntityEvent && event.getDamage() > 0 && effects.useEvade(player)) {
+        boolean attack = event instanceof EntityDamageByEntityEvent && event.getDamage() > 0;
+        if (cause == DamageCause.FALL && effects.useNoFall(player)) {
+            event.setCancelled(true);
+        } else if (effects.isDodging(player)) {
+            event.setCancelled(true);
+            if (attack) items.dodged(player);
+        } else if (attack && effects.useEvade(player)) {
             event.setCancelled(true);
             player.sendMessage("§e[스킬] §f공격을 피했습니다.");
+            items.dodged(player);
         }
     }
 
@@ -185,7 +194,7 @@ public final class CombatListener implements Listener, Passives {
                 if (effect.kind() != Kind.SURVIVE || !ready(player, passive, effect)) continue;
                 event.setCancelled(true);
                 player.setHealth(1);
-                player.sendMessage("§e[스킬] §a" + passive.name() + "§f으로 버텼습니다.");
+                player.sendMessage("§e[스킬] §f쓰러지지 않고 버텼습니다: §a" + passive.name());
                 fire(player, When.SURVIVED, null);
                 return;
             }

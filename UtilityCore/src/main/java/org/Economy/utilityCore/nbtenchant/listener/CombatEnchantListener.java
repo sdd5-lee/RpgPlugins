@@ -3,6 +3,7 @@ package org.Economy.utilityCore.nbtenchant.listener;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -22,6 +23,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.metadata.Metadatable;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -47,7 +49,7 @@ public final class CombatEnchantListener implements Listener {
 
     private static final String SOURCE = "utilitycore:enchant";
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-            EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFF_HAND};
     private static final int EQUIPMENT_TICKS = 5;
 
     private static final String META_POWER = "adv_power_level";
@@ -99,8 +101,9 @@ public final class CombatEnchantListener implements Listener {
 
         List<StatModifier> modifiers = new ArrayList<>();
         ItemStack weapon = copy[0];
-        add(modifiers, weapon, "파괴의힘", DetailStat.ATTACK, 3);
-        add(modifiers, weapon, "상위날카로움", DetailStat.ATTACK, 2);
+        DetailStat attack = isMagicWeapon(weapon) ? DetailStat.MAGIC_ATTACK : DetailStat.ATTACK;
+        add(modifiers, weapon, "파괴의힘", attack, 3);
+        add(modifiers, weapon, "상위날카로움", attack, 2);
         add(modifiers, weapon, "광란", DetailStat.ATTACK_SPEED, 5);
         add(modifiers, weapon, "흡혈", DetailStat.LIFESTEAL, 1);
         for (int i = 1; i < copy.length; i++) {
@@ -116,7 +119,16 @@ public final class CombatEnchantListener implements Listener {
     private static ItemStack[] equipment(Player player) {
         ItemStack[] items = new ItemStack[SLOTS.length];
         for (int i = 0; i < SLOTS.length; i++) items[i] = player.getInventory().getItem(SLOTS[i]);
+        // 보조 손은 방패만 센다. 갑옷을 손에 들어 인챈트를 하나 더 받는 일을 막는다
+        int last = items.length - 1;
+        if (items[last] != null && items[last].getType() != Material.SHIELD) items[last] = null;
         return items;
+    }
+
+    /** 지팡이처럼 기본 공격이 마법 피해인 RPG 무기인지. */
+    private static boolean isMagicWeapon(ItemStack item) {
+        return item != null && item.hasItemMeta() && DamageKind.MAGIC.id().equals(
+                item.getItemMeta().getPersistentDataContainer().get(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING));
     }
 
     private void add(List<StatModifier> modifiers, ItemStack item, String enchant, DetailStat stat, double percentPerLevel) {
@@ -177,7 +189,7 @@ public final class CombatEnchantListener implements Listener {
         // 휩쓸기로 여럿을 때려도 한 번만 발동한다
         if (resonance > 0 && resonated.add(uuid)) {
             Bukkit.getScheduler().runTask(plugin, () -> resonated.remove(uuid));
-            splash(attacker, target, target.getLocation(), RESONANCE_RADIUS, event.getAttack(), 0.05 + 0.05 * resonance);
+            splash(attacker, target, target.getLocation(), RESONANCE_RADIUS, event.getKind(), event.getAttack(), 0.05 + 0.05 * resonance);
             target.getWorld().spawnParticle(Particle.SOUL, center, 1);
         }
     }
@@ -196,8 +208,8 @@ public final class CombatEnchantListener implements Listener {
     }
 
     /** 때린 대상을 뺀 주변에 피해를 준다. 이 피해로는 다른 인챈트가 발동하지 않는다. */
-    private void splash(Player attacker, Entity direct, Location center, double radius, double attack, double coefficient) {
-        DamageRequest request = DamageRequest.splash(DamageKind.PHYSICAL, attack, coefficient);
+    private void splash(Player attacker, Entity direct, Location center, double radius, DamageKind kind, double attack, double coefficient) {
+        DamageRequest request = DamageRequest.splash(kind, attack, coefficient);
         for (Entity nearby : center.getWorld().getNearbyEntities(center, radius, radius, radius)) {
             if (nearby instanceof LivingEntity living && !nearby.equals(attacker) && !nearby.equals(direct)) {
                 stats.dealDamage(attacker, living, request);
@@ -243,6 +255,6 @@ public final class CombatEnchantListener implements Listener {
         center.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
         if (!(arrow.getShooter() instanceof Player shooter) || !shooter.isOnline()) return;
         double attack = stats.getShotAttack(arrow) * powerMultiplier(arrow);
-        if (attack > 0) splash(shooter, event.getHitEntity(), center, EXPLOSION_RADIUS, attack, 0.1 + 0.1 * level);
+        if (attack > 0) splash(shooter, event.getHitEntity(), center, EXPLOSION_RADIUS, DamageKind.PHYSICAL, attack, 0.1 + 0.1 * level);
     }
 }

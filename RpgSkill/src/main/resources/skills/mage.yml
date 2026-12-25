@@ -42,6 +42,7 @@ frost-ring:
   icon: SNOWBALL
   description:
     - "주변 5칸에 {damage}% 피해, 둔화 4초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -74,6 +75,7 @@ concentration:
   icon: ENCHANTED_BOOK
   description:
     - "총명 20초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -121,6 +123,7 @@ thurisaz:
   icon: SWEET_BERRIES
   description:
     - "투리사즈의 가시가 적 4명에게 {damage}% 피해, 출혈 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -156,6 +159,7 @@ isa:
   icon: ICE
   description:
     - "이사의 얼음으로 {damage}% 피해, 속박"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -174,6 +178,7 @@ algiz:
   icon: SHIELD
   description:
     - "알기즈를 새겨 보호막 10초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -188,6 +193,7 @@ blurring-rune:
   icon: INK_SAC
   description:
     - "정한 자리 반경 6칸의 적에게 혼미 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -252,6 +258,7 @@ curse-mist:
   icon: FERMENTED_SPIDER_EYE
   description:
     - "정한 자리 반경 6칸에 {damage}% 피해, 맹독 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -269,6 +276,7 @@ warped-earth:
   icon: CRYING_OBSIDIAN
   description:
     - "정한 자리 반경 6칸의 적을 가운데로 끌어당기며 {damage}% 피해, 둔화 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -324,6 +332,7 @@ foresight:
   description:
     - "질풍 10초"
     - "처음 받는 공격 한 번을 피한다"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -338,6 +347,7 @@ weave-fate:
   icon: LOOM
   description:
     - "반경 12칸의 파티원에게 괴력과 총명 15초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -352,6 +362,7 @@ broken-fate:
   icon: SHEARS
   description:
     - "정한 자리 반경 6칸의 적에게 균열 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -432,6 +443,7 @@ price-of-an-eye:
   icon: ENDER_EYE
   description:
     - "광폭과 총명 15초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 4}

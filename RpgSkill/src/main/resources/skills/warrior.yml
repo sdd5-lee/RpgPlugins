@@ -59,6 +59,7 @@ war-cry:
   icon: GOAT_HORN
   description:
     - "괴력 20초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -73,6 +74,7 @@ glare:
   icon: ENDER_EYE
   description:
     - "적 한 명에게 무력 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -104,6 +106,7 @@ wolf-fang:
   icon: BONE
   description:
     - "{damage}% 피해를 주고 출혈 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -139,6 +142,7 @@ howling-blow:
   icon: GOAT_HORN
   description:
     - "앞쪽 부채꼴 6칸에 {damage}% 피해, 둔화 4초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -173,6 +177,7 @@ wolf-pelt:
   icon: LEATHER
   description:
     - "질풍 20초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -187,6 +192,7 @@ blood-scent:
   icon: REDSTONE
   description:
     - "피의갈증 12초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -268,6 +274,7 @@ bone-breaker:
   icon: MACE
   description:
     - "{damage}% 피해를 주고 균열 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -322,6 +329,7 @@ berserker-rage:
   icon: BLAZE_POWDER
   description:
     - "광폭 12초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -337,6 +345,7 @@ forget-pain:
   description:
     - "불굴 8초"
     - "걸려 있던 둔화와 속박이 풀린다"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -351,6 +360,7 @@ open-wound:
   icon: IRON_NUGGET
   description:
     - "적 한 명에게 치유감소 10초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -434,6 +444,7 @@ einherjar-oath:
   icon: TOTEM_OF_UNDYING
   description:
     - "광폭과 보호막 15초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 4}
@@ -449,6 +460,7 @@ rise-again:
   description:
     - "쓰러질 피해를 받으면 체력 1로 버티고 2초 동안 불굴"
     - "재사용 {value}초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 4}

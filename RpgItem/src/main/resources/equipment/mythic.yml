@@ -1,0 +1,242 @@
+# 신화 무기 19가지. 계획서 6-2의 표와 같습니다. 아스가르드에서만 만듭니다.
+
+laevateinn:
+  name: 레바테인
+  material: NETHERITE_SWORD
+  grade: mythic
+  slot: mainhand
+  weapon-type: sword
+  level: 90
+  stats: {attack: 120, crit-damage: 20}
+  effects: [laevateinn]
+  glow: true
+  lore:
+    - "로키가 룬을 새겨 만들었고, 신마라가 자물쇠 아홉 개를 채운 상자에 지키는 무기"
+gram:
+  name: 그람
+  material: NETHERITE_SWORD
+  grade: mythic
+  slot: mainhand
+  weapon-type: sword
+  level: 90
+  stats: {attack: 120, armor-penetration: 10}
+  effects: [gram]
+  glow: true
+  lore:
+    - "오딘이 나무에 꽂은 검."
+    - "부러진 것을 레긴이 다시 벼려 시구르드가 파프니르를 잡았다"
+tyrfing:
+  name: 티르빙
+  material: NETHERITE_SWORD
+  grade: mythic
+  slot: mainhand
+  weapon-type: greatsword
+  level: 90
+  stats: {attack: 130, max-health: -100}
+  effects: [tyrfing]
+  glow: true
+  lore:
+    - "드워프가 억지로 만들며 저주를 건 검."
+    - "뽑을 때마다 사람이 죽고, 세 번 악한 일을 일으킨다"
+dainsleif:
+  name: 다인슬레이프
+  material: NETHERITE_SWORD
+  grade: mythic
+  slot: mainhand
+  weapon-type: greatsword
+  level: 90
+  stats: {attack: 120, lifesteal: 2}
+  effects: [dainsleif]
+  glow: true
+  lore:
+    - "드워프 다인이 만든 호그니의 검."
+    - "한번 뽑으면 누군가를 죽여야 집어넣고, 상처는 아물지 않는다"
+rimmugygr:
+  name: 림무귀그르
+  material: NETHERITE_AXE
+  grade: mythic
+  slot: mainhand
+  weapon-type: axe
+  level: 90
+  stats: {attack: 125, move-speed: 5}
+  effects: [rimmugygr]
+  glow: true
+  lore:
+    - "《냘의 사가》에서 스카르페딘이 쓴 도끼."
+    - "얼어붙은 강을 미끄러져 건너며 휘둘렀다"
+hel_axe:
+  name: 헬의 이름을 가진 도끼
+  material: NETHERITE_AXE
+  grade: mythic
+  slot: mainhand
+  weapon-type: axe
+  level: 90
+  stats: {attack: 125, max-health: 150}
+  effects: [hel_axe_kill, hel_axe_finish]
+  glow: true
+  lore:
+    - "노르웨이의 올라프 왕이 저승의 여신 이름을 붙이고, 아들 망누스가 물려받아 싸운 도끼"
+ydalir:
+  name: 이달리르
+  material: BOW
+  grade: mythic
+  slot: mainhand
+  weapon-type: bow
+  level: 90
+  stats: {attack: 115, crit-chance: 8}
+  effects: [ydalir]
+  glow: true
+  lore:
+    - "활의 신 울르가 사는 주목나무 골짜기의 이름."
+    - "그 나무로 만든 활"
+mistilteinn:
+  name: 미스텔테인
+  material: BOW
+  grade: mythic
+  slot: mainhand
+  weapon-type: bow
+  level: 90
+  stats: {attack: 115, armor-penetration: 10}
+  effects: [mistilteinn]
+  glow: true
+  lore:
+    - "맹세하지 않은 겨우살이."
+    - "눈먼 호드가 던진 이 가지에 발두르가 쓰러졌다"
+gusisnautr:
+  name: 구시스나우트
+  material: BOW
+  grade: mythic
+  slot: mainhand
+  weapon-type: bow
+  level: 90
+  stats: {attack: 110, attack-speed: 12}
+  effects: [gusisnautr]
+  glow: true
+  lore:
+    - "핀족의 왕 구시르가 가졌던 화살들."
+    - "쏘고 나면 스스로 주인에게 돌아온다"
+gridarvol:
+  name: 그리다르볼
+  material: BLAZE_ROD
+  grade: mythic
+  slot: mainhand
+  weapon-type: staff
+  level: 90
+  stats: {magic-attack: 115, max-health: 150}
+  effects: [gridarvol]
+  glow: true
+  lore:
+    - "거인 그리드가 토르에게 빌려준 지팡이."
+    - "토르는 이것을 짚고 불어난 강을 건넜다"
+gambanteinn:
+  name: 간반테인
+  material: BLAZE_ROD
+  grade: mythic
+  slot: mainhand
+  weapon-type: staff
+  level: 90
+  stats: {magic-attack: 120, cooldown-reduction: 5}
+  effects: [gambanteinn]
+  glow: true
+  lore:
+    - "스키르니르가 거인 게르드를 설득하러 갈 때 숲에서 얻은 마법의 가지"
+tamsvond:
+  name: 탐스본드
+  material: BLAZE_ROD
+  grade: mythic
+  slot: mainhand
+  weapon-type: staff
+  level: 90
+  stats: {magic-attack: 115, status-resist: 8}
+  effects: [tamsvond]
+  glow: true
+  lore:
+    - "《스키르니르의 노래》에 나오는 길들이는 지팡이"
+seidstafr:
+  name: 세이드스타프
+  material: BLAZE_ROD
+  grade: mythic
+  slot: mainhand
+  weapon-type: staff
+  level: 90
+  stats: {magic-attack: 125, crit-chance: 5}
+  effects: [seidstafr]
+  glow: true
+  lore:
+    - "운명을 보는 여자 예언자 볼바가 짚던 지팡이"
+gungnir:
+  name: 궁니르
+  material: NETHERITE_SPEAR
+  grade: mythic
+  slot: mainhand
+  weapon-type: spear
+  level: 90
+  stats: {attack: 110, crit-chance: 8}
+  effects: [gungnir]
+  glow: true
+  lore:
+    - "드워프 이발디의 아들들이 만든 오딘의 창."
+    - "겨눈 것을 벗어나지 않는다"
+grasida:
+  name: 그라시다
+  material: NETHERITE_SPEAR
+  grade: mythic
+  slot: mainhand
+  weapon-type: spear
+  level: 90
+  stats: {attack: 110, defense: 30}
+  effects: [grasida]
+  glow: true
+  lore:
+    - "《기슬리의 사가》에서 부러진 저주의 검을 다시 벼려 만든 창"
+svalinn:
+  name: 스발린
+  material: SHIELD
+  grade: mythic
+  slot: offhand
+  weapon-type: shield
+  level: 90
+  stats: {defense: 80, magic-defense: 80, max-health: 300}
+  effects: [svalinn]
+  glow: true
+  lore:
+    - "태양 앞에 서서 땅과 바다가 타지 않게 막는 방패"
+mjolnir:
+  name: 묠니르
+  material: MACE
+  grade: mythic
+  slot: mainhand
+  weapon-type: mace
+  level: 90
+  stats: {magic-attack: 120, max-health: 200}
+  effects: [mjolnir]
+  glow: true
+  lore:
+    - "드워프 브로크와 신드리가 만든 토르의 망치."
+    - "자루가 조금 짧고, 던지면 돌아온다."
+    - "토르는 이것으로 죽은 염소를 되살렸다"
+freyr_antler:
+  name: 프레이르의 사슴뿔
+  material: MACE
+  grade: mythic
+  slot: mainhand
+  weapon-type: mace
+  level: 90
+  stats: {magic-attack: 105, max-health: 350}
+  effects: [freyr_antler]
+  glow: true
+  lore:
+    - "검을 내준 프레이르가 거인 벨리를 쓰러뜨릴 때 쓴 뿔"
+geirrod_iron:
+  name: 게이르로드의 쇳덩이
+  material: MACE
+  grade: mythic
+  slot: mainhand
+  weapon-type: mace
+  level: 90
+  stats: {magic-attack: 110, defense: 40}
+  effects: [geirrod_iron]
+  glow: true
+  lore:
+    - "거인 게이르로드가 토르에게 던진 달군 쇳덩이."
+    - "토르가 받아 되던졌다"

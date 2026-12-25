@@ -7,6 +7,7 @@ shield-bash:
   icon: SHIELD
   description:
     - "{damage}% 피해, 기절"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -60,6 +61,7 @@ shield-wall:
   icon: IRON_BLOCK
   description:
     - "반경 6칸의 파티원에게 보호막 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -74,6 +76,7 @@ endure:
   icon: IRON_CHESTPLATE
   description:
     - "불굴 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -122,6 +125,7 @@ ground-shaker:
   icon: ANVIL
   description:
     - "주변 6칸에 {damage}% 피해, 둔화 5초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -189,6 +193,7 @@ break-morale:
   icon: WITHER_ROSE
   description:
     - "적 한 명에게 무력 10초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -254,6 +259,7 @@ watchmans-strike:
   icon: NETHERITE_AXE
   description:
     - "{damage}% 피해를 주고 균열 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -325,6 +331,7 @@ cover-ally:
   icon: LEAD
   description:
     - "파티원 한 명에게 뛰어가 보호막과 철벽 8초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -340,6 +347,7 @@ watchmans-vow:
   icon: WRITTEN_BOOK
   description:
     - "파티원 한 명에게 불굴 10초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -355,6 +363,7 @@ horn-warning:
   icon: GOAT_HORN
   description:
     - "반경 12칸의 파티원에게 철벽 15초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -401,6 +410,7 @@ gjallarhorn:
   icon: GOAT_HORN
   description:
     - "뿔피리를 불어 주변 10칸에 {damage}% 피해, 기절"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 4}
@@ -435,6 +445,7 @@ last-gatekeeper:
   icon: NETHERITE_CHESTPLATE
   description:
     - "불굴과 가시갑옷 12초"
+    - "효과 단계: {tier}"
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 4}
