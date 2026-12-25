@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.command;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.manager.RandomBoxManager;
 import org.Economy.utilityCore.manager.RandomBoxBlockManager;
 import org.bukkit.block.Block;
@@ -103,7 +104,7 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
             }
 
             ItemStack boxItem = boxManager.createBoxItem(boxName, amount);
-            player.getInventory().addItem(boxItem);
+            ItemGiver.give(player, boxItem);
             player.sendMessage("§a[랜덤상자] " + boxName + " 상자를 " + amount + "개 지급받았습니다.");
             return true;
         }

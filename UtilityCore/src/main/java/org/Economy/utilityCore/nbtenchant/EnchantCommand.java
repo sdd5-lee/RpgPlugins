@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.nbtenchant;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.nbtenchant.listener.EnchantAnvilListener;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
 import org.bukkit.Bukkit;
@@ -260,7 +261,7 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
 
             // 분리된 인챈트 책 생성 후 지급 -> 기존 아이템 인챈트 제거
             ItemStack book = manager.createMultiEnchantBook(enchants);
-            player.getInventory().addItem(book);
+            ItemGiver.give(player, book);
             manager.removeAllCustomEnchants(heldItem);
 
             player.sendMessage("§a장비에서 인챈트를 분리하여 책으로 만들었습니다!");
@@ -344,7 +345,7 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
 
             book.setItemMeta(meta);
         }
-        player.getInventory().addItem(book);
+        ItemGiver.give(player, book);
     }
 
     private String getItemCategory(ItemStack item) {

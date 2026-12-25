@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.itembook.command;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.itembook.manager.ItemBookManager;
 import org.Economy.utilityCore.itembook.manager.ItemBookSettingsManager;
 import org.bukkit.command.Command;
@@ -115,7 +116,7 @@ public class ItemBookCommand implements CommandExecutor, TabCompleter {
             }
             case "책" -> {
                 if (sender instanceof Player p) {
-                    p.getInventory().addItem(bm.createBookItem(book));
+                    ItemGiver.give(p, bm.createBookItem(book));
                     p.sendMessage("§a" + book + "도감 책을 지급했습니다.");
                 }
             }
