@@ -93,7 +93,13 @@ public final class RpgDungeon extends JavaPlugin {
     private void start() {
         content.parse();
         getLogger().info("던전 " + content.dungeons().all().size() + "개, 보스 " + content.bosses().all().size() + "명을 불러왔습니다.");
-        rooms = new Rooms(this, content.settings().world());
+        try {
+            rooms = new Rooms(this, content.settings().world());
+        } catch (IllegalStateException e) {
+            getLogger().severe(e.getMessage() + " config.yml의 world에 쓰지 않는 이름을 적고 서버를 다시 켜세요.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         Passage passage = new Passage(core, services.stats());
         runs = new Runs(services, new RewardService(services, daily), rooms, passage);
         entrance = new Entrance(services, runs, rooms);
@@ -124,6 +130,7 @@ public final class RpgDungeon extends JavaPlugin {
         if (runs != null) {
             entrance.cancelAll();
             runs.closeAll();
+            rooms.close();
         }
         if (saver != null) saver.close();
     }
