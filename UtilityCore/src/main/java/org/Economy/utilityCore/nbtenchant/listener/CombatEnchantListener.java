@@ -1,6 +1,7 @@
 package org.Economy.utilityCore.nbtenchant.listener;
 
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
+import org.Economy.utilityCore.nbtenchant.manager.EnchantValue;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -56,16 +57,12 @@ public final class CombatEnchantListener implements Listener {
     private static final String META_EXPLOSIVE = "explosive_level";
     private static final String META_SNIPER = "sniper";
 
-    private static final double EXECUTE_HEALTH = 0.15;
-    private static final double EXECUTE_MULTIPLIER = 1.2;
-    private static final double RESONANCE_RADIUS = 5;
-    private static final double EXPLOSION_RADIUS = 4;
-
     private final JavaPlugin plugin;
     private final EnchantManager manager;
     private final RpgStatApi stats;
     private final Map<UUID, ItemStack[]> lastSeen = new HashMap<>();
     private final Set<UUID> resonated = new HashSet<>();
+    private int seenRevision;
 
     private CombatEnchantListener(JavaPlugin plugin, EnchantManager manager, RpgStatApi stats) {
         this.plugin = plugin;
@@ -91,6 +88,10 @@ public final class CombatEnchantListener implements Listener {
     /** 장비가 바뀌었을 때만 다시 계산한다. */
     private void refresh(Player player) {
         if (Bukkit.getPlayer(player.getUniqueId()) == null) return; // NPC
+        if (seenRevision != manager.getRevision()) {
+            seenRevision = manager.getRevision();
+            lastSeen.clear(); // 인챈트 수치가 바뀌었으니 모두 다시 계산한다
+        }
         ItemStack[] current = equipment(player);
         if (Arrays.equals(current, lastSeen.get(player.getUniqueId()))) return;
 
@@ -102,16 +103,16 @@ public final class CombatEnchantListener implements Listener {
         List<StatModifier> modifiers = new ArrayList<>();
         ItemStack weapon = copy[0];
         DetailStat attack = isMagicWeapon(weapon) ? DetailStat.MAGIC_ATTACK : DetailStat.ATTACK;
-        add(modifiers, weapon, "파괴의힘", attack, 3);
-        add(modifiers, weapon, "상위날카로움", attack, 2);
-        add(modifiers, weapon, "광란", DetailStat.ATTACK_SPEED, 5);
-        add(modifiers, weapon, "흡혈", DetailStat.LIFESTEAL, 1);
+        add(modifiers, weapon, EnchantValue.DESTRUCTIVE_POWER, attack);
+        add(modifiers, weapon, EnchantValue.ADV_SHARPNESS, attack);
+        add(modifiers, weapon, EnchantValue.FRENZY, DetailStat.ATTACK_SPEED);
+        add(modifiers, weapon, EnchantValue.LIFESTEAL, DetailStat.LIFESTEAL);
         for (int i = 1; i < copy.length; i++) {
-            add(modifiers, copy[i], "거인의생명력", DetailStat.MAX_HEALTH, 1);
-            add(modifiers, copy[i], "철갑", DetailStat.DEFENSE, 1);
-            add(modifiers, copy[i], "상위보호", DetailStat.DEFENSE, 2);
-            add(modifiers, copy[i], "상위보호", DetailStat.MAGIC_DEFENSE, 2);
-            add(modifiers, copy[i], "바람의걸음", DetailStat.MOVE_SPEED, 2);
+            add(modifiers, copy[i], EnchantValue.GIANT_VITALITY, DetailStat.MAX_HEALTH);
+            add(modifiers, copy[i], EnchantValue.IRON_ARMOR, DetailStat.DEFENSE);
+            add(modifiers, copy[i], EnchantValue.ADV_PROTECTION, DetailStat.DEFENSE);
+            add(modifiers, copy[i], EnchantValue.ADV_PROTECTION, DetailStat.MAGIC_DEFENSE);
+            add(modifiers, copy[i], EnchantValue.WIND_STEP, DetailStat.MOVE_SPEED);
         }
         stats.setSource(player, SOURCE, modifiers);
     }
@@ -131,9 +132,9 @@ public final class CombatEnchantListener implements Listener {
                 item.getItemMeta().getPersistentDataContainer().get(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING));
     }
 
-    private void add(List<StatModifier> modifiers, ItemStack item, String enchant, DetailStat stat, double percentPerLevel) {
-        int level = manager.getEnchantLevel(item, enchant);
-        if (level > 0) modifiers.add(StatModifier.percent(stat, level * percentPerLevel));
+    private void add(List<StatModifier> modifiers, ItemStack item, EnchantValue perLevel, DetailStat stat) {
+        int level = manager.getEnchantLevel(item, perLevel.enchant());
+        if (level > 0) modifiers.add(StatModifier.percent(stat, level * manager.getValue(perLevel)));
     }
 
     // 무기를 바꾸자마자 때려도 맞는 수치가 쓰이도록, RpgStat이 계산하기 전에 확인한다
@@ -159,7 +160,7 @@ public final class CombatEnchantListener implements Listener {
             if (arrow.hasMetadata(META_SNIPER)) event.setCritical(true);
         } else if (isMelee(event.getAttacker(), event.getProjectile() != null, event.isBasicAttack())
                 && weaponLevel(event.getAttacker(), "처형") > 0 && isExecutable(event.getVictim())) {
-            event.setMultiplier(event.getMultiplier() * EXECUTE_MULTIPLIER);
+            event.setMultiplier(event.getMultiplier() * (1 + percent(EnchantValue.EXECUTE_DAMAGE)));
         }
     }
 
@@ -189,7 +190,8 @@ public final class CombatEnchantListener implements Listener {
         // 휩쓸기로 여럿을 때려도 한 번만 발동한다
         if (resonance > 0 && resonated.add(uuid)) {
             Bukkit.getScheduler().runTask(plugin, () -> resonated.remove(uuid));
-            splash(attacker, target, target.getLocation(), RESONANCE_RADIUS, event.getKind(), event.getAttack(), 0.05 + 0.05 * resonance);
+            splash(attacker, target, target.getLocation(), manager.getValue(EnchantValue.RESONANCE_RADIUS), event.getKind(), event.getAttack(),
+                    percent(EnchantValue.RESONANCE_BASE) + percent(EnchantValue.RESONANCE) * resonance);
             target.getWorld().spawnParticle(Particle.SOUL, center, 1);
         }
     }
@@ -203,8 +205,12 @@ public final class CombatEnchantListener implements Listener {
         return manager.getEnchantLevel(((Player) attacker).getInventory().getItemInMainHand(), enchant);
     }
 
-    private static boolean isExecutable(LivingEntity target) {
-        return target.getHealth() <= target.getAttribute(Attribute.MAX_HEALTH).getValue() * EXECUTE_HEALTH;
+    private boolean isExecutable(LivingEntity target) {
+        return target.getHealth() <= target.getAttribute(Attribute.MAX_HEALTH).getValue() * percent(EnchantValue.EXECUTE_HEALTH);
+    }
+
+    private double percent(EnchantValue value) {
+        return manager.getValue(value) / 100;
     }
 
     /** 때린 대상을 뺀 주변에 피해를 준다. 이 피해로는 다른 인챈트가 발동하지 않는다. */
@@ -237,8 +243,8 @@ public final class CombatEnchantListener implements Listener {
         return arrow.hasMetadata(key) ? arrow.getMetadata(key).get(0).asInt() : 0;
     }
 
-    private static double powerMultiplier(Arrow arrow) {
-        return 1 + 0.02 * markedLevel(arrow, META_POWER);
+    private double powerMultiplier(Arrow arrow) {
+        return 1 + percent(EnchantValue.ADV_POWER) * markedLevel(arrow, META_POWER);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -255,6 +261,7 @@ public final class CombatEnchantListener implements Listener {
         center.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 1.0f);
         if (!(arrow.getShooter() instanceof Player shooter) || !shooter.isOnline()) return;
         double attack = stats.getShotAttack(arrow) * powerMultiplier(arrow);
-        if (attack > 0) splash(shooter, event.getHitEntity(), center, EXPLOSION_RADIUS, DamageKind.PHYSICAL, attack, 0.1 + 0.1 * level);
+        if (attack > 0) splash(shooter, event.getHitEntity(), center, manager.getValue(EnchantValue.EXPLOSIVE_ARROW_RADIUS), DamageKind.PHYSICAL, attack,
+                percent(EnchantValue.EXPLOSIVE_ARROW_BASE) + percent(EnchantValue.EXPLOSIVE_ARROW) * level);
     }
 }

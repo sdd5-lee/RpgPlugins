@@ -2,7 +2,7 @@ name: UtilityCore
 version: '${version}'
 main: org.Economy.utilityCore.UtilityCore
 api-version: '1.21'
-softdepend: [BankSystem,JobAndBagPlugin,RpgStat]
+softdepend: [BankSystem, JobAndBagPlugin, RpgStat, RpgCore]
 commands:
   보호권지급:
     description: 인벤토리 보호권을 지급받습니다.
@@ -10,11 +10,16 @@ commands:
   스폰설정:
     description: 현재 위치를 서버의 부활 장소로 지정합니다.
     permission: utilitycore.admin
+  고정부활설정:
+    description: 정한 장소에서 부활하는 기능을 켜고 끕니다.
+    usage: /고정부활설정 [켜기|끄기]
+    permission: utilitycore.admin
   인챈트:
     description: 인챈트를 실행합니다.
     permission: utilitycore.admin
   랜덤상자:
     description: 랜덤상자를 생성하고 관리합니다.
+    usage: /랜덤상자 [만들기|수정|삭제|목록|주기|블록등록|블록해제]
     permission: utilitycore.admin
   귀환권지급:
     description: 귀환권을 지급하거나 좌표를 설정합니다.

@@ -1,8 +1,8 @@
 package org.Economy.utilityCore.Listener;
 
+import org.Economy.utilityCore.UtilitySettings;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,15 +18,15 @@ import java.util.function.Predicate;
 
 public class UtilityEventListener implements Listener {
 
-    private final JavaPlugin plugin;
+    private final UtilitySettings settings;
     private final NamespacedKey protectKey;
     private final NamespacedKey returnKey;
     /** 보스전처럼 이동이 금지된 때를 알려 준다. RpgStat이 없으면 항상 이동할 수 있다. */
     private final Predicate<Player> canTravel;
 
-    public UtilityEventListener(JavaPlugin plugin, Predicate<Player> canTravel) {
+    public UtilityEventListener(JavaPlugin plugin, UtilitySettings settings, Predicate<Player> canTravel) {
         this.canTravel = canTravel;
-        this.plugin = plugin;
+        this.settings = settings;
         this.protectKey = new NamespacedKey(plugin, "protect_ticket");
         this.returnKey = new NamespacedKey(plugin, "return_ticket");
     }
@@ -66,26 +66,13 @@ public class UtilityEventListener implements Listener {
     @EventHandler
     public void onPlayerRespawn(PlayerRespawnEvent event) {
         // 고정 부활이 꺼져 있으면(미니게임 등) 바닐라 부활 로직을 그대로 둔다.
-        if (!plugin.getConfig().getBoolean("spawn.enabled", true)) {
+        if (!settings.isRespawnEnabled()) {
             return;
         }
 
         Player player = event.getPlayer();
-        if (plugin.getConfig().contains("spawn.world")) {
-            String worldName = plugin.getConfig().getString("spawn.world");
-            World world = org.bukkit.Bukkit.getWorld(worldName);
-
-            if (world != null) {
-                double x = plugin.getConfig().getDouble("spawn.x");
-                double y = plugin.getConfig().getDouble("spawn.y");
-                double z = plugin.getConfig().getDouble("spawn.z");
-                float yaw = (float) plugin.getConfig().getDouble("spawn.yaw");
-                float pitch = (float) plugin.getConfig().getDouble("spawn.pitch");
-
-                Location spawnLoc = new Location(world, x, y, z, yaw, pitch);
-                event.setRespawnLocation(spawnLoc);
-            }
-        }
+        Location respawn = settings.getRespawn();
+        if (respawn != null) event.setRespawnLocation(respawn);
         player.sendMessage("§c[!] §f쓰러진 당신을 누군가 병원으로 이송했습니다.");
     }
 
@@ -113,26 +100,16 @@ public class UtilityEventListener implements Listener {
                     }
 
                     // 좌표가 설정되어 있는지 확인
-                    if (!plugin.getConfig().contains("return_spawn.world")) {
+                    if (!settings.hasReturnPlace()) {
                         player.sendMessage("§c[!] 아직 귀환 좌표가 설정되지 않았습니다. 관리자에게 문의하세요.");
                         return;
                     }
 
-                    String worldName = plugin.getConfig().getString("return_spawn.world");
-                    World world = org.bukkit.Bukkit.getWorld(worldName);
-
-                    if (world == null) {
+                    Location returnLoc = settings.getReturnPlace();
+                    if (returnLoc == null) {
                         player.sendMessage("§c[!] 귀환할 월드를 찾을 수 없습니다.");
                         return;
                     }
-
-                    double x = plugin.getConfig().getDouble("return_spawn.x");
-                    double y = plugin.getConfig().getDouble("return_spawn.y");
-                    double z = plugin.getConfig().getDouble("return_spawn.z");
-                    float yaw = (float) plugin.getConfig().getDouble("return_spawn.yaw");
-                    float pitch = (float) plugin.getConfig().getDouble("return_spawn.pitch");
-
-                    Location returnLoc = new Location(world, x, y, z, yaw, pitch);
 
                     // 텔레포트 진행 및 아이템 소모
                     item.setAmount(item.getAmount() - 1);

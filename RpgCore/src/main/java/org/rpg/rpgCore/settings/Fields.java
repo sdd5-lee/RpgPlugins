@@ -1,10 +1,12 @@
 package org.rpg.rpgCore.settings;
 
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.NumberConversions;
 import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.menu.Menu;
 
@@ -428,6 +430,43 @@ public final class Fields {
         String id = core.findItemId(item);
         if (id == null) throw new IllegalArgumentException("다시 만들 수 없는 아이템입니다. 이름이나 인챈트를 붙인 아이템은 /장비관리 재료등록으로 먼저 등록해 주세요.");
         return id;
+    }
+
+    /** 한 곳. {@code world, x, y, z, yaw, pitch}로 적고, 지금 서 있는 곳으로 정한다. */
+    public static Field place(String path, String name, String... help) {
+        return new ValueField(path, name, help) {
+            private void set(ConfigurationSection section, Location place) {
+                section.set(path + ".world", place == null ? null : place.getWorld().getName());
+                section.set(path + ".x", place == null ? null : place.getX());
+                section.set(path + ".y", place == null ? null : place.getY());
+                section.set(path + ".z", place == null ? null : place.getZ());
+                section.set(path + ".yaw", place == null ? null : (double) place.getYaw());
+                section.set(path + ".pitch", place == null ? null : (double) place.getPitch());
+            }
+
+            @Override
+            String value(ConfigurationSection now) {
+                String world = now.getString(path + ".world");
+                return world == null ? "§7정하지 않음" : world + " " + NumberConversions.floor(now.getDouble(path + ".x")) + ", "
+                        + NumberConversions.floor(now.getDouble(path + ".y")) + ", " + NumberConversions.floor(now.getDouble(path + ".z"));
+            }
+
+            @Override
+            Material material(ConfigurationSection now) {
+                return now.contains(path + ".world") ? Material.FILLED_MAP : Material.GRAY_DYE;
+            }
+
+            @Override
+            List<String> controls() {
+                return List.of("§8클릭: 지금 서 있는 곳으로 정하기 · F: 지우기");
+            }
+
+            @Override
+            protected void click(SettingsMenu menu, Player player, ClickType click) {
+                if (click == ClickType.SWAP_OFFHAND) menu.change(player, section -> set(section, null));
+                else if (click == ClickType.LEFT) menu.change(player, section -> set(section, player.getLocation()));
+            }
+        };
     }
 
     /** {@code [최소, 최대]}. 채팅으로 1~10처럼 적는다. */

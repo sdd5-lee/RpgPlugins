@@ -50,6 +50,9 @@ public final class BankSystem extends JavaPlugin {
         Objects.requireNonNull(this.getCommand("돈")).setExecutor(new BankCommand(bankManager));
         getServer().getPluginManager().registerEvents(new ChequeListener(bankManager), this);
 
+        // RpgCore 클래스를 쓰므로 플러그인이 있을 때만 불러온다
+        if (getServer().getPluginManager().isPluginEnabled("RpgCore")) SettingsHook.register(this, bankManager.getChequeSettings());
+
         getServer().getScheduler().runTaskTimer(this, bankManager::saveBank, 6000L, 6000L);
 
         // 잔액이 바뀌었으면 5초 안에 저장해서 서버가 갑자기 꺼져도 손실을 줄인다.

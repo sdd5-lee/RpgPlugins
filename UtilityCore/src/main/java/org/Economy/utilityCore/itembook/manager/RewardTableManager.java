@@ -34,6 +34,7 @@ public class RewardTableManager {
     }
 
     public void saveTable(String tableName, ItemStack[] contents) {
+        if (!config.contains("tables." + tableName)) return; // 고치는 사이에 지워졌다
         List<String> b64List = new ArrayList<>();
         for (ItemStack item : contents) {
             if (item != null && item.getType() != Material.AIR) {
@@ -61,6 +62,10 @@ public class RewardTableManager {
     public List<String> getTableList() {
         if (!config.contains("tables")) return new ArrayList<>();
         return new ArrayList<>(config.getConfigurationSection("tables").getKeys(false));
+    }
+
+    public int countItems(String tableName) {
+        return config.getStringList("tables." + tableName).size();
     }
 
     public void openEditGUI(Player player, String tableName) {
