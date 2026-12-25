@@ -6,6 +6,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
@@ -47,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** 스탯, 포인트, 효과, 피해 요청을 관리한다. 메인 스레드에서만 쓴다. */
@@ -75,8 +77,8 @@ public final class StatService implements RpgStatApi {
     }
 
     private final JavaPlugin plugin;
-    private final Settings settings;
-    private final BuffRegistry buffs;
+    private Settings settings;
+    private BuffRegistry buffs;
     private final PlayerDataStore store;
     private final Map<UUID, EntityState> states = new HashMap<>();
     private final Map<UUID, PlayerData> players = new HashMap<>();
@@ -113,6 +115,41 @@ public final class StatService implements RpgStatApi {
 
     public BuffRegistry buffRegistry() {
         return buffs;
+    }
+
+    @Override
+    public Runnable readConfig(ConfigurationSection yaml, Consumer<String> problems) {
+        Settings nextSettings = new Settings(yaml, problems);
+        BuffRegistry nextBuffs = new BuffRegistry(yaml.getConfigurationSection("buffs"), problems);
+        return () -> apply(nextSettings, nextBuffs);
+    }
+
+    private void apply(Settings nextSettings, BuffRegistry nextBuffs) {
+        settings = nextSettings;
+        buffs = nextBuffs;
+        store.setRules(settings.levels);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            PlayerData data = players.get(player.getUniqueId());
+            if (data != null) fitToRules(player, data);
+        }
+        for (UUID uuid : List.copyOf(states.keySet())) {
+            EntityState state = states.get(uuid);
+            if (state == null || !(Bukkit.getEntity(uuid) instanceof LivingEntity entity)) continue;
+            state.buffs.values().removeIf(buff -> buffs.get(buff.definition().id()) == null);
+            state.buffs.replaceAll((id, buff) -> buff.withDefinition(buffs.get(id)));
+            markDirty(entity);
+            recalculate(entity, state);
+        }
+    }
+
+    /** 바뀐 레벨과 포인트 규칙에 맞춘다. 다시 접속할 때와 같은 결과가 나온다. */
+    private void fitToRules(Player player, PlayerData data) {
+        int level = settings.levels.clamp(data.level());
+        if (level != data.level()) data.setLevel(level);
+        for (GeneralStat stat : GeneralStat.values()) {
+            if (data.points(stat) > settings.levels.statCap()) data.setPoints(stat, settings.levels.statCap());
+        }
+        resetIfOverspent(player, data);
     }
 
     // ==========================================

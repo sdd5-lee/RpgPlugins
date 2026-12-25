@@ -13,6 +13,10 @@ public enum SkillType {
         this.displayName = displayName;
     }
 
+    public String id() {
+        return id;
+    }
+
     public String displayName() {
         return displayName;
     }

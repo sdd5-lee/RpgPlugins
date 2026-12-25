@@ -42,6 +42,11 @@ public final class ChangeTicket implements ItemSource {
         return name.equals(NAME) && isTicket(item);
     }
 
+    @Override
+    public String nameOf(ItemStack item) {
+        return isTicket(item) ? NAME : null;
+    }
+
     public boolean isTicket(ItemStack item) {
         return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.STRING);
     }

@@ -3,7 +3,6 @@ package org.rpg.rpgStat.core;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.GeneralStat;
 
@@ -13,7 +12,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
+import java.util.function.Consumer;
 
 /** config.yml에서 읽은 값. */
 public final class Settings {
@@ -50,7 +49,8 @@ public final class Settings {
 
     private final Map<DetailStat, Growth> playerBase = new EnumMap<>(DetailStat.class);
 
-    public Settings(FileConfiguration config, Logger logger) {
+    /** @param problems 잘못 적힌 값의 설명을 받는다. 그 값은 빼거나 기본값을 쓴다 */
+    public Settings(ConfigurationSection config, Consumer<String> problems) {
         levels = new LevelRules(Math.max(1, config.getInt("level.max", 99)),
                 Math.max(0, config.getInt("level.points-per-level", 5)),
                 Math.max(0, config.getInt("level.ascend-points", 20)),
@@ -61,16 +61,16 @@ public final class Settings {
         if (base != null) {
             for (String key : base.getKeys(false)) {
                 DetailStat stat = DetailStat.find(key);
-                if (stat == null) logger.warning("player-base에 없는 스탯입니다: " + key);
+                if (stat == null) problems.accept("player-base에 없는 스탯입니다: " + key);
                 else playerBase.put(stat, new Growth(base.getDouble(key + ".start"), base.getDouble(key + ".per-level")));
             }
         }
 
         Map<GeneralStat, Map<DetailStat, Double>> perPoint = new EnumMap<>(GeneralStat.class);
         for (GeneralStat stat : GeneralStat.values()) {
-            perPoint.put(stat, readDetails(config.getConfigurationSection("general-stats." + stat.id()), logger));
+            perPoint.put(stat, readDetails(config.getConfigurationSection("general-stats." + stat.id()), problems));
         }
-        calculator = new StatCalculator(perPoint, readDetails(config.getConfigurationSection("caps"), logger),
+        calculator = new StatCalculator(perPoint, readDetails(config.getConfigurationSection("caps"), problems),
                 Math.max(0, config.getDouble("luck-cap", 100)));
 
         formula = new DamageFormula(config.getDouble("damage.formula-base", 20), config.getDouble("damage.formula-per-level", 5));
@@ -82,11 +82,11 @@ public final class Settings {
         vanillaMobAttack = config.getDouble("damage.vanilla-mob-attack", 5);
 
         NamespacedKey key = NamespacedKey.fromString(config.getString("vanilla.rpg-item-key", "rpgitem:id"));
-        if (key == null) logger.warning("vanilla.rpg-item-key 형식이 잘못되어 기본값을 씁니다.");
+        if (key == null) problems.accept("vanilla.rpg-item-key 형식이 잘못되어 기본값을 씁니다.");
         rpgItemKey = key != null ? key : new NamespacedKey("rpgitem", "id");
         for (String name : config.getStringList("vanilla.magic-weapons")) {
             Material material = Material.matchMaterial(name);
-            if (material == null) logger.warning("vanilla.magic-weapons에 없는 아이템입니다: " + name);
+            if (material == null) problems.accept("vanilla.magic-weapons에 없는 아이템입니다: " + name);
             else magicWeapons.add(material);
         }
         for (String name : config.getStringList("travel-commands")) travelCommands.add(name.toLowerCase(Locale.ROOT));
@@ -110,12 +110,12 @@ public final class Settings {
         return result;
     }
 
-    private static Map<DetailStat, Double> readDetails(ConfigurationSection section, Logger logger) {
+    private static Map<DetailStat, Double> readDetails(ConfigurationSection section, Consumer<String> problems) {
         Map<DetailStat, Double> result = new EnumMap<>(DetailStat.class);
         if (section == null) return result;
         for (String key : section.getKeys(false)) {
             DetailStat stat = DetailStat.find(key);
-            if (stat == null) logger.warning(section.getCurrentPath() + "에 없는 스탯입니다: " + key);
+            if (stat == null) problems.accept(section.getCurrentPath() + "에 없는 스탯입니다: " + key);
             else result.put(stat, section.getDouble(key));
         }
         return result;

@@ -49,7 +49,7 @@ final class AbilityListMenu extends EquipmentMenu {
             if (def.effects().size() >= ABILITY_SLOTS.length) {
                 player.sendMessage("§c[장비관리] 능력은 " + ABILITY_SLOTS.length + "개까지 넣을 수 있습니다.");
             } else if (slot == PICK_SLOT) {
-                new AbilityPickMenu(menus, id).open(player);
+                new AbilityPickMenu(menus, id, player).open(player);
             } else {
                 AbilityEditor.requireCommandPermission(player);
                 askThen(player, "실행할 명령어를 맨 앞의 / 없이 입력하세요.", text -> {

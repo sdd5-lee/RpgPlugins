@@ -5,6 +5,7 @@ import org.bukkit.Material;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.rpg.rpgCore.api.ConditionSet;
@@ -18,6 +19,7 @@ import org.rpg.rpgCore.core.CoreService;
 import org.rpg.rpgCore.core.PlayerListener;
 import org.rpg.rpgCore.hook.MoneyHook;
 import org.rpg.rpgCore.hook.StatHook;
+import org.rpg.rpgCore.hook.StatSettings;
 import org.rpg.rpgCore.menu.ChatPrompt;
 import org.rpg.rpgCore.menu.MenuListener;
 import org.rpg.rpgCore.settings.ConfigFile;
@@ -84,12 +86,14 @@ public final class RpgCore extends JavaPlugin {
                     replace(rewards, nextRewards);
                 };
             });
-            file.reload().forEach(problem -> getLogger().severe("config.yml: " + problem));
+            file.load(getLogger());
             service.registerSettings(SettingsPage.of(this, service, "공통, 보상 묶음", Material.CHEST, "rpgcore.admin", file, List.of(
                     Fields.integer("combat.seconds", "전투 시간(초)", DEFAULT_COMBAT_SECONDS, 0, 600, "마지막으로 때리거나 맞은 뒤", "전투 중으로 보는 시간입니다."),
                     Fields.entrySets("reward-sets", "보상 묶음", EntryKind.REWARD, "/코어관리 보상 <유저> <묶음> 으로 줍니다."),
                     Fields.entrySets("condition-sets", "조건 묶음", EntryKind.CONDITION, "/코어관리 조건 <유저> <묶음> 으로 확인합니다.")),
                     "전투 시간, 보상 묶음, 조건 묶음"));
+            Plugin stat = getServer().getPluginManager().getPlugin("RpgStat");
+            if (stat != null && stat.isEnabled()) StatSettings.register(stat, service);
         });
         Bukkit.getScheduler().runTaskTimer(this, players::saveDirty, SAVE_TICKS, SAVE_TICKS);
     }

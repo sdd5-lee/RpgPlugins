@@ -1,7 +1,7 @@
 package org.Economy.utilityCore.command;
 
 import org.Economy.utilityCore.ItemGiver;
-import org.bukkit.Location;
+import org.Economy.utilityCore.UtilitySettings;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
@@ -17,9 +17,11 @@ import java.util.Arrays;
 public class UtilityCommand implements CommandExecutor {
 
     private final JavaPlugin plugin;
+    private final UtilitySettings settings;
 
-    public UtilityCommand(JavaPlugin plugin) {
+    public UtilityCommand(JavaPlugin plugin, UtilitySettings settings) {
         this.plugin = plugin;
+        this.settings = settings;
     }
 
     @Override
@@ -43,16 +45,7 @@ public class UtilityCommand implements CommandExecutor {
         if (label.equalsIgnoreCase("스폰설정")) {
             if (sender instanceof Player) {
                 Player player = (Player) sender;
-                Location loc = player.getLocation();
-
-                plugin.getConfig().set("spawn.world", loc.getWorld().getName());
-                plugin.getConfig().set("spawn.x", loc.getX());
-                plugin.getConfig().set("spawn.y", loc.getY());
-                plugin.getConfig().set("spawn.z", loc.getZ());
-                plugin.getConfig().set("spawn.yaw", loc.getYaw());
-                plugin.getConfig().set("spawn.pitch", loc.getPitch());
-                plugin.saveConfig();
-
+                settings.setRespawn(player.getLocation());
                 player.sendMessage("§a[알림] 현재 서 있는 위치가 전체 유저의 부활 스폰으로 설정되었습니다!");
                 return true;
             }
@@ -61,19 +54,17 @@ public class UtilityCommand implements CommandExecutor {
         // 2-1. 고정 부활 온/오프 토글 명령어 (미니게임 등에서 임시로 끄기 위함)
         if (label.equalsIgnoreCase("고정부활설정")) {
             if (args.length == 0) {
-                boolean current = plugin.getConfig().getBoolean("spawn.enabled", true);
+                boolean current = settings.isRespawnEnabled();
                 sender.sendMessage("§b[알림] 현재 고정 부활 상태: " + (current ? "§a켜짐" : "§c꺼짐"));
                 sender.sendMessage("§7사용법: /고정부활설정 [켜기|끄기]");
                 return true;
             }
 
             if (args[0].equals("켜기")) {
-                plugin.getConfig().set("spawn.enabled", true);
-                plugin.saveConfig();
+                settings.setRespawnEnabled(true);
                 sender.sendMessage("§a[알림] 고정 부활이 켜졌습니다. 이제 설정된 좌표로 부활합니다.");
             } else if (args[0].equals("끄기")) {
-                plugin.getConfig().set("spawn.enabled", false);
-                plugin.saveConfig();
+                settings.setRespawnEnabled(false);
                 sender.sendMessage("§c[알림] 고정 부활이 꺼졌습니다. 이제 바닐라 방식(침대/리스폰 앵커/월드스폰)으로 부활합니다.");
             } else {
                 sender.sendMessage("§c사용법: /고정부활설정 [켜기|끄기]");
@@ -92,15 +83,7 @@ public class UtilityCommand implements CommandExecutor {
                 }
 
                 if (args[0].equals("좌표지정")) {
-                    Location loc = player.getLocation();
-                    plugin.getConfig().set("return_spawn.world", loc.getWorld().getName());
-                    plugin.getConfig().set("return_spawn.x", loc.getX());
-                    plugin.getConfig().set("return_spawn.y", loc.getY());
-                    plugin.getConfig().set("return_spawn.z", loc.getZ());
-                    plugin.getConfig().set("return_spawn.yaw", loc.getYaw());
-                    plugin.getConfig().set("return_spawn.pitch", loc.getPitch());
-                    plugin.saveConfig();
-
+                    settings.setReturnPlace(player.getLocation());
                     player.sendMessage("§b[🌀] §f현재 위치가 귀환권 도착 좌표로 설정되었습니다!");
                     return true;
                 }

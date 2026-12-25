@@ -20,7 +20,8 @@ import java.util.Map;
 public final class StatAdminCommand implements TabExecutor {
 
     private static final int MAX_AMOUNT = 100_000;
-    private static final List<String> ACTIONS = List.of("정보", "레벨", "초월", "포인트", "찍기", "되돌리기", "초기화", "아이템", "지급", "출처");
+    private static final String SETTINGS = "설정";
+    private static final List<String> ACTIONS = List.of(SETTINGS, "정보", "레벨", "초월", "포인트", "찍기", "되돌리기", "초기화", "아이템", "지급", "출처");
 
     private final StatService service;
     private final StatItems items;
@@ -32,6 +33,13 @@ public final class StatAdminCommand implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 1 && args[0].equals(SETTINGS)) {
+            // RpgStat은 RpgCore 없이도 켜지므로, 창은 RpgCore의 명령어로 연다
+            if (!(sender instanceof Player player)) sender.sendMessage("§c게임 안에서만 쓸 수 있습니다.");
+            else if (Bukkit.getPluginCommand("서버설정") == null) sender.sendMessage("§cRpgCore가 있어야 설정 창을 열 수 있습니다.");
+            else player.performCommand("서버설정 RpgStat");
+            return true;
+        }
         if (args.length < 2) {
             sendHelp(sender);
             return true;
@@ -58,6 +66,7 @@ public final class StatAdminCommand implements TabExecutor {
     }
 
     private void sendHelp(CommandSender sender) {
+        sender.sendMessage("§e/스탯관리 설정 §7- 레벨, 기본 스탯, 피해 공식, 버프를 고칩니다.");
         sender.sendMessage("§e/스탯관리 정보 <유저>");
         sender.sendMessage("§e/스탯관리 레벨 <유저> <1~" + service.settings().levels.maxLevel() + ">");
         sender.sendMessage("§e/스탯관리 초월 <유저> §7- 최고 레벨 유저를 초월시키고 포인트를 줍니다.");

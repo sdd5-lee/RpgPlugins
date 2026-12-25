@@ -11,6 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
+import org.Economy.utilityCore.nbtenchant.manager.EnchantValue;
 import org.bukkit.Material;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Mob;
@@ -84,7 +85,7 @@ public class PassiveEnchantTask implements Runnable {
 
             //  자석
             if (maxMagnetLevel > 0) {
-                double radius = maxMagnetLevel * 5.0;
+                double radius = maxMagnetLevel * manager.getValue(EnchantValue.MAGNET);
                 for (org.bukkit.entity.Entity entity : player.getNearbyEntities(radius, radius, radius)) {
                     if (entity instanceof Item itemEntity) {
                         if (itemEntity.getPickupDelay() > 10) continue;

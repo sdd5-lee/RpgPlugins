@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  */
 public record AbilityEditor(EquipmentEditor equipment) {
 
-    private static final String COMMAND_PERMISSION = "rpgitem.admin.command";
+    public static final String COMMAND_PERMISSION = "rpgitem.admin.command";
     private static final double NEW_COMMAND_COOLDOWN = 5;
 
     /**

@@ -8,11 +8,14 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class ShopCommand implements CommandExecutor, TabCompleter {
@@ -31,6 +34,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             completions.add("열기"); // 유저, 관리자 공통
             if (isAdmin) {
+                completions.add("관리");
                 completions.add("목록");
                 completions.add("생성");
                 completions.add("복사");
@@ -45,6 +49,8 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
                 completions.add("재고풀연결");
                 completions.add("재고풀해제");
                 completions.add("상점설정");
+                completions.add("제목변경");
+                completions.add("크기변경");
                 completions.add("틀변경");
                 completions.add("재질변경");
                 completions.add("리로드");
@@ -72,6 +78,9 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
             } else if (args[0].equalsIgnoreCase("틀변경")) {
                 completions.add("none"); completions.add("upline"); completions.add("downline");
                 completions.add("line"); completions.add("border");
+            }
+            else if (args[0].equalsIgnoreCase("크기변경")) {
+                for (int rows = 1; rows <= 6; rows++) completions.add(String.valueOf(rows));
             }
         } else if (args.length == 4 && isAdmin) {
             if (args[0].equalsIgnoreCase("생성")) {
@@ -146,6 +155,14 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
             }
             if (!plugin.getShopManager().openShop(player, args[1])) {
                 player.sendMessage("§c존재하지 않는 상점입니다.");
+            }
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("관리")) {
+            if (player == null) return onlyPlayer(sender);
+            if (!plugin.openShopList(player)) {
+                player.sendMessage("§cRpgCore가 없어서 관리 창을 열 수 없습니다. /상점 도움말 의 명령어를 사용해주세요.");
             }
             return true;
         }
@@ -497,6 +514,24 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (args[0].equalsIgnoreCase("제목변경")) {
+            if (args.length < 3) {
+                sender.sendMessage("§c사용법: /상점 제목변경 [상점이름] [새GUI제목...]");
+                return true;
+            }
+            String title = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+            return changeLook(sender, args[1], look -> look.set("title", title), "§a상점(" + args[1] + ")의 제목을 바꿨습니다.");
+        }
+
+        if (args[0].equalsIgnoreCase("크기변경")) {
+            if (args.length < 3 || !args[2].matches("[1-6]")) {
+                sender.sendMessage("§c사용법: /상점 크기변경 [상점이름] [줄 수 1~6]");
+                return true;
+            }
+            int rows = Integer.parseInt(args[2]);
+            return changeLook(sender, args[1], look -> look.set("size", rows * 9), "§a상점(" + args[1] + ")의 크기를 " + rows + "줄로 바꿨습니다.");
+        }
+
         if (args[0].equalsIgnoreCase("틀변경")) {
             if (args.length < 3) {
                 sender.sendMessage("§c사용법: /상점 틀변경 [상점이름] [none/line/border]");
@@ -537,6 +572,16 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private boolean changeLook(CommandSender sender, String shopId, Consumer<ConfigurationSection> edit, String done) {
+        try {
+            plugin.getShopManager().changeLook(shopId, edit);
+            sender.sendMessage(done);
+        } catch (IllegalArgumentException e) {
+            sender.sendMessage("§c" + e.getMessage());
+        }
+        return true;
+    }
+
     private long parseQuantity(String input) {
         if (input.equalsIgnoreCase("무한") || input.equalsIgnoreCase("infinite")) {
             return ShopItemData.INFINITE;
@@ -552,6 +597,7 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
     private void sendHelpMessage(CommandSender sender) {
         sender.sendMessage("§6§l[ 💰 Economy Shop 시스템 ]");
         sender.sendMessage("§e/상점 열기 [상점이름]");
+        sender.sendMessage("§e/상점 관리 §7(상점을 만들고 고치는 창)");
         sender.sendMessage("§f/상점 목록 §7(등록된 상점 ID 확인)");
         sender.sendMessage("§f/상점 복사 [원본상점이름] [새상점이름] [새GUI제목...] §7(품목/가격/재고 전부 복사)");
         sender.sendMessage("§f/상점 상품등록 [상점이름] [상품명] [슬롯]");
@@ -564,6 +610,8 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§f/상점 재고풀연결 [상점이름] [상품명] [풀이름] [소모단위] §7(예: 블럭=9, 낱개=1) - 매입한도가 이 풀로 공유됨");
         sender.sendMessage("§f/상점 재고풀해제 [상점이름] [상품명]");
         sender.sendMessage("§f/상점 상점설정 [상점이름]");
+        sender.sendMessage("§f/상점 제목변경 [상점이름] [새GUI제목...]");
+        sender.sendMessage("§f/상점 크기변경 [상점이름] [줄 수 1~6]");
         sender.sendMessage("§f/상점 틀변경 [상점이름] [none/upline/downline/line/border]");
         sender.sendMessage("§f/상점 재질변경 [상점이름] §7(손에 블록 들고 사용)");
         sender.sendMessage("§e/상점 리스트추출 §7(가격을 관리하기 쉬운 파일로 내보냄)");

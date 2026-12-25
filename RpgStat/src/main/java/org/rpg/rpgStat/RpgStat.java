@@ -47,8 +47,8 @@ public final class RpgStat extends JavaPlugin {
         if (!getConfig().contains("config-version", true) || getConfig().getInt("config-version") < CONFIG_VERSION) {
             getLogger().warning("config.yml이 예전 버전입니다. 스탯 수치가 계획서와 다를 수 있으니, 파일을 지우고 다시 켜서 새로 만들어 주세요.");
         }
-        Settings settings = new Settings(getConfig(), getLogger());
-        BuffRegistry buffs = new BuffRegistry(getConfig().getConfigurationSection("buffs"), getLogger());
+        Settings settings = new Settings(getConfig(), getLogger()::warning);
+        BuffRegistry buffs = new BuffRegistry(getConfig().getConfigurationSection("buffs"), getLogger()::warning);
         try {
             store = new PlayerDataStore(getDataFolder().toPath().resolve("players"), settings.levels, getLogger());
         } catch (IOException e) {
@@ -59,7 +59,7 @@ public final class RpgStat extends JavaPlugin {
         service = new StatService(this, settings, buffs, store);
         getServer().getServicesManager().register(RpgStatApi.class, service, this, ServicePriority.Normal);
 
-        StatItems items = new StatItems(this, settings.adjustAmount);
+        StatItems items = new StatItems(this, () -> service.settings().adjustAmount);
         StatGui gui = new StatGui(service, items);
         VanillaEquipment equipment = new VanillaEquipment(service);
         PlayerListener playerListener = new PlayerListener(this, service, store, equipment);
@@ -84,7 +84,7 @@ public final class RpgStat extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             service.regenerate();
             Bukkit.getOnlinePlayers().forEach(service::tickBossRules);
-            if (settings.buffActionBar) Bukkit.getOnlinePlayers().forEach(this::showBuffs);
+            if (service.settings().buffActionBar) Bukkit.getOnlinePlayers().forEach(this::showBuffs);
         }, SECOND, SECOND);
         Bukkit.getScheduler().runTaskTimer(this, service::saveDirty, SAVE_TICKS, SAVE_TICKS);
     }

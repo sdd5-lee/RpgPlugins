@@ -3,7 +3,7 @@ version: '${version}'
 main: org.farmPlugin.bankSystem.BankSystem
 api-version: '1.21'
 depend: [EconomyCorePlugin]
-softdepend: [PlaceholderAPI]
+softdepend: [PlaceholderAPI, RpgCore]
 
 commands:
   돈:

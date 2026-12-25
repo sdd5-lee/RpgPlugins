@@ -12,7 +12,7 @@ import java.util.Set;
 /**
  * classes.yml의 직업 하나.
  *
- * @param titles         1단계부터의 이름
+ * @param titles         1단계부터의 이름. 단계보다 모자라면 마지막 이름을 쓴다
  * @param bonus          특화 스탯 1포인트당 오르는 세부 스탯
  * @param weaponTypes    RpgItem의 무기 종류
  * @param vanillaWeapons RpgItem 장비가 아닌 무기의 재료 이름. *로 시작하면 뒷부분만 본다
@@ -27,7 +27,7 @@ public record ClassDefinition(String id, List<String> titles, Material icon, Lis
     }
 
     public String title(int stage) {
-        return titles.get(stage - 1);
+        return titles.get(Math.min(stage, titles.size()) - 1);
     }
 
     /** @param type RpgItem의 무기 종류. RpgItem 무기가 아니면 null */

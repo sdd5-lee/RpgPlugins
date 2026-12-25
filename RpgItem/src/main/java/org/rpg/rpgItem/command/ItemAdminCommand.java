@@ -24,7 +24,7 @@ public record ItemAdminCommand(RpgItem plugin, Menus menus, CustomMaterials cust
 
     private static final String PREFIX = "§a[장비관리] ";
     private static final int MAX_AMOUNT = 2304;
-    private static final List<String> SUBCOMMANDS = List.of("생성", "수정", "복사", "지급", "목록", "정보", "재료등록", "재료삭제", "리로드");
+    private static final List<String> SUBCOMMANDS = List.of("생성", "수정", "복사", "지급", "목록", "정보", "재료등록", "재료삭제", "설정", "리로드");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -87,6 +87,7 @@ public record ItemAdminCommand(RpgItem plugin, Menus menus, CustomMaterials cust
                 if (!customMaterials.remove(args[1])) throw new IllegalArgumentException("게임에서 등록한 재료가 아닙니다: " + args[1]);
                 CraftAdminCommand.reload(plugin, sender);
             }
+            case "설정" -> menus.settings(CraftAdminCommand.player(sender));
             case "리로드" -> CraftAdminCommand.reload(plugin, sender);
             default -> {
                 return false;
@@ -129,6 +130,7 @@ public record ItemAdminCommand(RpgItem plugin, Menus menus, CustomMaterials cust
 
     private static void help(CommandSender sender) {
         sender.sendMessage(PREFIX + "명령어");
+        sender.sendMessage("§f/장비관리 설정 §7등급, 능력, 랜덤 옵션, 재료, 룬, 제작법 고치기");
         sender.sendMessage("§f/장비관리 생성 <이름> §7손에 든 아이템의 모양으로 새 장비를 만들고 편집 창 열기");
         sender.sendMessage("§f/장비관리 수정 [이름] §7편집 창 열기. 이름이 없으면 손에 든 장비나 목록");
         sender.sendMessage("§f/장비관리 복사 <원본> <새 이름>");

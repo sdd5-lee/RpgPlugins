@@ -78,7 +78,8 @@ public record Drop(List<String> items, double chance, int min, int max, Luck luc
         return drops;
     }
 
-    private static Drop parse(Map<?, ?> map) {
+    /** @throws IllegalArgumentException 잘못된 값이 있으면 */
+    public static Drop parse(Map<?, ?> map) {
         Set<String> unknown = new TreeSet<>();
         map.keySet().forEach(key -> unknown.add(String.valueOf(key)));
         unknown.removeAll(KEYS);

@@ -16,10 +16,10 @@ public final class Yaml {
     private Yaml() {
     }
 
-    /** 원본을 바꾸지 않고 고칠 수 있는 복사본. 목록은 나누어 쓰므로 고칠 때는 새 목록을 넣어야 한다. */
+    /** 원본을 바꾸지 않고 고칠 수 있는 복사본. null이면 비어 있다. 목록은 나누어 쓰므로 고칠 때는 새 목록을 넣어야 한다. */
     public static ConfigurationSection copy(ConfigurationSection source) {
         ConfigurationSection copy = new YamlConfiguration();
-        copyInto(source, copy);
+        if (source != null) copyInto(source, copy);
         return copy;
     }
 
@@ -57,7 +57,8 @@ public final class Yaml {
 
     static String model(ConfigurationSection section) {
         String model = section.getString("model");
-        if (model != null && NamespacedKey.fromString(model) == null) throw new IllegalArgumentException("model 형식이 잘못되었습니다: " + model);
+        if (model == null || model.isBlank()) return null;
+        if (NamespacedKey.fromString(model) == null) throw new IllegalArgumentException("model 형식이 잘못되었습니다: " + model);
         return model;
     }
 

@@ -37,6 +37,8 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§e[랜덤상자 명령어 안내]");
             sender.sendMessage("§f/랜덤상자 만들기 [상자이름]");
             sender.sendMessage("§f/랜덤상자 수정 [상자이름]");
+            sender.sendMessage("§f/랜덤상자 삭제 [상자이름]");
+            sender.sendMessage("§f/랜덤상자 목록");
             sender.sendMessage("§f/랜덤상자 주기 [상자이름] [수량]");
             sender.sendMessage("§f/랜덤상자 블록등록 [상자이름] [비용] §7- 바라보는 블록을 뽑기 상자로 등록");
             sender.sendMessage("§f/랜덤상자 블록해제 §7- 바라보는 블록의 등록 해제");
@@ -76,6 +78,22 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             boxManager.openEditGUI(player, boxName);
+            return true;
+        }
+
+        if (subCommand.equalsIgnoreCase("삭제")) {
+            if (args.length < 2) {
+                sender.sendMessage("§c사용법: /랜덤상자 삭제 [상자이름]");
+                return true;
+            }
+            sender.sendMessage(boxManager.deleteBox(args[1])
+                    ? "§a[랜덤상자] '" + args[1] + "' 상자를 지웠습니다."
+                    : "§c존재하지 않는 랜덤상자입니다.");
+            return true;
+        }
+
+        if (subCommand.equalsIgnoreCase("목록")) {
+            sender.sendMessage("§e[랜덤상자 목록] §f" + (boxManager.getBoxNames().isEmpty() ? "없음" : String.join(", ", boxManager.getBoxNames())));
             return true;
         }
 
@@ -173,9 +191,9 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
         if (!sender.isOp()) return completions;
 
         if (args.length == 1) {
-            completions.addAll(Arrays.asList("만들기", "수정", "주기", "블록등록", "블록해제"));
+            completions.addAll(Arrays.asList("만들기", "수정", "삭제", "목록", "주기", "블록등록", "블록해제"));
         } else if (args.length == 2) {
-            if (args[0].equalsIgnoreCase("수정") || args[0].equalsIgnoreCase("주기") || args[0].equalsIgnoreCase("블록등록")) {
+            if (args[0].equalsIgnoreCase("수정") || args[0].equalsIgnoreCase("삭제") || args[0].equalsIgnoreCase("주기") || args[0].equalsIgnoreCase("블록등록")) {
                 completions.addAll(boxManager.getBoxNames());
             }
         } else if (args.length == 3) {

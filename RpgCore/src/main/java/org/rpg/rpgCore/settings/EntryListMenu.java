@@ -1,12 +1,7 @@
 package org.rpg.rpgCore.settings;
 
-import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgCore.api.RpgCoreApi;
-import org.rpg.rpgCore.menu.PagedMenu;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,12 +11,10 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** RpgCore의 조건이나 보상 목록을 고치는 창. */
-public final class EntryListMenu extends ElementListMenu {
+public final class EntryListMenu extends TypedListMenu {
 
     private static final String LIST = "list";
-
-    private final EntryKind kind;
-    private final List<Field> extra;
+    private static final Field NOT = Fields.toggle("not", "반대로", false, "켜면 이 조건을 만족하지 않아야 합니다.");
 
     /**
      * 설정 파일이 아닌 곳에 있는 목록을 고친다.
@@ -52,7 +45,7 @@ public final class EntryListMenu extends ElementListMenu {
 
     /** @param extra 조건이나 보상마다 모듈이 더 적는 값. RpgCore가 검사할 때는 뺀다 */
     public EntryListMenu(Editing editing, EntryKind kind, String title, Node node, String path, List<Field> extra, Runnable back) {
-        super(editing, title, new Node() {
+        super(editing, kind.noun, title, new Node() {
             @Override
             public ConfigurationSection get() {
                 return node.get();
@@ -68,11 +61,13 @@ public final class EntryListMenu extends ElementListMenu {
                     if (wasValid && problem != null) throw problem;
                 });
             }
-        }, path, new ElementType(kind.noun, Material.PAPER, now -> kind.type(editing.core(), now.getString("type", "")).name(),
-                now -> fields(editing.core(), kind, now, extra), draft -> {
-        }), back);
-        this.kind = kind;
-        this.extra = extra;
+        }, path, () -> kind.types(editing.core()), kind == EntryKind.CONDITION ? with(NOT, extra) : extra, back);
+    }
+
+    private static List<Field> with(Field first, List<Field> rest) {
+        List<Field> all = new ArrayList<>(List.of(first));
+        all.addAll(rest);
+        return all;
     }
 
     private static Map<String, Object> plain(Map<?, ?> map) {
@@ -99,76 +94,6 @@ public final class EntryListMenu extends ElementListMenu {
             return null;
         } catch (IllegalArgumentException e) {
             return e;
-        }
-    }
-
-    private static List<Field> fields(RpgCoreApi core, EntryKind kind, ConfigurationSection now, List<Field> extra) {
-        List<Field> fields = new ArrayList<>(kind.type(core, now.getString("type", "")).fields());
-        if (kind == EntryKind.CONDITION) fields.add(Fields.toggle("not", "반대로", false, "켜면 이 조건을 만족하지 않아야 합니다."));
-        fields.addAll(extra);
-        return fields;
-    }
-
-    @Override
-    protected ItemStack icon(ConfigurationSection entry) {
-        EntryType type = kind.type(editing.core(), entry.getString("type", ""));
-        ItemStack look = button(type.icon(), "", List.of());
-        if (entry.isString("item")) {
-            try {
-                look = editing.core().createItems(entry.getString("item"), 1).getFirst();
-            } catch (IllegalArgumentException e) {
-                look = button(Material.BARRIER, "", List.of());
-            }
-        }
-        var meta = look.getItemMeta();
-        meta.setDisplayName("§f" + type.name());
-        meta.setLore(Fields.summary(fields(editing.core(), kind, entry, extra), entry));
-        look.setItemMeta(meta);
-        return look;
-    }
-
-    @Override
-    protected void edit(Player player, ConfigurationSection now, Node element) {
-        EntryType type = kind.type(editing.core(), now.getString("type", ""));
-        Editing guarded = editing.with(type.permission());
-        if (!guarded.allows(player)) {
-            player.sendMessage("§c[설정] 이 종류를 고칠 권한이 없습니다: " + type.permission());
-            return;
-        }
-        new SettingsMenu(guarded, "§8" + type.name(), element, section -> fields(editing.core(), kind, section, extra), () -> show(player)).open(player);
-    }
-
-    @Override
-    protected void add(Player player) {
-        new TypeMenu(() -> show(player)).open(player);
-    }
-
-    private void add(Player player, EntryType type) {
-        ConfigurationSection draft = Sections.copy(null);
-        draft.set("type", type.id());
-        draft(player, editing.with(type.permission()), type.name(), new DraftNode(draft), section -> fields(editing.core(), kind, section, extra));
-    }
-
-    /** 새로 넣을 종류를 고르는 창. */
-    private final class TypeMenu extends PagedMenu<EntryType> {
-
-        private TypeMenu(Runnable back) {
-            super(editing.plugin(), "§8더할 " + kind.noun, back);
-        }
-
-        @Override
-        protected List<EntryType> entries(Player player) {
-            return kind.types(editing.core()).stream().filter(type -> editing.with(type.permission()).allows(player)).toList();
-        }
-
-        @Override
-        protected ItemStack icon(Player player, EntryType type) {
-            return button(type.icon(), "§f" + type.name(), List.of("§8" + type.id()));
-        }
-
-        @Override
-        protected void onPick(Player player, EntryType type, ClickType click) {
-            add(player, type);
         }
     }
 }

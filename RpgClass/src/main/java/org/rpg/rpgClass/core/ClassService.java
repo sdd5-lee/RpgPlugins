@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Logger;
 
@@ -84,18 +85,44 @@ public final class ClassService implements RpgClassApi {
     // 설정
     // ==========================================
 
-    /** 설정을 바꾸고 조건과 보상을 읽는다. 다른 모듈이 조건을 모두 등록한 뒤에 부른다. */
-    public void useConfig(ClassConfig next) {
-        config = next;
-        requirements.clear();
-        firstRewards.clear();
+    /**
+     * 조건과 보상까지 읽고 검사한다. 다른 모듈이 조건을 모두 등록한 뒤에 부른다.
+     *
+     * @param problems 잘못 적힌 조건과 보상의 설명을 받는다. 그 전직은 잠기고 그 보상은 주지 않는다
+     * @return 실행하면 설정을 바꾸고 접속한 유저에게 적용한다
+     */
+    public Runnable prepare(ClassConfig next, Consumer<String> problems) {
+        Map<String, Map<Integer, List<Requirement>>> nextRequirements = new HashMap<>();
+        Map<String, RewardSet> nextRewards = new HashMap<>();
+        ClassConfig current = config;
+        config = next; // 새로 넣은 직업을 조건에서 바로 쓸 수 있게 읽는 동안만 바꾼다
+        try {
+            read(next, nextRequirements, nextRewards, problems);
+        } finally {
+            config = current;
+        }
+        return () -> {
+            config = next;
+            requirements.clear();
+            requirements.putAll(nextRequirements);
+            firstRewards.clear();
+            firstRewards.putAll(nextRewards);
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                State state = players.get(player.getUniqueId());
+                if (state != null) apply(player, state);
+            }
+        };
+    }
+
+    private void read(ClassConfig next, Map<String, Map<Integer, List<Requirement>>> requirements,
+                      Map<String, RewardSet> firstRewards, Consumer<String> problems) {
         for (ClassDefinition definition : next.classes()) {
             Map<Integer, List<Requirement>> byStage = new HashMap<>();
             for (StageRule rule : next.stages()) {
                 try {
                     byStage.put(rule.stage(), parse(definition, rule));
                 } catch (IllegalArgumentException e) {
-                    logger.warning(definition.name() + "의 " + rule.stage() + "차 전직 조건을 읽지 못해 잠갔습니다: " + e.getMessage());
+                    problems.accept(definition.name() + "의 " + rule.stage() + "차 전직 조건을 읽지 못해 잠갔습니다: " + e.getMessage());
                 }
             }
             requirements.put(definition.id(), byStage);
@@ -103,12 +130,8 @@ public final class ClassService implements RpgClassApi {
             try {
                 firstRewards.put(definition.id(), core.parseRewards(definition.firstRewards()));
             } catch (IllegalArgumentException e) {
-                logger.warning(definition.name() + "의 first-rewards를 읽지 못해 주지 않습니다: " + e.getMessage());
+                problems.accept(definition.name() + "의 first-rewards를 읽지 못해 주지 않습니다: " + e.getMessage());
             }
-        }
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            State state = players.get(player.getUniqueId());
-            if (state != null) apply(player, state);
         }
     }
 

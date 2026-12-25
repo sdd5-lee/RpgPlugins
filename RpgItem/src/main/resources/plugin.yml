@@ -24,7 +24,7 @@ commands:
     permission: rpgitem.admin
   장비관리:
     description: "장비를 만들고 고치며, 장비, 재료, 룬을 지급합니다."
-    usage: "/장비관리 <생성|수정|복사|지급|목록|정보|재료등록|재료삭제|리로드>"
+    usage: "/장비관리 <생성|수정|복사|지급|목록|정보|재료등록|재료삭제|설정|리로드>"
     permission: rpgitem.admin
 permissions:
   rpgitem.use:

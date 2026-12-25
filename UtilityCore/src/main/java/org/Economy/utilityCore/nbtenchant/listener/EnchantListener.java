@@ -2,6 +2,7 @@ package org.Economy.utilityCore.nbtenchant.listener;
 
 import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
+import org.Economy.utilityCore.nbtenchant.manager.EnchantValue;
 import org.farmPlugin.jobs.api.IFarmerPassiveProvider;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -109,7 +110,7 @@ public class EnchantListener implements Listener {
                 if (bonus > 0) drop.setAmount(drop.getAmount() + bonus);
             }
         }
-        if (greedLevel > 0 && random.nextDouble() < (greedLevel * 0.2)) {
+        if (manager.roll(EnchantValue.GREED_STRIKE, greedLevel)) {
             List<ItemStack> extraDrops = new ArrayList<>(event.getDrops());
             for (ItemStack drop : extraDrops) {
                 if (!canMultiply(entity, drop)) continue;
@@ -125,8 +126,7 @@ public class EnchantListener implements Listener {
         }
         int guillotineLevel = manager.getEnchantLevel(weapon, "단두대");
         if (guillotineLevel > 0) {
-            double chance = guillotineLevel == 1 ? 0.10 : (guillotineLevel == 2 ? 0.15 : 0.20);
-            if (random.nextDouble() < chance) {
+            if (manager.roll(EnchantValue.GUILLOTINE_BASE, EnchantValue.GUILLOTINE, guillotineLevel)) {
                 Material skullMaterial = null;
                 switch (entity.getType()) {
                     case ZOMBIE -> skullMaterial = Material.ZOMBIE_HEAD;
@@ -235,8 +235,7 @@ public class EnchantListener implements Listener {
 
         int hasteLevel = manager.getEnchantLevel(tool, "성급한손놀림");
         if (hasteLevel > 0) {
-            double chance = hasteLevel == 1 ? 0.10 : (hasteLevel == 2 ? 0.20 : 0.30);
-            if (random.nextDouble() < chance) {
+            if (manager.roll(EnchantValue.HASTE_HANDS, hasteLevel)) {
                 long now = System.currentTimeMillis();
                 if (now - hasteCooldowns.getOrDefault(player.getUniqueId(), 0L) >= 30000) {
                     player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 200, 9));
@@ -248,8 +247,7 @@ public class EnchantListener implements Listener {
 
         int cropBoneLevel = manager.getEnchantLevel(tool, "작물=뼈");
         if (cropBoneLevel > 0 && isFullyGrownCrop(block)) {
-            double chance = cropBoneLevel == 1 ? 0.20 : (cropBoneLevel == 2 ? 0.30 : 0.40);
-            if (random.nextDouble() < chance) {
+            if (manager.roll(EnchantValue.CROP_TO_BONE_BASE, EnchantValue.CROP_TO_BONE, cropBoneLevel)) {
                 block.getWorld().dropItemNaturally(block.getLocation(), new ItemStack(Material.BONE_MEAL));
             }
         }
@@ -305,15 +303,15 @@ public class EnchantListener implements Listener {
 
             boolean isOre = dropName.contains("RAW_");
             if (isOre) {
-                // 일반 축복: 레벨당 15% 확률, 50% 추가 지급 (최소 1개 보장)
+                // 일반 축복: 50% 추가 지급 (최소 1개 보장)
                 int mineLevel = manager.getEnchantLevel(tool, "광맥의축복");
-                if (mineLevel > 0 && random.nextDouble() < mineLevel * 0.15) {
+                if (manager.roll(EnchantValue.ORE_BLESSING, mineLevel)) {
                     bonusAmount += Math.max(1, originalAmount / 2);
                 }
 
-                // 신의 축복: 레벨당 15% 확률, 100% 추가 지급
+                // 신의 축복: 100% 추가 지급
                 int godLevel = manager.getEnchantLevel(tool, "신의축복[광맥]");
-                if (godLevel > 0 && random.nextDouble() < godLevel * 0.15) {
+                if (manager.roll(EnchantValue.GOD_ORE_BLESSING, godLevel)) {
                     bonusAmount += originalAmount;
                 }
             }
@@ -321,15 +319,15 @@ public class EnchantListener implements Listener {
             // 🌳 2. 벌목 스킬 계산 (광맥과 동일한 확률/보상)
             boolean isTimber = dropName.contains("LOG") || dropName.contains("STEM");
             if (isTimber) {
-                // 일반 축복: 레벨당 15% 확률, 50% 추가 지급 (최소 1개 보장)
+                // 일반 축복: 50% 추가 지급 (최소 1개 보장)
                 int timberLevel = manager.getEnchantLevel(tool, "벌목의축복");
-                if (timberLevel > 0 && random.nextDouble() < timberLevel * 0.15) {
+                if (manager.roll(EnchantValue.TIMBER_BLESSING, timberLevel)) {
                     bonusAmount += Math.max(1, originalAmount / 2);
                 }
 
-                // 신의 축복: 레벨당 15% 확률, 100% 추가 지급
+                // 신의 축복: 100% 추가 지급
                 int godTimberLevel = manager.getEnchantLevel(tool, "신의축복[벌목]");
-                if (godTimberLevel > 0 && random.nextDouble() < godTimberLevel * 0.15) {
+                if (manager.roll(EnchantValue.GOD_TIMBER_BLESSING, godTimberLevel)) {
                     bonusAmount += originalAmount;
                 }
             }
@@ -418,8 +416,7 @@ public class EnchantListener implements Listener {
 
         int cropBoneLevel = manager.getEnchantLevel(tool, "작물=뼈");
         if (cropBoneLevel > 0 && isFullyGrownCrop(clickedBlock)) {
-            double chance = cropBoneLevel == 1 ? 0.20 : (cropBoneLevel == 2 ? 0.30 : 0.40);
-            if (random.nextDouble() < chance) {
+            if (manager.roll(EnchantValue.CROP_TO_BONE_BASE, EnchantValue.CROP_TO_BONE, cropBoneLevel)) {
                 clickedBlock.getWorld().dropItemNaturally(clickedBlock.getLocation(), new ItemStack(Material.BONE_MEAL));
             }
         }
@@ -532,7 +529,7 @@ public class EnchantListener implements Listener {
         int sheepBlessingLvl = manager.getEnchantLevel(shears, "양의축복");
         if (!sheep.isSheared()) {
             if (sheepBlessingLvl > 0) {
-                if (random.nextDouble() < (sheepBlessingLvl * 0.16)) {
+                if (manager.roll(EnchantValue.SHEEP_BLESSING, sheepBlessingLvl)) {
                     String woolName = sheep.getColor().name() + "_WOOL";
                     Material woolMaterial = Material.matchMaterial(woolName);
 

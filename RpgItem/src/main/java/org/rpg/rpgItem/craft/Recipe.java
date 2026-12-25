@@ -17,6 +17,7 @@ import java.util.Set;
 public record Recipe(String name, Set<String> stations, long price, List<Ingredient> ingredients, ItemRef result, int amount) {
 
     public static final int MAX_INGREDIENTS = 14;
+    public static final long MAX_PRICE = 1_000_000_000_000L;
 
     public record Ingredient(ItemRef item, int amount) {
     }

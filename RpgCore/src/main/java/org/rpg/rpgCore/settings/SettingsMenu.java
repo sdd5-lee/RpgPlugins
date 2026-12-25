@@ -75,12 +75,12 @@ public final class SettingsMenu extends PagedMenu<Field> {
     protected void onPick(Player player, Field field, ClickType click) {
         picking = null;
         if (node.get() == null) refresh(player);
-        else guard(player, () -> field.click(this, player, click));
+        else editing.run(player, () -> field.click(this, player, click));
     }
 
     @Override
     protected void onExtra(Player player, int slot, ClickType click) {
-        if (slot == ACTION_SLOT && action != null) guard(player, () -> action.accept(player));
+        if (slot == ACTION_SLOT && action != null) editing.run(player, () -> action.accept(player));
     }
 
     @Override
@@ -97,33 +97,22 @@ public final class SettingsMenu extends PagedMenu<Field> {
     // 칸에서 쓰는 것
     // ==========================================
 
-    /** 권한을 확인하고, 규칙에 맞지 않는 값이면 이유를 알린다. */
-    static boolean guard(Editing editing, Player player, Runnable change) {
-        if (!editing.allows(player)) {
-            player.sendMessage("§c[설정] 고칠 권한이 없습니다.");
-            return false;
-        }
-        try {
-            change.run();
-            return true;
-        } catch (IllegalArgumentException e) {
-            player.sendMessage("§c[설정] " + e.getMessage());
-            return false;
-        }
-    }
-
-    private void guard(Player player, Runnable change) {
-        guard(editing, player, change);
-    }
-
     /** 바꾸고 이 창을 다시 보여 준다. */
     public void attempt(Player player, Runnable change) {
-        guard(player, change);
+        editing.run(player, change);
         show(player);
     }
 
     public void change(Player player, Consumer<ConfigurationSection> edit) {
         attempt(player, () -> node.change(edit));
+    }
+
+    /** 종류를 바꾼다. 새 종류에 꼭 필요한 값이 없으면 함께 넣는다. */
+    void changeKind(Player player, Consumer<ConfigurationSection> edit) {
+        change(player, section -> {
+            edit.accept(section);
+            fields.apply(section).forEach(field -> field.complete(section));
+        });
     }
 
     /** 채팅으로 물어보고 이 창으로 돌아온다. */

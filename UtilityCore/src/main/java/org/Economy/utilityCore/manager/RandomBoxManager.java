@@ -52,7 +52,9 @@ public class RandomBoxManager {
         }
     }
 
-    public void saveBox(String boxName, ItemStack[] contents) {
+    /** @return 그사이 지워진 상자라서 저장하지 않았으면 false */
+    public boolean saveBox(String boxName, ItemStack[] contents) {
+        if (!exists(boxName)) return false;
         List<String> base64List = new ArrayList<>();
         List<ItemStack> items = new ArrayList<>();
 
@@ -66,18 +68,27 @@ public class RandomBoxManager {
         boxContents.put(boxName, items);
         config.set("boxes." + boxName, base64List);
 
-        try {
-            config.save(file);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        save();
+        return true;
+    }
+
+    private void save() {
+        try { config.save(file); } catch (IOException e) { e.printStackTrace(); }
     }
 
     public boolean createBox(String boxName) {
         if (boxContents.containsKey(boxName)) return false;
         boxContents.put(boxName, new ArrayList<>());
         config.set("boxes." + boxName, new ArrayList<>());
-        try { config.save(file); } catch (IOException e) { e.printStackTrace(); }
+        save();
+        return true;
+    }
+
+    /** 이미 나눠 준 상자와 등록한 블록은 비어 있는 상자로 남아 열리지 않는다. */
+    public boolean deleteBox(String boxName) {
+        if (boxContents.remove(boxName) == null) return false;
+        config.set("boxes." + boxName, null);
+        save();
         return true;
     }
 

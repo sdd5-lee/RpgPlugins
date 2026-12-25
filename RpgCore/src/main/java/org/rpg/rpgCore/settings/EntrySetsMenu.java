@@ -38,7 +38,7 @@ final class EntrySetsMenu extends PagedMenu<String> {
     protected ItemStack icon(Player player, String id) {
         List<String> lore = new ArrayList<>();
         for (Object raw : Sections.list(node.get(), id)) {
-            if (raw instanceof Map<?, ?> map) lore.add("§7- " + kind.type(editing.core(), String.valueOf(map.get("type"))).name());
+            if (raw instanceof Map<?, ?> map) lore.add("§7- " + TypedListMenu.find(kind.types(editing.core()), Sections.fromMap(map)).name());
         }
         lore = new ArrayList<>(Fields.shorten(lore));
         lore.add("§e클릭: 고치기 · Q: 지우기");
@@ -57,7 +57,7 @@ final class EntrySetsMenu extends PagedMenu<String> {
             return;
         }
         new ConfirmMenu(plugin(), "§8" + id, "§c" + kind.noun + " 묶음 " + id + "을(를) 지울까요?", List.of(), () -> {
-            SettingsMenu.guard(editing, player, () -> node.change((ConfigurationSection section) -> section.set(id, null)));
+            editing.run(player, () -> node.change((ConfigurationSection section) -> section.set(id, null)));
             show(player);
         }, () -> show(player)).open(player);
     }

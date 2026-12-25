@@ -3,6 +3,7 @@ package org.rpg.rpgItem.craft;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgCore.file.FileSaver;
 import org.rpg.rpgItem.api.Grade;
 import org.rpg.rpgItem.content.ItemDef;
 
@@ -19,6 +20,7 @@ public final class CustomMaterials {
     private final FileSaver saver;
     private final Logger logger;
     private YamlConfiguration yaml = new YamlConfiguration();
+    private List<ItemDef.MaterialItem> materials = List.of();
 
     public CustomMaterials(Path file, FileSaver saver, Logger logger) {
         this.file = file;
@@ -27,20 +29,25 @@ public final class CustomMaterials {
     }
 
     /** 파일이 깨졌으면 예외를 던지고 지금 내용을 그대로 둔다. */
-    public List<ItemDef.MaterialItem> load() throws IOException, InvalidConfigurationException {
+    public void load() throws IOException, InvalidConfigurationException {
         YamlConfiguration next = new YamlConfiguration();
         next.loadFromString(saver.read(file));
         yaml = next;
-        List<ItemDef.MaterialItem> materials = new ArrayList<>();
+        List<ItemDef.MaterialItem> found = new ArrayList<>();
         for (String id : yaml.getKeys(false)) {
             try {
                 ItemStack item = ItemBase64.decode(yaml.getString(id + ".base64", ""));
-                materials.add(new ItemDef.MaterialItem(id, yaml.getString(id + ".itemName", id), item.getType(), Grade.COMMON,
+                found.add(new ItemDef.MaterialItem(id, yaml.getString(id + ".itemName", id), item.getType(), Grade.COMMON,
                         List.of(), null, false, false, item));
             } catch (IllegalArgumentException e) {
                 logger.warning("[custom-materials.yml] " + id + ": " + e.getMessage() + ". 이 재료는 쓰지 않습니다.");
             }
         }
+        materials = List.copyOf(found);
+    }
+
+    /** 마지막으로 읽은 재료. */
+    public List<ItemDef.MaterialItem> materials() {
         return materials;
     }
 

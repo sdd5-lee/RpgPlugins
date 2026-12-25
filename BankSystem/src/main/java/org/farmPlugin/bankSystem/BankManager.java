@@ -1,7 +1,6 @@
 package org.farmPlugin.bankSystem;
 
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -19,7 +18,7 @@ public class BankManager {
 
     private File dataFile;
     private YamlConfiguration dataConfig;
-    private FileConfiguration settings;
+    private final ChequeSettings chequeSettings = new ChequeSettings();
 
     // 비동기 저장이 뒤섞여도 오래된 잔액이 최신 파일을 덮어쓰지 않게 하는 순번
     private final AtomicLong saveSeq = new AtomicLong(0);
@@ -49,7 +48,7 @@ public class BankManager {
     // ==========================================
     public void loadBank(JavaPlugin plugin) {
         plugin.saveDefaultConfig();
-        settings = plugin.getConfig();
+        chequeSettings.read(plugin.getConfig(), problem -> plugin.getLogger().warning("config.yml: " + problem)).run();
 
         dataFile = new File(plugin.getDataFolder(), "bank.yml");
         dataConfig = YamlConfiguration.loadConfiguration(dataFile);
@@ -108,7 +107,7 @@ public class BankManager {
         }
     }
     public File getDataFile() { return dataFile; }
-    public FileConfiguration getSettings() { return settings; }
+    public ChequeSettings getChequeSettings() { return chequeSettings; }
     public HashMap<UUID, Long> getAccounts() { return accounts; }
     public YamlConfiguration getDataConfig() { return dataConfig; }
 }

@@ -6,6 +6,7 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.rpg.rpgCore.file.FileSaver;
 import org.rpg.rpgItem.api.Grade;
 import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.content.ContentLoader;
@@ -13,7 +14,6 @@ import org.rpg.rpgItem.content.EditSource;
 import org.rpg.rpgItem.content.EquipSlot;
 import org.rpg.rpgItem.content.ItemDef;
 import org.rpg.rpgItem.content.Yaml;
-import org.rpg.rpgItem.craft.FileSaver;
 import org.rpg.rpgItem.item.ItemFactory;
 
 import java.io.IOException;
@@ -54,10 +54,14 @@ public final class EquipmentEditor {
     }
 
     /** 파일이 깨졌으면 예외를 던지고 지금 내용을 그대로 둔다. */
-    public ConfigurationSection load() throws IOException, InvalidConfigurationException {
+    public void load() throws IOException, InvalidConfigurationException {
         YamlConfiguration next = new YamlConfiguration();
         next.loadFromString(saver.read(file));
         yaml = next;
+    }
+
+    /** 게임에서 만들거나 고친 장비의 설정. 직접 바꾸지 않는다. */
+    public ConfigurationSection edited() {
         return yaml;
     }
 

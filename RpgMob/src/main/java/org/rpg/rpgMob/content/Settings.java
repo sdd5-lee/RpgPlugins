@@ -8,7 +8,9 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 
 /**
  * config.yml. 만든 뒤에는 바뀌지 않는다.
@@ -47,50 +49,104 @@ public record Settings(Map<DetailStat, Curve> stats, Map<String, Role> roles, Cu
         return entry == null ? 0 : entry.getValue() / 100;
     }
 
-    /** @throws IllegalArgumentException 값이 없거나 잘못되면 */
-    public static Settings read(ConfigurationSection config) {
+    /** 잘못된 값은 기본값으로 읽고 {@code problems}에 알린다. */
+    public static Settings read(ConfigurationSection config, Consumer<String> problems) {
+        Reader root = new Reader(config, "", problems);
         Map<DetailStat, Curve> stats = new EnumMap<>(DetailStat.class);
-        ConfigurationSection statSection = Yaml.section(config, "stats");
-        for (String key : statSection.getKeys(false)) stats.put(Yaml.stat(key), curve(statSection, key));
-        if (!stats.containsKey(DetailStat.MAX_HEALTH)) throw new IllegalArgumentException("stats에 max-health가 없습니다");
+        Reader statSection = root.section("stats");
+        for (String key : statSection.keys()) {
+            DetailStat stat = statSection.stat(key);
+            if (stat != null) stats.put(stat, statSection.section(key).curve(0, 0));
+        }
+        if (!stats.containsKey(DetailStat.MAX_HEALTH)) {
+            problems.accept("stats에 max-health가 없습니다");
+            stats.put(DetailStat.MAX_HEALTH, new Curve(45, 23));
+        }
 
         Map<String, Role> roles = new LinkedHashMap<>();
-        ConfigurationSection roleSection = Yaml.section(config, "roles");
-        for (String id : roleSection.getKeys(false)) {
-            ConfigurationSection role = Yaml.section(roleSection, id);
-            roles.put(id, new Role(id, role.getString("name", id), role.getBoolean("elite"), Yaml.stats(role.getConfigurationSection("stats")),
-                    Yaml.multiplier(role, "exp"), Yaml.multiplier(role, "money")));
+        Reader roleSection = root.section("roles");
+        for (String id : roleSection.keys()) {
+            Reader role = roleSection.section(id);
+            Reader multipliers = role.section("stats");
+            Map<DetailStat, Double> values = new EnumMap<>(DetailStat.class);
+            for (String key : multipliers.keys()) {
+                DetailStat stat = multipliers.stat(key);
+                if (stat != null) values.put(stat, multipliers.number(key, 1, 0));
+            }
+            roles.put(id, new Role(id, role.text("name", id), role.toggle("elite", false), values, role.number("exp", 1, 0), role.number("money", 1, 0)));
         }
-        if (roles.isEmpty()) throw new IllegalArgumentException("roles가 비어 있습니다");
+        if (roles.isEmpty()) problems.accept("roles가 비어 있습니다");
 
-        ConfigurationSection gap = Yaml.section(config, "level-gap");
+        Reader gap = root.section("level-gap");
+        Reader party = root.section("party");
+        Reader bonusSection = party.section("bonus");
         NavigableMap<Integer, Double> bonus = new TreeMap<>();
-        ConfigurationSection bonusSection = config.getConfigurationSection("party.bonus");
-        if (bonusSection != null) {
-            for (String key : bonusSection.getKeys(false)) {
-                try {
-                    bonus.put(Integer.parseInt(key), Yaml.number(bonusSection, key, 0));
-                } catch (NumberFormatException e) {
-                    throw new IllegalArgumentException("party.bonus에는 인원수를 적습니다: " + key);
-                }
+        for (String key : bonusSection.keys()) {
+            try {
+                bonus.put(Integer.parseInt(key), bonusSection.number(key, 0, 0));
+            } catch (NumberFormatException e) {
+                problems.accept("party.bonus에는 인원수를 적습니다: " + key);
             }
         }
-        String delivery = config.getString("loot.delivery", "inventory");
-        if (!delivery.equals("inventory") && !delivery.equals("ground")) {
-            throw new IllegalArgumentException("loot.delivery에는 inventory나 ground를 씁니다: " + delivery);
-        }
-        return new Settings(stats, roles, curve(config, "exp"), curve(config, "money"),
-                Yaml.number(config, "owner-seconds", 0), Yaml.number(config, "idle-seconds", 1), (int) Yaml.number(config, "max-total-mobs", 0),
-                new LevelGap((int) Yaml.number(gap, "free", 0), Yaml.number(gap, "per-level", 0),
-                        Math.min(100, Yaml.number(gap, "max", 0)), gap.getBoolean("check-member-level", true)),
-                Yaml.number(config, "party.share-range", 0), bonus,
-                delivery.equals("ground"), config.getBoolean("loot.message", true),
-                Yaml.number(config, "luck.rare-chance", 0), Yaml.number(config, "luck.extra-material", 0), Yaml.number(config, "luck.money", 0),
-                config.getBoolean("exp-bar", true), config.getBoolean("ground-title", true));
+        Reader loot = root.section("loot");
+        String delivery = loot.text("delivery", "inventory");
+        if (!delivery.equals("inventory") && !delivery.equals("ground")) problems.accept("loot.delivery에는 inventory나 ground를 씁니다: " + delivery);
+        Reader luck = root.section("luck");
+        return new Settings(stats, roles, root.section("exp").curve(10, 3), root.section("money").curve(5, 1),
+                root.number("owner-seconds", 3, 0), root.number("idle-seconds", 180, 1), (int) root.number("max-total-mobs", 150, 0),
+                new LevelGap((int) gap.number("free", 10, 0), gap.number("per-level", 10, 0),
+                        Math.min(100, gap.number("max", 80, 0)), gap.toggle("check-member-level", true)),
+                party.number("share-range", 50, 0), bonus,
+                delivery.equals("ground"), loot.toggle("message", true),
+                luck.number("rare-chance", 0.5, 0), luck.number("extra-material", 0.3, 0), luck.number("money", 0.2, 0),
+                root.toggle("exp-bar", true), root.toggle("ground-title", true));
     }
 
-    private static Curve curve(ConfigurationSection parent, String key) {
-        ConfigurationSection section = Yaml.section(parent, key);
-        return new Curve(Yaml.number(section, "base", 0), Yaml.number(section, "per-level", 0));
+    /** 한 묶음의 값을 읽는다. 적지 않은 값은 기본값이고, 잘못 적은 값은 알린 뒤 기본값을 쓴다. */
+    private record Reader(ConfigurationSection section, String path, Consumer<String> problems) {
+
+        private Set<String> keys() {
+            return section == null ? Set.of() : section.getKeys(false);
+        }
+
+        private Object get(String key) {
+            return section == null ? null : section.get(key);
+        }
+
+        private Reader section(String key) {
+            Object value = get(key);
+            if (value != null && !(value instanceof ConfigurationSection)) problems.accept(path + key + "의 형식이 잘못되었습니다");
+            return new Reader(value instanceof ConfigurationSection child ? child : null, path + key + ".", problems);
+        }
+
+        private double number(String key, double fallback, double minimum) {
+            Object value = get(key);
+            if (value == null) return fallback;
+            if (value instanceof Number number && number.doubleValue() >= minimum && !Double.isInfinite(number.doubleValue())) return number.doubleValue();
+            problems.accept(path + key + "에는 " + minimum + " 이상의 숫자가 필요합니다: " + value);
+            return fallback;
+        }
+
+        private boolean toggle(String key, boolean fallback) {
+            Object value = get(key);
+            if (value instanceof Boolean on) return on;
+            if (value != null) problems.accept(path + key + "에는 true나 false를 씁니다: " + value);
+            return fallback;
+        }
+
+        private String text(String key, String fallback) {
+            Object value = get(key);
+            return value == null ? fallback : String.valueOf(value);
+        }
+
+        private DetailStat stat(String key) {
+            DetailStat stat = DetailStat.find(key);
+            if (stat == null) problems.accept(path + key + ": 없는 스탯입니다");
+            return stat;
+        }
+
+        private Curve curve(double base, double perLevel) {
+            return new Curve(number("base", base, 0), number("per-level", perLevel, 0));
+        }
     }
 }

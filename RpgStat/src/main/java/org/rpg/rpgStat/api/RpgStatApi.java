@@ -1,6 +1,7 @@
 package org.rpg.rpgStat.api;
 
 import org.bukkit.NamespacedKey;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -9,6 +10,7 @@ import org.bukkit.util.BoundingBox;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * 다른 플러그인이 쓰는 창구. {@code Bukkit.getServicesManager().load(RpgStatApi.class)}로 얻는다.
@@ -121,4 +123,14 @@ public interface RpgStatApi {
 
     /** {@link #heal(LivingEntity, double)}과 같고, 실제로 회복하면 {@link RpgHealEvent}를 부른다. */
     double heal(LivingEntity healer, LivingEntity target, double amount);
+
+    // ---- 설정 ----
+
+    /**
+     * config.yml의 내용을 읽고 검사한다. 게임 안의 설정 창이 쓴다.
+     *
+     * @param problems 잘못 적힌 값의 설명을 받는다. 그 값은 빼거나 기본값을 쓴다
+     * @return 실행하면 읽은 값을 접속한 유저와 몬스터에게 바로 적용한다
+     */
+    Runnable readConfig(ConfigurationSection yaml, Consumer<String> problems);
 }
