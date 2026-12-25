@@ -366,3 +366,30 @@ lyfjaberg:
   actions:
     - {type: heal, percent: 5}
     - {type: buff, buff: regeneration, tier: 1, seconds: 5, target: self}
+
+# ---- 보스의 고유 장비에 넣어 둔 능력 ----
+
+lindwurm_fang:
+  name: 뱀의 독니
+  description: ["스킬이 맞으면 대상에게 맹독 I을", "5초 동안 겁니다. (12초마다)"]
+  trigger: skill-hit
+  cooldown: 12
+  actions:
+    - {type: buff, buff: poison, tier: 1, seconds: 5, target: target}
+lindwurm_slough:
+  name: 허물 벗기
+  description: ["체력이 40% 이하일 때 맞으면 보호막 II가 8초,", "질풍 I이 8초 동안 걸립니다. (60초마다)"]
+  trigger: hurt
+  cooldown: 60
+  self-health-below: 40
+  actions:
+    - {type: buff, buff: barrier, tier: 2, seconds: 8, target: self}
+    - {type: buff, buff: gale, tier: 1, seconds: 8, target: self}
+    - {type: particle, particle: TOTEM_OF_UNDYING, count: 30}
+lindwurm_burrow:
+  name: 땅속 길
+  description: ["회피하면 질풍 II가 6초 동안 걸립니다. (15초마다)"]
+  trigger: dodge
+  cooldown: 15
+  actions:
+    - {type: buff, buff: gale, tier: 2, seconds: 6, target: self}

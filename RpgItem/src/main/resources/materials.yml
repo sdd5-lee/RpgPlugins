@@ -29,6 +29,18 @@ lindworm_slough:
   material: TURTLE_SCUTE
   grade: epic
   lore: ["린드부름 보상 상자"]
+lindwurm_shard:
+  name: 린드부름의 독니 조각
+  material: PRISMARINE_SHARD
+  grade: epic
+  glow: true
+  boss-shard: true
+  lore: ["린드부름 보상 상자", "10개를 모으면 고유 장비와 바꿀 수 있다"]
+lindwurm_scale:
+  name: 린드부름의 비늘
+  material: NAUTILUS_SHELL
+  grade: rare
+  lore: ["린드부름을 쓰러뜨리면 받는다. 상점에 판다"]
 faded_petal:
   name: 빛바랜 꽃잎
   material: PINK_PETALS

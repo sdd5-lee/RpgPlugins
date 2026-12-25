@@ -1,0 +1,129 @@
+# 미드가르드의 보스. 게임 안에서는 /던전관리 → 보스에서 고칩니다.
+# 몬스터의 체력과 방어력은 plugins/RpgMob/mobs/boss.yml, 겉모습은 MythicMobs의 boss.mob.yml 에 있습니다.
+#
+# 이름:
+#   mob: RpgMob의 몬스터 / level / health: 체력에 더 곱하는 값 / debuff: RpgStat의 보스전 디버프
+#   attack: 늘 쓰는 공격. every(초)마다 순서대로 하나
+#   skill: 가끔 쓰는 스킬. every: [10, 15] 초마다 아무거나 하나
+#   gates: 이 체력(at, %)에서 기믹을 할 때까지 체력이 더 내려가지 않습니다. 비우면 막지 않습니다
+#     type: stand(나눠 서기), press(동시에 누르기), lure(유인하기), carry(나르기), order(순서 맞추기), rescue(구하기)
+#     each: 한 자리에 필요한 사람. 1이면 자리가 인원 - 2곳, 2 이상이면 인원 ÷ each 곳
+#     spots: 방에 정한 자리의 이름. 없으면 가운데에서 distance 만큼 떨어진 원 위에 놓습니다
+#   calls: 이 체력에서 한 번만 쓰는 패턴
+#   enrage: 발악. speed(이동 속도), haste(공격 사이 시간) 배율, start(시작할 때 쓰는 패턴), skill(바뀐 스킬)
+#   rewards: clear(깬 사람 모두), chest(기준을 넘은 사람), first(처음 깬 사람), first-equipment(그중 하나를 확정으로)
+#
+# 패턴: {name: 맞은 사람에게 보일 이름, steps: [동작], embers: 파티가 끈 불씨가 이만큼이면 쓰지 않음}
+# 동작의 type
+#   hit: shape(cone, circle, line), at(boss, target, random), range, angle, width, back(뒤쪽), count
+#   path: 길을 따라 차례로 터짐. length, points, range, interval, hide(땅속에 숨음)
+#        둘 다 warn(예고, 초), percent(맞는 사람 최대 체력의 %), kind(physical, magic), buff, tier, time,
+#              pool: {seconds, percent} (자리에 남아 1초마다 피해)
+#   summon: mob, count, max / husk: mob, stun(부수면 보스가 멈추는 초) / buff: effect, tier, time, to(self, players)
+
+lindwurm:
+  name: 린드부름
+  icon: TURTLE_SCUTE
+  mob: lindwurm
+  level: 30
+  debuff: boss-battle
+  attack:
+    every: 3
+    moves:
+      - name: 물기
+        steps:
+          - {type: hit, shape: cone, range: 7, angle: 110, warn: 0.8, percent: 12}
+      - name: 꼬리 쓸기
+        steps:
+          - {type: hit, shape: cone, back: true, range: 8, angle: 160, warn: 0.8, percent: 12}
+  skill:
+    every: [10, 15]
+    moves:
+      - name: 땅속 이동
+        steps:
+          - {type: path, hide: true, length: 16, points: 6, range: 2.5, interval: 0.3, warn: 1.5, percent: 25, kind: magic, buff: poison, pool: {seconds: 6, percent: 4}}
+  gates:
+    - at: 70
+      type: stand
+      name: 똬리
+      text: "비늘 사이가 빛나는 자리마다 나눠 서서 버티세요"
+      each: 2
+      hold: 3
+      warn: 2
+      seconds: 25
+      percent: 30
+    - at: 40
+      type: rescue
+      name: 휘감기
+      text: "휘감긴 동료 옆에서 웅크려 풀어 주세요"
+      per: 4
+      hold: 5
+      warn: 2.5
+      seconds: 25
+      percent: 60
+  calls:
+    - at: 55
+      name: 골짜기에서 죽은 전사들
+      steps:
+        - {type: summon, mob: risen_warrior, count: 2}
+  enrage:
+    at: 15
+    speed: 1.3
+    haste: 0.7
+    start:
+      - name: 허물 벗기
+        steps:
+          - {type: husk, mob: lindwurm_husk, stun: 5}
+          - {type: hit, shape: circle, range: 7, warn: 1, percent: 20}
+    repeat: 30
+    skill:
+      - name: 거친 땅속 이동
+        steps:
+          - {type: path, hide: true, length: 20, points: 8, range: 3, interval: 0.2, warn: 1, percent: 25, kind: magic, buff: poison, pool: {seconds: 6, percent: 4}}
+  rewards:
+    clear:
+      - {type: item, item: "rpgitem:lindwurm_scale", amount: 3}
+      - {type: exp, amount: 1500}
+    chest:
+      - {item: "rpgitem:lindwurm_shard"}
+      - {item: "rpgitem:lindworm_slough", amount: [1, 2]}
+      - {items: ["rpgitem:lindwurm_helmet", "rpgitem:lindwurm_chestplate", "rpgitem:lindwurm_boots"], chance: 12, luck: true}
+      - {items: ["rpgitem:uruz_3", "rpgitem:tiwaz_3"], chance: 15, luck: true}
+      - {items: ["rpgitem:uruz_4", "rpgitem:tiwaz_4"], chance: 2, luck: true}
+    first:
+      - {type: stat-points, amount: 5}
+    first-equipment: ["rpgitem:lindwurm_helmet", "rpgitem:lindwurm_chestplate", "rpgitem:lindwurm_boots"]
+
+# 돌무덤의 불씨를 지키는 적. 혼자서도 싸울 수 있게 기믹이 없습니다
+barrow_draugr:
+  name: 돌무덤의 주인
+  icon: ROTTEN_FLESH
+  mob: barrow_draugr
+  level: 25
+  debuff: boss-battle
+  attack:
+    every: 3
+    moves:
+      - name: 내려찍기
+        steps:
+          - {type: hit, shape: line, range: 7, width: 3, warn: 0.8, percent: 12}
+      - name: 휘두르기
+        steps:
+          - {type: hit, shape: cone, range: 5, angle: 180, warn: 0.8, percent: 10}
+  skill:
+    every: [10, 15]
+    moves:
+      - name: 녹색 불꽃
+        steps:
+          - {type: hit, at: random, count: 3, range: 2.5, warn: 1.5, percent: 20, kind: magic, pool: {seconds: 5, percent: 4}}
+      - name: 몸 부풀리기
+        steps:
+          - {type: hit, shape: circle, range: 8, warn: 1.5, percent: 22}
+  enrage:
+    at: 15
+    speed: 1.3
+    haste: 0.7
+    start:
+      - name: 무덤의 포효
+        steps:
+          - {type: hit, shape: circle, range: 9, warn: 1.2, percent: 20, buff: sluggish, time: 5}

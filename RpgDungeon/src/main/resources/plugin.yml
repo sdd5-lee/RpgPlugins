@@ -1,0 +1,23 @@
+name: RpgDungeon
+version: '${version}'
+main: org.rpg.rpgDungeon.RpgDungeon
+api-version: '1.21'
+depend: [RpgStat, RpgCore, RpgItem, RpgMob, RpgQuest, TeamPlugin]
+softdepend: [RpgSkill, RpgClass, MythicMobs]
+
+commands:
+  던전:
+    description: "던전을 보고 들어갑니다."
+    usage: "/던전"
+    permission: rpgdungeon.use
+  던전관리:
+    description: "던전, 보스, 방을 만들고 시험합니다."
+    usage: "/던전관리 도움말"
+    permission: rpgdungeon.admin
+permissions:
+  rpgdungeon.use:
+    description: "던전에 들어갈 수 있는 권한입니다."
+    default: true
+  rpgdungeon.admin:
+    description: "RpgDungeon의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
