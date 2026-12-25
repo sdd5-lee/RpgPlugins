@@ -1,0 +1,40 @@
+package org.rpg.rpgClass.core;
+
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.GeneralStat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * classes.yml의 직업 하나.
+ *
+ * @param titles         1단계부터의 이름
+ * @param bonus          특화 스탯 1포인트당 오르는 세부 스탯
+ * @param weaponTypes    RpgItem의 무기 종류
+ * @param vanillaWeapons RpgItem 장비가 아닌 무기의 재료 이름. *로 시작하면 뒷부분만 본다
+ * @param firstRewards   처음 골랐을 때 줄 RpgCore 보상. 다른 모듈이 켜진 뒤에 읽는다
+ */
+public record ClassDefinition(String id, List<String> titles, Material icon, List<String> description, String damage,
+                              GeneralStat stat, Map<DetailStat, Double> bonus, String weaponName, Set<String> weaponTypes,
+                              List<String> vanillaWeapons, List<Map<?, ?>> firstRewards) {
+
+    public String name() {
+        return titles.getFirst();
+    }
+
+    public String title(int stage) {
+        return titles.get(stage - 1);
+    }
+
+    /** @param type RpgItem의 무기 종류. RpgItem 무기가 아니면 null */
+    boolean canUse(String type, ItemStack item) {
+        if (type != null) return weaponTypes.contains(type);
+        String material = item.getType().name();
+        return vanillaWeapons.stream().anyMatch(pattern -> pattern.startsWith("*")
+                ? material.endsWith(pattern.substring(1)) : material.equals(pattern));
+    }
+}
