@@ -4,14 +4,14 @@ import org.rpg.rpgDungeon.boss.BossFight;
 import org.rpg.rpgDungeon.boss.Ground;
 import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Gimmick;
+import org.rpg.rpgDungeon.look.SpotMark;
 
 import java.util.List;
 
 /** 나눠 서기. 자리마다 정한 수만큼 함께 서서 버틴다. */
 final class StandPlay extends GimmickPlay {
 
-    private List<Zone> zones = List.of();
-    private int time;
+    private List<SpotMark> spots = List.of();
     private int held;
 
     StandPlay(BossFight fight, Gimmick gimmick) {
@@ -20,12 +20,12 @@ final class StandPlay extends GimmickPlay {
 
     @Override
     public void begin() {
-        zones = Ground.spots(run, gimmick.spots(), seats(), gimmick.distance()).stream().map(spot -> Zone.circle(spot, gimmick.range())).toList();
+        spots = Ground.spots(run, gimmick.spots(), seats(), gimmick.distance()).stream().map(spot -> mark(Zone.circle(spot, gimmick.range()))).toList();
     }
 
     @Override
     protected void draw() {
-        if (time++ % DRAW_TICKS == 0) zones.forEach(zone -> zone.draw(isFilled(zone) ? FILLED : READY, 1));
+        spots.forEach(spot -> spot.show(isFilled(spot.zone()) ? SpotMark.FILLED : SpotMark.READY));
     }
 
     private boolean isFilled(Zone zone) {
@@ -33,12 +33,12 @@ final class StandPlay extends GimmickPlay {
     }
 
     private int filled() {
-        return (int) zones.stream().filter(this::isFilled).count();
+        return (int) spots.stream().filter(spot -> isFilled(spot.zone())).count();
     }
 
     /** 그사이 쓰러진 사람이 있으면 필요한 자리도 줄어든다. */
     private int needed() {
-        return Math.min(zones.size(), seats());
+        return Math.min(spots.size(), seats());
     }
 
     @Override
@@ -50,7 +50,8 @@ final class StandPlay extends GimmickPlay {
 
     @Override
     public void end() {
-        zones = List.of();
+        spots.forEach(SpotMark::remove);
+        spots = List.of();
     }
 
     @Override

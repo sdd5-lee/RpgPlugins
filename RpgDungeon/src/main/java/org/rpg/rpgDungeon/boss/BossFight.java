@@ -3,7 +3,6 @@ package org.rpg.rpgDungeon.boss;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -23,9 +22,11 @@ import org.rpg.rpgDungeon.content.Gimmick;
 import org.rpg.rpgDungeon.content.Move;
 import org.rpg.rpgDungeon.content.Settings;
 import org.rpg.rpgDungeon.content.Step;
+import org.rpg.rpgDungeon.look.Looks;
 import org.rpg.rpgDungeon.run.Run;
 import org.rpg.rpgDungeon.run.Stage;
 import org.rpg.rpgDungeon.run.Text;
+import org.rpg.rpgMob.api.EffectArea;
 import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DamageRequest;
 
@@ -44,7 +45,8 @@ public final class BossFight implements Stage {
 
     private static final int BAR_TICKS = 5;
     private static final int TARGET_TICKS = 10;
-    private static final int STAR_TICKS = 5;
+    /** 몸의 너비에 더해 이펙트를 그리는 반지름. */
+    private static final double BODY_MARGIN = 1.5;
     /** 불렀을 때 바로 때리지 않는 시간(틱). */
     private static final int FIRST_ATTACK = 60;
     private static final double REACH = 2;
@@ -53,6 +55,7 @@ public final class BossFight implements Stage {
     private final Run run;
     private final Boss boss;
     private final Settings.Gimmicks settings;
+    private final Looks looks;
     /** 파티가 끈 불씨의 종류. 이 수에 따라 쓰지 않는 패턴이 있다. */
     private final int embers;
     private final List<Boss.Gate> gates;
@@ -91,6 +94,7 @@ public final class BossFight implements Stage {
         this.run = run;
         this.boss = boss;
         this.settings = run.settings().gimmicks();
+        this.looks = new Looks(run.services().mobs());
         this.embers = run.services().quests().countEmbers(run.online());
         this.gates = boss.gates().stream().filter(gate -> isUsed(gate.gimmick().embers())).toList();
         this.skillIn = nextSkill();
@@ -108,7 +112,7 @@ public final class BossFight implements Stage {
     public boolean start() {
         entity = run.spawn(boss.mob(), run.center(), boss.level(), run.settings().healthFor(run.players()) * boss.health());
         if (entity == null) return false;
-        entity.getWorld().strikeLightningEffect(entity.getLocation());
+        show(boss.look(), Looks.Phase.SPAWN, 0);
         run.title("§c" + boss.name(), "", 40);
         run.bar().setColor(BarColor.RED);
         run.bar().setVisible(true);
@@ -121,13 +125,25 @@ public final class BossFight implements Stage {
         endGimmick();
         casts.forEach(Cast::stop);
         casts.clear();
+        pools.forEach(Pool::remove);
         pools.clear();
+    }
+
+    /** 보스의 둘레에 이펙트를 보여 준다. */
+    private void show(String look, Looks.Phase phase, int ticks) {
+        looks.play(entity, look, phase, EffectArea.circle(entity.getLocation(), entity.getWidth() / 2 + BODY_MARGIN, ticks));
+    }
+
+    /** 이어지는 동안 매 틱 부른다. */
+    private void keepShowing(String look, Looks.Phase phase) {
+        if (time % phase.every() == 0) show(look, phase, phase.every());
     }
 
     @Override
     public void died(LivingEntity dead) {
         if (dead.equals(entity)) {
             killed = true;
+            show(boss.look(), Looks.Phase.DEATH, 0);
             run.setChestPlace(Ground.findOr(run, dead.getLocation(), run.center()));
         }
         summoned.remove(dead.getUniqueId());
@@ -159,9 +175,11 @@ public final class BossFight implements Stage {
         attackIn--;
         skillIn--;
         if (stunned > 0) {
-            if (--stunned % STAR_TICKS == 0) entity.getWorld().spawnParticle(Particle.CRIT, entity.getLocation().add(0, entity.getHeight() + 0.5, 0), 6, 0.5, 0.2, 0.5, 0.1);
+            stunned--;
+            keepShowing(boss.look(), Looks.Phase.STUN);
             return;
         }
+        if (enraged && !hidden) keepShowing(boss.look(), Looks.Phase.RAGE);
         if (gimmick != null) {
             tickGimmick();
             if (gimmick == null || gimmick.isStill()) return;
@@ -295,6 +313,7 @@ public final class BossFight implements Stage {
         }
         run.title("§4" + boss.name(), "§c발악하기 시작했습니다", 40);
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.8f, 1.2f);
+        show(boss.look(), Looks.Phase.ENRAGE, 0);
         castAll(boss.enrage().start());
     }
 
@@ -317,6 +336,10 @@ public final class BossFight implements Stage {
 
     public LivingEntity entity() {
         return entity;
+    }
+
+    public Looks looks() {
+        return looks;
     }
 
     /**
@@ -345,12 +368,14 @@ public final class BossFight implements Stage {
         pools.add(pool);
     }
 
-    void summon(Step.Summon summon) {
+    void summon(Step.Summon summon, String look) {
         long alive = summoned.values().stream().filter(summon.mob()::equals).count();
         int count = (int) Math.min(summon.count(), summon.max() - alive);
         for (Location place : Ground.ring(run, entity.getLocation(), Math.max(0, count), SUMMON_DISTANCE)) {
             LivingEntity mob = run.spawn(summon.mob(), place, boss.level(), run.settings().healthFor(run.players()));
-            if (mob != null) summoned.put(mob.getUniqueId(), summon.mob());
+            if (mob == null) continue;
+            summoned.put(mob.getUniqueId(), summon.mob());
+            looks.play(entity, look, Looks.Phase.SUMMON, EffectArea.circle(place, 1, 0));
         }
     }
 
@@ -387,6 +412,7 @@ public final class BossFight implements Stage {
         run.title("§6" + next.name(), "§f" + gimmick.help(), 60);
         run.broadcast("§6" + next.name() + "§f: " + gimmick.help());
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
+        show(next.look(), Looks.Phase.START, next.warn());
     }
 
     private void tickGimmick() {
@@ -398,6 +424,7 @@ public final class BossFight implements Stage {
             gimmick.begin();
             run.title("§6" + definition.name(), "§f" + gimmick.help(), 40);
         }
+        keepShowing(gimmick.definition().look(), Looks.Phase.LOOP);
         GimmickPlay.Result result = gimmick.tick();
         gimmickBar.setTitle("§6" + gimmick.definition().name() + " §f" + gimmick.status());
         gimmickBar.setProgress(gimmick.progress());
@@ -409,6 +436,7 @@ public final class BossFight implements Stage {
         if (gimmick == null) return false;
         Gimmick definition = gimmick.definition();
         endGimmick();
+        show(definition.look(), success ? Looks.Phase.DONE : Looks.Phase.FAIL, 0);
         if (success) {
             passGate();
             stun(settings.stunTime());

@@ -212,6 +212,15 @@ public final class Content {
         return result;
     }
 
+    /** @param looks MythicMobs에 있는 이펙트 */
+    public List<String> findMissingLooks(Set<String> looks) {
+        List<String> result = new ArrayList<>();
+        for (Boss boss : bosses.all()) {
+            for (String look : boss.looks()) if (!looks.contains(look)) result.add("보스 " + boss.name() + ": MythicMobs에 없는 이펙트입니다: " + look);
+        }
+        return result;
+    }
+
     private static void addMissingMobs(List<String> result, String where, Iterable<String> used, Set<String> mobs) {
         for (String mob : used) if (!mobs.contains(mob)) result.add(where + ": RpgMob에 없는 몬스터입니다: " + mob);
     }

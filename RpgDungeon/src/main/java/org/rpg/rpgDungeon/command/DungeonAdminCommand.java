@@ -8,11 +8,14 @@ import org.bukkit.entity.Player;
 import org.rpg.rpgDungeon.RpgDungeon;
 import org.rpg.rpgDungeon.content.Boss;
 import org.rpg.rpgDungeon.content.Dungeon;
+import org.rpg.rpgDungeon.look.Looks;
+import org.rpg.rpgDungeon.look.Preview;
 import org.rpg.rpgDungeon.run.Member;
 import org.rpg.rpgDungeon.run.Run;
 import org.rpg.rpgDungeon.run.Stage;
 import org.rpg.rpgDungeon.run.Text;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +44,7 @@ public final class DungeonAdminCommand implements TabExecutor {
         subs.put("시험", new Sub("<던전> [퍼즐]", "인원, 조건, 입구를 보지 않고 들어가기", this::test));
         subs.put("체력", new Sub("<%>", "지금 싸우는 보스의 체력 바꾸기", this::health));
         subs.put("기믹", new Sub("<성공, 실패>", "진행 중인 기믹이나 퍼즐 끝내기", this::gimmick));
+        subs.put("이펙트", new Sub("<이름>", "보스의 이펙트를 앞에서 미리 보기", (sender, args) -> Preview.show(plugin.services(), player(sender), need(args, 0, "이펙트의 이름"))));
         subs.put("목록", new Sub("", "열린 던전 보기", (sender, args) -> list(sender)));
         subs.put("닫기", new Sub("<번호, 모두>", "던전을 닫고 모두 돌려보내기", this::close));
         subs.put("횟수", new Sub("<유저> [보스]", "오늘 받은 보상 횟수. 보스를 적으면 0으로 되돌림", this::counts));
@@ -122,6 +126,10 @@ public final class DungeonAdminCommand implements TabExecutor {
         if (!stage(sender).finishGimmick(success)) throw new IllegalArgumentException("지금 끝낼 기믹이 없습니다.");
     }
 
+    private Looks looks() {
+        return new Looks(plugin.services().mobs());
+    }
+
     // ==========================================
     // 열린 던전
     // ==========================================
@@ -168,7 +176,8 @@ public final class DungeonAdminCommand implements TabExecutor {
     }
 
     private void check(CommandSender sender) {
-        List<String> problems = plugin.content().findProblems(plugin.services().mobs().getMobIds());
+        List<String> problems = new ArrayList<>(plugin.content().findProblems(plugin.services().mobs().getMobIds()));
+        problems.addAll(plugin.content().findMissingLooks(looks().names()));
         tell(sender, problems.isEmpty() ? "§a빠진 것이 없습니다." : "살펴볼 것 " + problems.size() + "개");
         problems.forEach(problem -> sender.sendMessage("§7- §f" + problem));
     }
@@ -183,6 +192,7 @@ public final class DungeonAdminCommand implements TabExecutor {
         String typed = args[args.length - 1];
         return switch (args[0]) {
             case "시험" -> args.length == 2 ? DungeonCommand.complete(plugin.content().dungeons().ids(), typed) : DungeonCommand.complete(List.of(PUZZLE), typed);
+            case "이펙트" -> DungeonCommand.complete(looks().names(), typed);
             case "기믹" -> DungeonCommand.complete(List.of("성공", "실패"), typed);
             case "닫기" -> DungeonCommand.complete(Stream.concat(plugin.runs().all().stream().map(run -> String.valueOf(run.number())), Stream.of(ALL)).toList(), typed);
             case "횟수" -> args.length == 2 ? null : DungeonCommand.complete(plugin.content().bosses().ids(), typed);

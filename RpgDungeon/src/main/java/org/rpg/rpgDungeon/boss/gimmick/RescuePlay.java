@@ -1,12 +1,11 @@
 package org.rpg.rpgDungeon.boss.gimmick;
 
-import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.rpg.rpgDungeon.boss.BossFight;
 import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Gimmick;
+import org.rpg.rpgDungeon.look.SpotMark;
 import org.rpg.rpgDungeon.run.Member;
 import org.rpg.rpgDungeon.run.Text;
 
@@ -22,7 +21,7 @@ final class RescuePlay extends GimmickPlay {
 
     /** 붙잡힌 사람과, 풀려나기까지 지난 시간. */
     private final Map<Member, Integer> captives = new HashMap<>();
-    private int time;
+    private final Map<Member, SpotMark> marks = new HashMap<>();
 
     RescuePlay(BossFight fight, Gimmick gimmick) {
         super(fight, gimmick, gimmick.time());
@@ -37,20 +36,14 @@ final class RescuePlay extends GimmickPlay {
             Member member = run.member(player);
             member.setHeld(true);
             captives.put(member, 0);
+            marks.put(member, mark(Zone.circle(player.getLocation(), gimmick.range())));
             player.sendTitle("§c붙잡혔습니다", "§f동료가 옆에서 웅크리면 풀려납니다", 5, 60, 10);
         }
     }
 
     @Override
     protected void draw() {
-        if (time++ % DRAW_TICKS != 0) return;
-        for (Member captive : captives.keySet()) {
-            Player player = captive.player();
-            if (player == null) continue;
-            Location place = player.getLocation();
-            place.getWorld().spawnParticle(Particle.WITCH, place.clone().add(0, 1, 0), 6, 0.4, 0.7, 0.4);
-            Zone.circle(place, gimmick.range()).draw(READY, 1);
-        }
+        captives.forEach((captive, progress) -> marks.get(captive).show(progress > 0 ? SpotMark.FILLED : SpotMark.READY));
     }
 
     @Override
@@ -78,6 +71,7 @@ final class RescuePlay extends GimmickPlay {
     private void release(Member captive) {
         captive.setHeld(false);
         captives.remove(captive);
+        marks.remove(captive).remove();
     }
 
     @Override

@@ -17,6 +17,7 @@ import org.rpg.rpgDungeon.boss.BossFight;
 import org.rpg.rpgDungeon.boss.Ground;
 import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Gimmick;
+import org.rpg.rpgDungeon.look.SpotMark;
 import org.rpg.rpgDungeon.run.Member;
 
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ final class CarryPlay extends GimmickPlay {
     private static final float SIZE = 0.6f;
     private static final double HAND_HEIGHT = 2.1;
     private static final int SLOW_TICKS = 10;
+    private static final double MOVED = 0.4;
 
     private static final class Load {
         private final BlockDisplay look;
@@ -64,9 +66,10 @@ final class CarryPlay extends GimmickPlay {
     }
 
     private final List<Load> loads = new ArrayList<>();
+    /** 정한 자리가 없으면 null이고, 움직이는 보스의 발밑이 갖다 놓을 자리다. */
     private Location goal;
+    private SpotMark mark;
     private int total;
-    private int time;
 
     CarryPlay(BossFight fight, Gimmick gimmick) {
         super(fight, gimmick, gimmick.time());
@@ -79,6 +82,7 @@ final class CarryPlay extends GimmickPlay {
         total = loads.size();
         List<Location> goals = run.spots(gimmick.to());
         goal = goals.isEmpty() ? null : goals.getFirst();
+        mark = mark(goal());
     }
 
     /** 정한 자리가 없으면 보스의 발밑. */
@@ -88,7 +92,12 @@ final class CarryPlay extends GimmickPlay {
 
     @Override
     protected void draw() {
-        if (time++ % DRAW_TICKS == 0) goal().draw(FILLED, 1);
+        // 바닥의 표시는 옮길 수 없어서, 보스가 움직였으면 새로 놓는다
+        if (goal == null && mark.zone().origin().distanceSquared(fight.entity().getLocation()) > MOVED * MOVED) {
+            mark.remove();
+            mark = mark(goal());
+        }
+        mark.show(SpotMark.FILLED);
     }
 
     @Override
@@ -136,6 +145,7 @@ final class CarryPlay extends GimmickPlay {
             load.remove();
         }
         loads.clear();
+        mark.remove();
     }
 
     @Override
