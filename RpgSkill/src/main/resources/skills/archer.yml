@@ -7,6 +7,7 @@ rapid-shot:
   icon: ARROW
   description:
     - "한 명에게 화살 네 발을 쏘아 모두 {damage}% 피해"
+  level: 1
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 1}
@@ -25,6 +26,7 @@ piercing-arrow:
   icon: SPECTRAL_ARROW
   description:
     - "20칸을 꿰뚫는 화살로 일직선에 {damage}% 피해"
+  level: 5
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 1}
@@ -43,6 +45,7 @@ weak-spot:
   description:
     - "1초 겨눈 뒤 {damage}% 피해"
     - "멈추지 않고 걸으면서 겨눌 수 있다"
+  level: 15
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 1}
@@ -62,6 +65,7 @@ backstep:
   description:
     - "뒤로 7칸 물러나고 질풍 4초"
     - "효과 단계: {tier}"
+  level: 10
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 1}
@@ -78,6 +82,7 @@ trap:
     - "덫을 놓는다"
     - "처음 밟은 적 한 명에게 속박"
     - "효과 단계: {tier}"
+  level: 25
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 1}
@@ -92,6 +97,7 @@ bow-mastery:
   icon: BOW
   description:
     - "공격력 +{value}%"
+  level: 20
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 1}
@@ -109,6 +115,7 @@ frost-arrow:
   description:
     - "{damage}% 피해를 주고 둔화 6초"
     - "효과 단계: {tier}"
+  level: 30
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -128,6 +135,7 @@ blizzard-shot:
   description:
     - "정한 자리 반경 5칸에 {damage}% 피해, 둔화 3초"
     - "효과 단계: {tier}"
+  level: 46
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -145,6 +153,7 @@ split-arrow:
   icon: TIPPED_ARROW
   description:
     - "가까운 적 3명에게 {damage}% 피해"
+  level: 34
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -164,6 +173,7 @@ vital-pierce:
   description:
     - "{damage}% 피해"
     - "방어 관통이 20%p 높게 계산된다"
+  level: 54
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -183,6 +193,7 @@ hunters-breath:
   description:
     - "질풍 20초"
     - "효과 단계: {tier}"
+  level: 38
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -199,6 +210,7 @@ snow-cloak:
     - "불굴 6초"
     - "적이 노리던 대상에서 벗어난다"
     - "효과 단계: {tier}"
+  level: 50
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -213,6 +225,7 @@ far-sight:
   icon: SPYGLASS
   description:
     - "10칸 넘게 떨어진 적에게 주는 피해 +{value}%"
+  level: 58
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -229,6 +242,7 @@ snow-steps:
   icon: LEATHER_BOOTS
   description:
     - "이동 속도 +{value}%"
+  level: 42
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 2}
@@ -245,6 +259,7 @@ skadi-lance:
   icon: TRIDENT
   description:
     - "창만 한 화살로 {damage}% 피해, 뒤로 밀어낸다"
+  level: 76
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -263,6 +278,7 @@ seeking-arrow:
   icon: ENDER_EYE
   description:
     - "적 5명을 따라가는 화살을 쏘아 {damage}% 피해"
+  level: 68
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -282,6 +298,7 @@ viper-arrow:
   description:
     - "{damage}% 피해를 주고 맹독 5초"
     - "효과 단계: {tier}"
+  level: 60
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -301,6 +318,7 @@ wolf-drive:
   description:
     - "8초 동안 같은 적을 다시 맞힐 때마다 강해지는 화살 세 발"
     - "모두 {damage}% 피해"
+  level: 84
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -319,6 +337,7 @@ ice-rain:
   icon: BLUE_ICE
   description:
     - "정한 자리 반경 7칸에 3초 동안 화살이 쏟아져 모두 {damage}% 피해"
+  level: 96
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -338,6 +357,7 @@ tracking-mark:
     - "적 한 명에게 균열 10초"
     - "벽 너머에서도 보인다"
     - "효과 단계: {tier}"
+  level: 80
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -354,6 +374,7 @@ winter-focus:
   description:
     - "괴력 20초"
     - "효과 단계: {tier}"
+  level: 64
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -369,6 +390,7 @@ hunting-trail:
   description:
     - "반경 12칸의 파티원에게 질풍 15초"
     - "효과 단계: {tier}"
+  level: 92
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -383,6 +405,7 @@ hunting-rhythm:
   icon: CLOCK
   description:
     - "치명타가 나면 3초 동안 공격 속도 +{value}%"
+  level: 72
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -400,6 +423,7 @@ frozen-target:
   icon: PACKED_ICE
   description:
     - "둔화나 속박에 걸린 적에게 주는 피해 +{value}%"
+  level: 88
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 3}
@@ -417,6 +441,7 @@ ull-judgement:
   description:
     - "빛나는 화살 한 발로 {damage}% 피해"
     - "반드시 치명타"
+  level: 100
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 4}
@@ -435,6 +460,7 @@ sky-of-arrows:
   icon: FIREWORK_ROCKET
   description:
     - "적 8명에게 화살 세 발씩, 한 명에게 모두 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 4}
@@ -454,6 +480,7 @@ yew-oath:
   description:
     - "광폭과 질풍 15초"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 4}
@@ -469,6 +496,7 @@ master-archer:
   description:
     - "치명타 확률 +{value}%"
     - "치명타가 나면 다른 스킬의 재사용 대기가 0.3초 줄어든다"
+  level: 100
   conditions:
     - {type: class, class: archer}
     - {type: class-stage, min: 4}

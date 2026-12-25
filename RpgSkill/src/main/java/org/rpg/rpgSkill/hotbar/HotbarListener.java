@@ -23,6 +23,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
+import org.rpg.rpgSkill.player.DamageEstimate;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillDefinition;
 
@@ -31,9 +32,6 @@ import java.util.List;
 
 /** 핫바 3~8번에 스킬 아이콘을 고정하고, 번호 키로 시전한다. 1번은 무기, 2번과 9번은 소모품 자리다. */
 public final class HotbarListener implements Listener {
-
-    private static final int WEAPON_SLOT = 0;
-    private static final int FIRST_SLOT = 2;
 
     private final Plugin plugin;
     private final SkillService service;
@@ -46,7 +44,7 @@ public final class HotbarListener implements Listener {
     }
 
     private static boolean isSkillSlot(int slot) {
-        return slot >= FIRST_SLOT && slot < FIRST_SLOT + SkillService.SLOTS;
+        return slot >= SkillService.FIRST_HOTBAR_SLOT && slot < SkillService.FIRST_HOTBAR_SLOT + SkillService.SLOTS;
     }
 
     /** 크리에이티브와 관전 모드에서는 핫바를 그대로 쓴다. */
@@ -70,18 +68,19 @@ public final class HotbarListener implements Listener {
         for (int i = 0; i < SkillService.SLOTS; i++) {
             SkillDefinition skill = service.equipped(player, i);
             int level = skill == null ? 0 : service.getSkillLevel(player, skill.id());
-            ItemStack current = inventory.getItem(FIRST_SLOT + i);
+            ItemStack current = inventory.getItem(SkillService.FIRST_HOTBAR_SLOT + i);
+            DamageEstimate damage = skill == null ? null : service.damageOf(player, skill, level);
             String signature = icons.signature(current);
-            if (!SkillIcons.signatureOf(i, skill, level).equals(signature)) {
+            if (!SkillIcons.signatureOf(i, skill, level, damage).equals(signature)) {
                 if (signature == null && current != null && !current.getType().isAir()) displaced.add(current.clone());
-                inventory.setItem(FIRST_SLOT + i, icons.create(i, skill, level));
+                inventory.setItem(SkillService.FIRST_HOTBAR_SLOT + i, icons.create(i, skill, level, damage));
             }
             int wanted = skill == null ? 0 : (int) Math.ceil(service.getCooldown(player, skill.id()) * 20);
-            ItemStack icon = inventory.getItem(FIRST_SLOT + i);
+            ItemStack icon = inventory.getItem(SkillService.FIRST_HOTBAR_SLOT + i);
             // 서버의 틱이 조금 밀리는 정도의 차이로 표시를 다시 시작하지 않는다
             if (Math.abs(player.getCooldown(icon) - wanted) > 10 || wanted == 0 && player.getCooldown(icon) > 0) player.setCooldown(icon, wanted);
         }
-        if (isSkillSlot(inventory.getHeldItemSlot())) inventory.setHeldItemSlot(WEAPON_SLOT);
+        if (isSkillSlot(inventory.getHeldItemSlot())) inventory.setHeldItemSlot(SkillService.WEAPON_SLOT);
         if (!displaced.isEmpty()) {
             service.core().giveItems(player, displaced, "스킬 칸에 있던 아이템");
             player.sendMessage("§e[스킬] §f핫바 3~8번은 스킬 칸이라서 있던 아이템을 옮겼습니다.");
@@ -107,8 +106,8 @@ public final class HotbarListener implements Listener {
         if (!isSkillSlot(event.getNewSlot()) || !isLocked(player)) return;
         event.setCancelled(true);
         // 취소하면 서버가 지금 손의 위치를 다시 보내므로, 물약 칸에서 눌러도 무기로 돌아온다
-        player.getInventory().setHeldItemSlot(WEAPON_SLOT);
-        String problem = service.pressSlot(player, event.getNewSlot() - FIRST_SLOT);
+        player.getInventory().setHeldItemSlot(SkillService.WEAPON_SLOT);
+        String problem = service.pressSlot(player, event.getNewSlot() - SkillService.FIRST_HOTBAR_SLOT);
         if (problem != null) player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacy("§c" + problem));
     }
 

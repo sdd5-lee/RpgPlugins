@@ -185,7 +185,12 @@ public class ShopListener implements Listener {
         ItemStack item = player.getInventory().getItem(slot);
         if (item == null) return;
         Product product = findEquipment(shopId, item, inventory);
-        if (product == null || getSellLimit(player, product) <= 0) return;
+        if (product == null) return;
+        if (shops().isBound(item)) {
+            player.sendMessage("§c거래할 수 없는 장비라서 팔 수 없습니다.");
+            return;
+        }
+        if (getSellLimit(player, product) <= 0) return;
 
         Offer offer = offers.remove(player.getUniqueId());
         if (offer == null || !offer.matches(slot, item)) {

@@ -26,6 +26,10 @@ final class RpgEquipment {
         return items.getGrade(sample(id)).compareTo(HIGHEST) > 0;
     }
 
+    boolean isBound(ItemStack item) {
+        return items.isBound(item);
+    }
+
     private static String name(String id) {
         return id.substring(PREFIX.length());
     }

@@ -86,6 +86,7 @@ final class SkillFields {
         }
         fields.add(Fields.suggest("mythic", "나가는 효과", passive ? "" : null, this::mythicNames, "MythicMobs 스킬의 이름입니다.", "다른 스킬의 효과를 골라 쓸 수 있습니다.", "범위와 이펙트는 MythicMobs 파일에 있습니다."));
         fields.add(Fields.toggle("heal", "회복 스킬", false, "치유 스킬에만 붙는 장비 효과가 확인합니다."));
+        fields.add(Fields.integer("level", "배우는 레벨", 1, 1, 1000, "유저가 이 레벨이 되어야 배웁니다."));
         fields.add(Fields.conditions("conditions", "배울 수 있는 조건", "직업과 전직 단계를 여기에 적습니다."));
         fields.add(Fields.conditions("cast-conditions", "쓸 때의 조건"));
         fields.add(Fields.choice("acquire", "배우는 방법", classSkill ? "auto" : "grant", () -> Fields.options("auto", "조건을 채우면 저절로", "grant", "스킬북이나 보상")));
