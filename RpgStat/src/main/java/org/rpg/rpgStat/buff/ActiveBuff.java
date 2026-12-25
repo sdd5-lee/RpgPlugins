@@ -77,6 +77,14 @@ public final class ActiveBuff {
         return result;
     }
 
+    /** 걸려 있는 동안 설정이 바뀌었을 때. 남은 시간과 보호막은 그대로다. */
+    public ActiveBuff withDefinition(BuffDefinition next) {
+        ActiveBuff result = new ActiveBuff(next, tier, remainingTicks, source, sourceAttack, shield);
+        if (next.periodic() != null && definition.periodic() != null) result.ticksToPeriodic = Math.min(ticksToPeriodic, result.ticksToPeriodic);
+        result.potionsUsed = potionsUsed;
+        return result;
+    }
+
     /** 시간을 흘려보내고, 이번에 주기 효과가 발동하면 true. */
     public boolean advance(int ticks) {
         if (!definition.persistent()) remainingTicks -= ticks;

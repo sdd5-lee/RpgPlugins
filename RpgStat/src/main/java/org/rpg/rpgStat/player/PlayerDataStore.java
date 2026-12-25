@@ -32,7 +32,8 @@ public final class PlayerDataStore {
     private static final int FORMAT_VERSION = 2;
 
     private final Path folder;
-    private final LevelRules rules;
+    /** 메인 스레드에서 바꾸고 저장 스레드에서 읽는다. */
+    private volatile LevelRules rules;
     private final Logger logger;
     private final ExecutorService io = Executors.newSingleThreadExecutor(task -> new Thread(task, "RpgStat-저장"));
 
@@ -40,6 +41,10 @@ public final class PlayerDataStore {
         this.folder = Files.createDirectories(folder);
         this.rules = rules;
         this.logger = logger;
+    }
+
+    public void setRules(LevelRules rules) {
+        this.rules = rules;
     }
 
     /** 파일이 없으면 새 유저다. 읽지 못하면 초기값으로 덮어쓰지 않도록 예외를 던진다. */
@@ -82,6 +87,7 @@ public final class PlayerDataStore {
     }
 
     private PlayerData read(UUID uuid) throws IOException, InvalidConfigurationException {
+        LevelRules rules = this.rules; // 읽는 동안 설정이 바뀌어도 같은 규칙으로 본다
         PlayerData data = new PlayerData();
         Path file = file(uuid);
         if (Files.notExists(file)) return data;

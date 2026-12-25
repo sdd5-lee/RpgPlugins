@@ -29,7 +29,8 @@ public final class VanillaEquipment {
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private final StatService service;
-    private final Settings settings;
+    /** 마지막으로 환산한 때의 설정. */
+    private Settings settings;
     private final Map<UUID, ItemStack[]> lastSeen = new HashMap<>();
 
     public VanillaEquipment(StatService service) {
@@ -39,6 +40,10 @@ public final class VanillaEquipment {
 
     /** 장비가 바뀌었을 때만 다시 계산한다. */
     public void refresh(Player player) {
+        if (settings != service.settings()) {
+            settings = service.settings();
+            lastSeen.clear();
+        }
         ItemStack[] current = new ItemStack[ARMOR.length + 1];
         current[0] = player.getInventory().getItemInMainHand();
         for (int i = 0; i < ARMOR.length; i++) current[i + 1] = player.getInventory().getItem(ARMOR[i]);

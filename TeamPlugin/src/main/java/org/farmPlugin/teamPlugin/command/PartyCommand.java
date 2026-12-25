@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 /** /파티. 창에서 하는 일도 모두 명령어로 할 수 있다. */
@@ -27,16 +28,19 @@ public final class PartyCommand implements TabExecutor {
     private static final String ADMIN = "teamplugin.admin";
     private static final List<String> SUBCOMMANDS = List.of("생성", "초대", "수락", "거절", "나가기", "추방", "위임", "해체",
             "찾기", "모집", "신청", "도움말");
-    private static final List<String> ADMIN_SUBCOMMANDS = List.of("목록", "해체", "넣기", "소환");
+    private static final List<String> ADMIN_SUBCOMMANDS = List.of("설정", "목록", "해체", "넣기", "소환");
 
     private final PartyService service;
     private final PartyActions actions;
     private final FinderMenus finder;
+    private final Consumer<Player> settings;
 
-    public PartyCommand(PartyService service, PartyActions actions, FinderMenus finder) {
+    /** @param settings 설정 창을 여는 일 */
+    public PartyCommand(PartyService service, PartyActions actions, FinderMenus finder, Consumer<Player> settings) {
         this.service = service;
         this.actions = actions;
         this.finder = finder;
+        this.settings = settings;
     }
 
     @Override
@@ -91,6 +95,10 @@ public final class PartyCommand implements TabExecutor {
 
     private void admin(CommandSender sender, String[] args) throws PartyException {
         switch (args.length < 2 ? "" : args[1]) {
+            case "설정" -> {
+                if (!(sender instanceof Player player)) throw new PartyException("플레이어만 사용할 수 있습니다.");
+                settings.accept(player);
+            }
             case "목록" -> {
                 List<PartyView> parties = service.allParties();
                 PartyMessages.info(sender, "파티 " + parties.size() + "개");
@@ -111,7 +119,7 @@ public final class PartyCommand implements TabExecutor {
                 PartyMessages.info(sender, target.getName() + "님을 " + member.getName() + "님의 파티에 넣었습니다.");
             }
             case "소환" -> summon(sender, online(argument(args, 2, "/파티 관리 소환 <유저>")));
-            default -> throw new PartyException("사용법: /파티 관리 <목록|해체|넣기|소환>");
+            default -> throw new PartyException("사용법: /파티 관리 <설정|목록|해체|넣기|소환>");
         }
     }
 
@@ -152,7 +160,7 @@ public final class PartyCommand implements TabExecutor {
         player.sendMessage("§e/파티 추방, 위임 <유저> §7(파티장) 내보내기, 파티장 넘기기");
         player.sendMessage("§e/파티 해체 §7(파티장) 파티 없애기");
         player.sendMessage("§e/파티채팅 <할 말> §7파티원에게만 말하기. 줄여서 /ㅍ");
-        if (player.hasPermission(ADMIN)) player.sendMessage("§c/파티 관리 <목록|해체|넣기|소환>");
+        if (player.hasPermission(ADMIN)) player.sendMessage("§c/파티 관리 <설정|목록|해체|넣기|소환>");
     }
 
     private static String argument(String[] args, int index, String usage) throws PartyException {

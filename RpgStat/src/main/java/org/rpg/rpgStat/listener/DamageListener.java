@@ -32,7 +32,6 @@ import org.rpg.rpgStat.api.RpgDamageEvent;
 import org.rpg.rpgStat.api.StatSnapshot;
 import org.rpg.rpgStat.buff.BuffDefinition;
 import org.rpg.rpgStat.core.DamageFormula;
-import org.rpg.rpgStat.core.Settings;
 import org.rpg.rpgStat.core.StatService;
 
 import java.util.ArrayList;
@@ -65,7 +64,6 @@ public final class DamageListener implements Listener {
 
     private final JavaPlugin plugin;
     private final StatService service;
-    private final Settings settings;
     private final VanillaEquipment equipment;
     /** HIGHEST와 MONITOR 사이에만 쓴다. 그사이 취소되면 이벤트와 함께 사라진다. */
     private final Map<EntityDamageEvent, Result> results = new WeakHashMap<>();
@@ -73,7 +71,6 @@ public final class DamageListener implements Listener {
     public DamageListener(JavaPlugin plugin, StatService service, VanillaEquipment equipment) {
         this.plugin = plugin;
         this.service = service;
-        this.settings = service.settings();
         this.equipment = equipment;
     }
 
@@ -231,7 +228,7 @@ public final class DamageListener implements Listener {
                         coefficient = charge ? 1 : own.getAttackCooldown() * own.getAttackCooldown();
                     }
                 }
-                case ENTITY_SWEEP_ATTACK -> coefficient = settings.sweep;
+                case ENTITY_SWEEP_ATTACK -> coefficient = service.settings().sweep;
                 case ENTITY_EXPLOSION -> {
                     if (player) return null;
                 }
@@ -248,7 +245,7 @@ public final class DamageListener implements Listener {
         double base = service.hasOwnStats(attacker)
                 ? baseAttack(attacker, stats, kind)
                 // 스탯이 없는 바닐라 몬스터는 자기 피해를 공격력으로 바꾼다. 힘 포션은 이미 들어 있다
-                : service.attackFrom(attacker, event.getDamage() * settings.vanillaMobAttack);
+                : service.attackFrom(attacker, event.getDamage() * service.settings().vanillaMobAttack);
         return new Attack(attacker, shotBy, stats, kind, base * coefficient, true, true, false);
     }
 
@@ -265,7 +262,7 @@ public final class DamageListener implements Listener {
         multiplier *= Math.max(0, 1 - StatService.effectLevel(victim, PotionEffectType.RESISTANCE) * 0.2);
         multiplier *= 1 - blockedRatio(event);
         // 정해진 만큼 주는 피해(반사 등)는 이미 PvP 배율이 들어간 값일 수 있어 다시 곱하지 않는다
-        if (!attack.ignoreDefense() && attacker instanceof Player && victim instanceof Player && !attacker.equals(victim)) multiplier *= settings.pvp;
+        if (!attack.ignoreDefense() && attacker instanceof Player && victim instanceof Player && !attacker.equals(victim)) multiplier *= service.settings().pvp;
 
         double raw = attack.attack();
         double penetrated = defense;
@@ -283,10 +280,10 @@ public final class DamageListener implements Listener {
             multiplier = damageEvent.getMultiplier();
         }
 
-        double damage = attack.ignoreDefense() ? raw : settings.formula.mitigate(raw, penetrated, stats.level());
+        double damage = attack.ignoreDefense() ? raw : service.settings().formula.mitigate(raw, penetrated, stats.level());
         if (critical) damage *= stats.get(DetailStat.CRIT_DAMAGE) / 100;
         damage *= multiplier;
-        damage = multiplier <= 0 ? 0 : Math.max(settings.minimumDamage, damage);
+        damage = multiplier <= 0 ? 0 : Math.max(service.settings().minimumDamage, damage);
 
         // 바닐라처럼, 무적 시간에는 앞의 피해보다 큰 만큼만 들어간다
         if (pending == null && INVULNERABILITY != null && modifier(event, INVULNERABILITY) < 0) {
@@ -310,7 +307,7 @@ public final class DamageListener implements Listener {
     private void scaleEnvironment(EntityDamageEvent event, LivingEntity victim) {
         double factor;
         if (victim instanceof Player) factor = service.maxHealth(victim) / 20;
-        else factor = service.hasOwnStats(victim) ? settings.vanillaMobAttack : 1;
+        else factor = service.hasOwnStats(victim) ? service.settings().vanillaMobAttack : 1;
         double damage = event.getFinalDamage() - modifier(event, DamageModifier.ABSORPTION);
         damage *= factor * service.damageMultiplier(victim, BuffDefinition::damageTaken);
         // 바닐라에서 체력을 조금 남기는 피해는 늘린 뒤에도 죽이지 않는다

@@ -14,25 +14,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
+import java.util.function.Consumer;
 
-/** 설정 파일의 효과 목록. 잘못 적힌 효과만 건너뛰고 로그에 이유를 남긴다. */
+/** 설정 파일의 효과 목록. 잘못 적힌 효과만 건너뛴다. */
 public final class BuffRegistry {
 
     private final Map<String, BuffDefinition> definitions = new LinkedHashMap<>();
 
-    public BuffRegistry(ConfigurationSection section, Logger logger) {
+    /** @param problems 건너뛴 이유를 받는다 */
+    public BuffRegistry(ConfigurationSection section, Consumer<String> problems) {
         if (section == null) return;
         for (String id : section.getKeys(false)) {
             ConfigurationSection entry = section.getConfigurationSection(id);
             if (entry == null) {
-                logger.warning("효과 '" + id + "'의 형식이 잘못되어 건너뜁니다.");
+                problems.accept("효과 '" + id + "'의 형식이 잘못되어 건너뜁니다.");
                 continue;
             }
             try {
                 definitions.put(id, parse(id, entry));
             } catch (IllegalArgumentException e) {
-                logger.warning("효과 '" + id + "'을(를) 건너뜁니다: " + e.getMessage());
+                problems.accept("효과 '" + id + "'을(를) 건너뜁니다: " + e.getMessage());
             }
         }
     }
@@ -45,6 +46,11 @@ public final class BuffRegistry {
             if (definition.commandName().equals(text.replace(" ", ""))) return definition;
         }
         return null;
+    }
+
+    /** id가 정확히 같은 것. 없으면 null. */
+    public BuffDefinition get(String id) {
+        return definitions.get(id);
     }
 
     public Collection<BuffDefinition> all() {
@@ -63,7 +69,7 @@ public final class BuffRegistry {
         BuffDefinition.Periodic periodic = null;
         if (section.isConfigurationSection("periodic")) {
             double interval = section.getDouble("periodic.interval", 1);
-            if (interval <= 0) throw new IllegalArgumentException("periodic.interval은 0보다 커야 합니다");
+            if (interval <= 0) throw new IllegalArgumentException("주기 효과의 간격(periodic.interval)은 0보다 커야 합니다");
             DamageKind kind = DamageKind.find(section.getString("periodic.kind", "physical"));
             if (kind == null) throw new IllegalArgumentException("periodic.kind는 physical이나 magic이어야 합니다");
             periodic = new BuffDefinition.Periodic(Math.max(1, (int) Math.round(interval * 20)), kind,
@@ -73,14 +79,18 @@ public final class BuffRegistry {
 
         Set<BuffDefinition.Restriction> restrictions = EnumSet.noneOf(BuffDefinition.Restriction.class);
         for (String name : section.getStringList("restrict")) {
-            restrictions.add(BuffDefinition.Restriction.valueOf(name.toUpperCase(Locale.ROOT)));
+            try {
+                restrictions.add(BuffDefinition.Restriction.valueOf(name.toUpperCase(Locale.ROOT)));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("restrict에 쓸 수 없는 값 " + name, e);
+            }
         }
 
         boolean persistent = section.getBoolean("persistent");
         // 풀어 줄 때까지 유지하는 효과는 시간이 줄지 않으므로 0보다 크기만 하면 된다
-        double[] duration = tiers(persistent ? Integer.valueOf(1) : section.get("duration"), "duration");
+        double[] duration = tiers(persistent ? Integer.valueOf(1) : section.get("duration"), "지속 시간(duration)");
         for (double seconds : duration) {
-            if (seconds <= 0) throw new IllegalArgumentException("duration은 0보다 커야 합니다");
+            if (seconds <= 0) throw new IllegalArgumentException("지속 시간(duration)은 0보다 커야 합니다");
         }
         BuffDefinition.BossRules bossRules = new BuffDefinition.BossRules(persistent, section.getString("description", ""),
                 optional(section, "consumable-healing"),

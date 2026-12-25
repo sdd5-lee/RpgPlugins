@@ -6,13 +6,14 @@ import org.farmPlugin.teamPlugin.api.PartyView;
 import org.farmPlugin.teamPlugin.party.PartyListener;
 
 import java.util.UUID;
+import java.util.function.IntSupplier;
 
 /** 파티가 바뀌면 파티원에게 알리고, 다른 플러그인에게 이벤트로 알린다. */
 final class PartyAnnouncer implements PartyListener {
 
-    private final int maxSize;
+    private final IntSupplier maxSize;
 
-    PartyAnnouncer(int maxSize) {
+    PartyAnnouncer(IntSupplier maxSize) {
         this.maxSize = maxSize;
     }
 
@@ -20,7 +21,7 @@ final class PartyAnnouncer implements PartyListener {
     public void changed(PartyView party, PartyChangeEvent.Reason reason, UUID player, String name) {
         switch (reason) {
             case CREATED -> PartyMessages.info(player, "파티를 만들었습니다.");
-            case JOINED -> PartyMessages.broadcast(party, "§e" + name + "§f님이 들어왔습니다. (" + party.size() + "/" + maxSize + ")");
+            case JOINED -> PartyMessages.broadcast(party, "§e" + name + "§f님이 들어왔습니다. (" + party.size() + "/" + maxSize.getAsInt() + ")");
             case LEFT -> {
                 PartyMessages.info(player, "파티에서 나왔습니다.");
                 PartyMessages.broadcast(party, "§e" + name + "§f님이 나갔습니다.");
