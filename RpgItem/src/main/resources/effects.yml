@@ -12,6 +12,8 @@
 #   sound:    sound, volume, pitch
 #   particle: particle, count
 
+# ---- 신화 무기 ----
+
 laevateinn:
   name: 마르지 않는 불꽃
   description: ["스킬을 쓰면 다음 공격 스킬이 한 번 더 나갑니다. (27초마다)"]
@@ -172,3 +174,70 @@ geirrod_iron:
   actions:
     - {type: buff, buff: insight, tier: 3, seconds: 10, target: self}
     - {type: mark, mark: skill-echo, seconds: 10}
+
+# ---- 전설 무기 ----
+
+skofnung:
+  name: 열두 광전사의 혼
+  description: ["스킬이 맞으면 대상에게 출혈 II를 5초 동안 걸고", "광폭 I이 8초 동안 걸립니다. (12초마다)"]
+  trigger: skill-hit
+  cooldown: 12
+  actions:
+    - {type: buff, buff: bleed, tier: 2, seconds: 5, target: target}
+    - {type: buff, buff: frenzy, tier: 1, seconds: 8, target: self}
+kvernbitr:
+  name: 맷돌을 무는 것
+  description: ["기본 공격이 맞으면 20% 확률로 대상에게 100% 피해를", "주고 균열 I을 6초 동안 겁니다. (5초마다)"]
+  trigger: hit
+  chance: 20
+  cooldown: 5
+  actions:
+    - {type: damage, power: 100}
+    - {type: buff, buff: fracture, tier: 1, seconds: 6, target: target}
+eirik_axe:
+  name: 황소 두 마리
+  description: ["기본 공격이 맞으면 대상 주변의 다른 적에게", "100% 피해를 줍니다. (8초마다)"]
+  trigger: hit
+  cooldown: 8
+  actions:
+    - {type: damage, power: 100, radius: 3}
+einar_bow:
+  name: 떨리는 활시위
+  description: ["치명타가 나면 대상에게 80% 피해를 주고", "질풍 I이 8초 동안 걸립니다. (8초마다)"]
+  trigger: crit
+  cooldown: 8
+  actions:
+    - {type: damage, power: 80}
+    - {type: buff, buff: gale, tier: 1, seconds: 8, target: self}
+thorbjorg_staff:
+  name: 굶주린 겨울의 예언
+  description: ["스킬을 쓰면 총명 II와 보호막 I이", "10초 동안 걸립니다. (30초마다)"]
+  trigger: skill-cast
+  cooldown: 30
+  actions:
+    - {type: buff, buff: insight, tier: 2, seconds: 10, target: self}
+    - {type: buff, buff: barrier, tier: 1, seconds: 10, target: self}
+asbjorn_spear:
+  name: 되돌아온 창끝
+  description: ["맞으면 때린 적에게 100% 피해를 주고", "무력 I을 6초 동안 겁니다. (10초마다)"]
+  trigger: hurt
+  cooldown: 10
+  actions:
+    - {type: damage, power: 100}
+    - {type: buff, buff: feeble, tier: 1, seconds: 6, target: target}
+hrungnir_shield:
+  name: 발밑의 돌방패
+  description: ["맞으면 주변에 80% 피해를 주고", "보호막 I이 10초 동안 걸립니다. (20초마다)"]
+  trigger: hurt
+  cooldown: 20
+  actions:
+    - {type: damage, power: 80, radius: 3, center: self}
+    - {type: buff, buff: barrier, tier: 1, seconds: 10, target: self}
+lyfjaberg:
+  name: 치유의 바위산
+  description: ["스킬을 쓰면 최대 체력의 5%를 회복하고", "재생 I이 5초 동안 걸립니다. (20초마다)"]
+  trigger: skill-cast
+  cooldown: 20
+  actions:
+    - {type: heal, percent: 5}
+    - {type: buff, buff: regeneration, tier: 1, seconds: 5, target: self}

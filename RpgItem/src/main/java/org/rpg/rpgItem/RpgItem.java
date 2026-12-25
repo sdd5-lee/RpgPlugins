@@ -43,7 +43,7 @@ public final class RpgItem extends JavaPlugin {
 
     private static final int EQUIPMENT_TICKS = 5;
     private static final List<String> FILES = List.of("config.yml", "options.yml", "effects.yml", "materials.yml", "runes.yml",
-            "recipes.yml", "equipment/starter.yml", "equipment/mythic.yml");
+            "recipes.yml", "equipment/starter.yml", "equipment/legendary.yml", "equipment/mythic.yml");
 
     private Content content;
     private FileSaver saver;

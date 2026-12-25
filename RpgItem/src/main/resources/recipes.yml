@@ -2,6 +2,70 @@
 # itemId: rpgitem:이름, minecraft:이름, any:등급:무기종류(재료로만). 그 밖의 아이템은 base64로 저장됩니다.
 # station을 적지 않으면 config.yml의 등급별 장소를 따릅니다.
 recipes:
+  스코프눙:
+    price: 0
+    ingredients:
+      '10': {itemName: 이름 없는 뼈, itemId: "rpgitem:nameless_bone", amount: 60}
+      '11': {itemName: 잿빛 수의, itemId: "rpgitem:grey_shroud", amount: 40}
+      '12': {itemName: 저승의 사슬 고리, itemId: "rpgitem:hel_chain_link", amount: 10}
+      '13': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 8}
+    result: {itemName: 스코프눙, itemId: "rpgitem:skofnung", amount: 1}
+  크베른비트:
+    price: 0
+    ingredients:
+      '10': {itemName: 얼어붙은 발톱, itemId: "rpgitem:frozen_claw", amount: 60}
+      '11': {itemName: 거대 늑대 이빨, itemId: "rpgitem:giant_wolf_fang", amount: 40}
+      '12': {itemName: 돌 심장 조각, itemId: "rpgitem:stone_heart_shard", amount: 10}
+      '13': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 8}
+    result: {itemName: 크베른비트, itemId: "rpgitem:kvernbitr", amount: 1}
+  에이리크_왕의_도끼:
+    price: 0
+    ingredients:
+      '10': {itemName: 오크 어금니, itemId: "rpgitem:orc_tusk", amount: 60}
+      '11': {itemName: 오거 힘줄, itemId: "rpgitem:ogre_sinew", amount: 40}
+      '12': {itemName: 부족의 인장, itemId: "rpgitem:tribe_seal", amount: 10}
+      '13': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 8}
+    result: {itemName: 에이리크 왕의 도끼, itemId: "rpgitem:eirik_axe", amount: 1}
+  에이나르의_활:
+    price: 0
+    ingredients:
+      '10': {itemName: 오거 힘줄, itemId: "rpgitem:ogre_sinew", amount: 60}
+      '11': {itemName: 고블린 부적, itemId: "rpgitem:goblin_charm", amount: 40}
+      '12': {itemName: 부족의 인장, itemId: "rpgitem:tribe_seal", amount: 10}
+      '13': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 8}
+    result: {itemName: 에이나르의 활, itemId: "rpgitem:einar_bow", amount: 1}
+  토르비요르그의_지팡이:
+    price: 0
+    ingredients:
+      '10': {itemName: 녹지 않는 얼음, itemId: "rpgitem:unmelting_ice", amount: 60}
+      '11': {itemName: 서리 뼛조각, itemId: "rpgitem:frost_bone", amount: 40}
+      '12': {itemName: 얼어붙은 심장, itemId: "rpgitem:frozen_heart", amount: 10}
+      '13': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 8}
+    result: {itemName: 토르비요르그의 지팡이, itemId: "rpgitem:thorbjorg_staff", amount: 1}
+  아스비요른의_창:
+    price: 0
+    ingredients:
+      '10': {itemName: 잿빛 수의, itemId: "rpgitem:grey_shroud", amount: 60}
+      '11': {itemName: 이름 없는 뼈, itemId: "rpgitem:nameless_bone", amount: 40}
+      '12': {itemName: 저승의 사슬 고리, itemId: "rpgitem:hel_chain_link", amount: 10}
+      '13': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 8}
+    result: {itemName: 아스비요른의 창, itemId: "rpgitem:asbjorn_spear", amount: 1}
+  흐룽그니르의_돌방패:
+    price: 0
+    ingredients:
+      '10': {itemName: 거인의 돌 부스러기, itemId: "rpgitem:giant_rubble", amount: 60}
+      '11': {itemName: 산군 가죽, itemId: "rpgitem:tiger_hide", amount: 40}
+      '12': {itemName: 돌 심장 조각, itemId: "rpgitem:stone_heart_shard", amount: 10}
+      '13': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 8}
+    result: {itemName: 흐룽그니르의 돌방패, itemId: "rpgitem:hrungnir_shield", amount: 1}
+  리프야베르그:
+    price: 0
+    ingredients:
+      '10': {itemName: 서리 뼛조각, itemId: "rpgitem:frost_bone", amount: 60}
+      '11': {itemName: 언 천 조각, itemId: "rpgitem:frozen_cloth", amount: 40}
+      '12': {itemName: 얼어붙은 심장, itemId: "rpgitem:frozen_heart", amount: 10}
+      '13': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 8}
+    result: {itemName: 리프야베르그, itemId: "rpgitem:lyfjaberg", amount: 1}
   레바테인:
     price: 0
     ingredients:
