@@ -10,7 +10,6 @@ import org.farmPlugin.teamPlugin.api.PartyApi;
 import org.farmPlugin.teamPlugin.command.PartyChatCommand;
 import org.farmPlugin.teamPlugin.command.PartyCommand;
 import org.farmPlugin.teamPlugin.finder.FinderMenus;
-import org.farmPlugin.teamPlugin.menu.MenuListener;
 import org.farmPlugin.teamPlugin.party.PartyService;
 import org.farmPlugin.teamPlugin.party.PartySettings;
 import org.farmPlugin.teamPlugin.party.PartyStore;
@@ -51,9 +50,8 @@ public final class TeamPlugin extends JavaPlugin {
 
         sidebar = new PartySidebar(service, config.sidebarEnabled());
         PartyActions actions = new PartyActions(service);
-        FinderMenus finder = new FinderMenus(service, actions);
+        FinderMenus finder = new FinderMenus(this, service, actions);
         getServer().getPluginManager().registerEvents(new ConnectionListener(service, sidebar), this);
-        getServer().getPluginManager().registerEvents(new MenuListener(this), this);
         register("파티", new PartyCommand(service, actions, finder));
         register("파티채팅", new PartyChatCommand(service));
         getServer().getServicesManager().register(PartyApi.class, new PartyApiImpl(service), this, ServicePriority.Normal);
@@ -71,7 +69,6 @@ public final class TeamPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        MenuListener.closeAll();
         if (sidebar != null) sidebar.clear();
         if (service != null) saveIfChanged();
         if (store != null) store.close();

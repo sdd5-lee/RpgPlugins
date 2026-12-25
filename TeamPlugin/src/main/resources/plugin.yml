@@ -2,6 +2,7 @@ name: TeamPlugin
 version: '${version}'
 main: org.farmPlugin.teamPlugin.TeamPlugin
 api-version: '1.21'
+depend: [RpgCore]
 softdepend: [PlaceholderAPI]
 
 commands:
