@@ -1,49 +1,49 @@
 # 발견할 수 있는 장소. 퀘스트의 목표와 도감에 씁니다.
-# 위치는 맵을 만든 뒤 게임 안에서 /퀘스트관리 → 장소에서 서 있는 곳으로 정합니다.
+# 위치는 만들어 둔 아홉 세계 맵에 맞춰져 있습니다. 게임 안에서 /퀘스트관리 → 장소에서 서 있는 곳으로 바꿀 수 있습니다.
 #   at: {world: world, x: 0, y: 64, z: 0, radius: 10}
 
 # 미드가르드
-start_village: {name: 시작마을}
-big_tree: {name: 시작마을의 큰 나무}
-barrow: {name: 돌무덤}
-lindwurm_valley: {name: 린드부름의 골짜기}
+start_village: {name: 시작마을, at: {world: world, x: 0.5, y: 79, z: 0.5, radius: 30}}
+big_tree: {name: 시작마을의 큰 나무, at: {world: world, x: 0.5, y: 80, z: 101.5, radius: 14}}
+barrow: {name: 돌무덤, at: {world: world, x: 368.5, y: 85, z: 8.5, radius: 10}}
+lindwurm_valley: {name: 린드부름의 골짜기, at: {world: world, x: 0.5, y: 123, z: -395.5, radius: 20}}
 
 # 알브헤임
-light_harbor: {name: 빛의 나루}
-volund_island: {name: 볼룬드의 섬}
+light_harbor: {name: 빛의 나루, at: {world: world_rpg_alfheim, x: 0.5, y: 68, z: 230.5, radius: 20}}
+volund_island: {name: 볼룬드의 섬, at: {world: world_rpg_alfheim, x: -27.5, y: 72, z: -151.5, radius: 20}}
 
 # 니다벨리르
-underground_city: {name: 드워프 지하도시}
-smith_street: {name: 대장간 거리}
-hidden_writing: {name: 버려진 갱도의 숨은 글}
-gnoll_throne: {name: 놀 왕의 왕좌}
-fafnir_den: {name: 파프니르의 보물굴}
+underground_city: {name: 드워프 지하도시, at: {world: world_rpg_nidavellir, x: 0.5, y: 151, z: 22.5, radius: 25}}
+smith_street: {name: 대장간 거리, at: {world: world_rpg_nidavellir, x: 68.5, y: 151, z: -43.5, radius: 15}}
+hidden_writing: {name: 버려진 갱도의 숨은 글, at: {world: world_rpg_nidavellir, x: 346.5, y: 94, z: -77.5, radius: 6}}
+gnoll_throne: {name: 놀 왕의 왕좌, at: {world: world_rpg_nidavellir, x: -257.5, y: 1, z: 18.5, radius: 10}}
+fafnir_den: {name: 파프니르의 보물굴, at: {world: world_rpg_nidavellir, x: 258.5, y: 81, z: -211.5, radius: 10}}
 
 # 바나헤임
-war_ruins: {name: 전쟁의 폐허}
-goblin_throne: {name: 고블린 왕의 자리}
-orc_throne: {name: 오크 왕의 자리}
-troll_throne: {name: 트롤 왕의 자리}
-ogre_throne: {name: 오거 왕의 자리}
+war_ruins: {name: 전쟁의 폐허, at: {world: world_rpg_vanaheim, x: 0.5, y: 77, z: 72.5, radius: 20}}
+goblin_throne: {name: 고블린 왕의 자리, at: {world: world_rpg_vanaheim, x: 352.5, y: 85, z: 150.5, radius: 10}}
+orc_throne: {name: 오크 왕의 자리, at: {world: world_rpg_vanaheim, x: 52.5, y: 87, z: -351.5, radius: 10}}
+troll_throne: {name: 트롤 왕의 자리, at: {world: world_rpg_vanaheim, x: -351.5, y: 66, z: 60.5, radius: 10}}
+ogre_throne: {name: 오거 왕의 자리, at: {world: world_rpg_vanaheim, x: -371.5, y: 113, z: -343.5, radius: 10}}
 
 # 니플헤임
-elivagar_bank: {name: 엘리바가르 강가}
-exposed_root: {name: 드러난 뿌리}
-giant_tomb: {name: 얼음에 묻힌 거인의 무덤}
+elivagar_bank: {name: 엘리바가르 강가, at: {world: world_rpg_niflheim, x: -45.5, y: 83, z: -179.5, radius: 20}}
+exposed_root: {name: 드러난 뿌리, at: {world: world_rpg_niflheim, x: 222.5, y: 79, z: -214.5, radius: 15}}
+giant_tomb: {name: 얼음에 묻힌 거인의 무덤, at: {world: world_rpg_niflheim, x: -207.5, y: 85, z: -207.5, radius: 12}}
 
 # 헬
-hunger_hall: {name: 굶주림의 식당}
-gnipahellir: {name: 그니파헬리르 동굴}
+hunger_hall: {name: 굶주림의 식당, at: {world: world_rpg_helheim, x: 0.5, y: 103, z: -119.5, radius: 20}}
+gnipahellir: {name: 그니파헬리르 동굴, at: {world: world_rpg_helheim, x: -89.5, y: 71, z: 175.5, radius: 10}}
 
 # 요툰헤임
-utgard: {name: 우트가르드의 빈 성}
-duel_ring: {name: 돌 울타리 결투장}
+utgard: {name: 우트가르드의 빈 성, at: {world: world_rpg_jotunheim, x: -325.5, y: 100, z: -59.5, radius: 20}}
+duel_ring: {name: 돌 울타리 결투장, at: {world: world_rpg_jotunheim, x: 42.5, y: 296, z: -9.5, radius: 15}}
 
 # 무스펠헤임
-ash_camp: {name: 재의 야영지}
-fire_gate: {name: 불의 문}
-volcano: {name: 수르트의 화산}
+ash_camp: {name: 재의 야영지, at: {world: world_rpg_muspelheim, x: 0.5, y: 77, z: 400.5, radius: 20}}
+fire_gate: {name: 불의 문, at: {world: world_rpg_muspelheim, x: 257.5, y: 73, z: -39.5, radius: 12}}
+volcano: {name: 수르트의 화산, at: {world: world_rpg_muspelheim, x: 0.5, y: 92, z: -197.5, radius: 20}}
 
 # 아스가르드
-asgard_wall: {name: 아스가르드의 성벽}
-valhalla_gate: {name: 발할라의 문}
+asgard_wall: {name: 아스가르드의 성벽, at: {world: world_rpg_asgard, x: 0.5, y: 121, z: 146.5, radius: 20}}
+valhalla_gate: {name: 발할라의 문, at: {world: world_rpg_asgard, x: 0.5, y: 126, z: -62.5, radius: 15}}

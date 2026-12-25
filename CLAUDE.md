@@ -27,6 +27,8 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 
 `Jobs`는 보상이 없는 `kubejs:` 아이템에 묶여 있어서 새로 만든다. `UtilityCore`의 참조를 끊으면 모듈째 지울 수 있다.
 
+맵은 `maps/ninerealms`의 파이썬 코드로 만든다(계획서 11-2, 11-3). 장소와 포털의 좌표를 바꾸면 `RpgQuest`, `RpgMob`, `RpgClass`, `RpgSkill`의 기본 설정도 같이 맞춘다. 월드 파일은 저장소에 넣지 않는다.
+
 ## 빌드와 배포
 
 - 빌드: `.\gradlew.bat shadowJar`

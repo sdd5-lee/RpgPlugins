@@ -1,5 +1,6 @@
 package org.rpg.rpgQuest.content;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemoryConfiguration;
@@ -17,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -392,7 +394,16 @@ public final class Content {
         addMissing(result, "위치를 정하지 않은 포털", portals.all().stream().filter(portal -> portal.at() == null).map(Portal::id).toList());
         addMissing(result, "구역을 정하지 않은 세계", worlds.all().stream().filter(world -> world.areas().isEmpty()).map(RpgWorld::name).toList());
         addMissing(result, "도착 지점을 정하지 않은 세계", worlds.all().stream().filter(world -> world.arrival() == null).map(RpgWorld::name).toList());
+        addMissing(result, "서버에 없는 월드(맵 파일을 넣었는지 확인해 주세요)", usedWorlds().filter(name -> Bukkit.getWorld(name) == null).toList());
         return result;
+    }
+
+    /** 세계, 장소, 포털의 위치에 적힌 월드 이름. */
+    private Stream<String> usedWorlds() {
+        Stream<Spot> spots = Stream.of(worlds.all().stream().map(RpgWorld::arrival), places.all().stream().map(Place::at), portals.all().stream().map(Portal::at))
+                .flatMap(Function.identity()).filter(Objects::nonNull);
+        Stream<Area> areas = worlds.all().stream().flatMap(world -> world.areas().stream());
+        return Stream.concat(spots.map(Spot::world), areas.map(Area::world)).distinct();
     }
 
     private static void addMissing(List<String> result, String what, List<String> names) {

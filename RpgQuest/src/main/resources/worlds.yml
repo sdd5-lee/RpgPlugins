@@ -1,4 +1,5 @@
-# 이야기 속의 세계. 구역과 도착하는 곳은 맵을 만든 뒤 게임 안에서 /퀘스트관리 → 세계에서 정합니다.
+# 이야기 속의 세계. 구역과 도착하는 곳은 만들어 둔 아홉 세계 맵에 맞춰져 있습니다.
+# 다른 맵을 쓰면 게임 안에서 /퀘스트관리 → 세계에서 다시 정합니다.
 #   levels: 화면에 보일 레벨
 #   open: true면 처음부터 열려 있습니다. 아니면 퀘스트의 보상 {type: world, world: 이름} 으로 엽니다
 #   ember: true면 불씨가 있습니다
@@ -15,6 +16,7 @@ midgard:
   ember: true
   areas:
     - {world: world, from: [-30000000, -64, -30000000], to: [30000000, 320, 30000000]}
+  arrival: {world: world, x: 0.5, y: 77, z: 60.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -24,6 +26,9 @@ alfheim:
   icon: PINK_PETALS
   levels: 20~40
   ember: true
+  areas:
+    - {world: world_rpg_alfheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_alfheim, x: 0.5, y: 68, z: 240.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -33,6 +38,9 @@ nidavellir:
   icon: RAW_IRON
   levels: 30~50
   ember: true
+  areas:
+    - {world: world_rpg_nidavellir, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_nidavellir, x: 0.5, y: 151, z: 62.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -42,6 +50,9 @@ vanaheim:
   icon: OAK_BOAT
   levels: 20~75
   ember: true
+  areas:
+    - {world: world_rpg_vanaheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_vanaheim, x: 0.5, y: 68, z: 284.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -51,6 +62,9 @@ niflheim:
   icon: BLUE_ICE
   levels: 15~70
   ember: true
+  areas:
+    - {world: world_rpg_niflheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_niflheim, x: 0.5, y: 71, z: 366.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -60,6 +74,9 @@ helheim:
   icon: SOUL_LANTERN
   levels: 60~70
   ember: true
+  areas:
+    - {world: world_rpg_helheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_helheim, x: 0.5, y: 73, z: 322.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -69,6 +86,9 @@ jotunheim:
   icon: SNOW_BLOCK
   levels: 70~85
   ember: true
+  areas:
+    - {world: world_rpg_jotunheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_jotunheim, x: 200.5, y: 95, z: 224.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -78,6 +98,9 @@ muspelheim:
   icon: MAGMA_BLOCK
   levels: 80~99
   ember: true
+  areas:
+    - {world: world_rpg_muspelheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_muspelheim, x: 0.5, y: 77, z: 408.5, yaw: 180}
   complete: {monsters: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -85,5 +108,8 @@ muspelheim:
 asgard:
   name: 아스가르드
   icon: GOLD_BLOCK
+  areas:
+    - {world: world_rpg_asgard, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
+  arrival: {world: world_rpg_asgard, x: 0.5, y: 125, z: 316.5, yaw: 180}
   complete-rewards:
     - {type: stat-points, amount: 5}
