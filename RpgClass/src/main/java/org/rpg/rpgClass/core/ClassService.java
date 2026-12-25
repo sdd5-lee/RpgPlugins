@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /** 직업 선택, 전직, 직업 보너스를 관리한다. {@link #shown}을 빼고는 메인 스레드에서만 쓴다. */
