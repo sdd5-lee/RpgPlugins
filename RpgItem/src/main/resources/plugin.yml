@@ -23,8 +23,8 @@ commands:
     usage: "/제작관리 <생성|수정|재료추가|가격|장소|조각교환|삭제|목록|열기|리로드>"
     permission: rpgitem.admin
   장비관리:
-    description: "장비, 재료, 룬을 지급하고 확인합니다."
-    usage: "/장비관리 <지급|목록|정보|재료등록|재료삭제|리로드>"
+    description: "장비를 만들고 고치며, 장비, 재료, 룬을 지급합니다."
+    usage: "/장비관리 <생성|수정|복사|지급|목록|정보|재료등록|재료삭제|리로드>"
     permission: rpgitem.admin
 permissions:
   rpgitem.use:
@@ -32,4 +32,7 @@ permissions:
     default: true
   rpgitem.admin:
     description: "RpgItem의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
+  rpgitem.admin.console:
+    description: "장비의 명령어를 콘솔 권한으로 실행하게 바꿀 수 있는 권한입니다."
     default: op

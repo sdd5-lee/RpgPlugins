@@ -22,7 +22,7 @@ public sealed interface ItemDef {
 
     /**
      * @param weaponType 무기나 방패가 아니면 null
-     * @param effects    고유 효과. 전설과 신화가 아니면 비어 있다
+     * @param effects    능력
      * @param model      리소스팩의 아이템 모델. 없으면 null
      */
     record Equipment(String id, String name, Material material, Grade grade, EquipSlot slot, WeaponType weaponType,

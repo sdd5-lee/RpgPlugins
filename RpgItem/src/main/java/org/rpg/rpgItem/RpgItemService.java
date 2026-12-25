@@ -8,6 +8,7 @@ import org.rpg.rpgItem.api.RpgItemApi;
 import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.ItemDef;
+import org.rpg.rpgItem.content.Trigger;
 import org.rpg.rpgItem.equip.EffectEngine;
 import org.rpg.rpgItem.equip.EquipmentTracker;
 import org.rpg.rpgItem.item.ItemFactory;
@@ -62,7 +63,8 @@ record RpgItemService(Supplier<Content> content, ItemFactory items, EquipmentTra
 
     @Override
     public void trigger(Player player, String trigger, LivingEntity target) {
-        effects.trigger(player, trigger, target);
+        Trigger found = Trigger.find(trigger);
+        if (found != null) effects.trigger(player, found, target);
     }
 
     @Override

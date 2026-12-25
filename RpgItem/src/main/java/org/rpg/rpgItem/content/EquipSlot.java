@@ -36,6 +36,14 @@ public enum EquipSlot {
         return "rpgitem:" + id();
     }
 
+    /** 바닐라 부위에 맞는 장비 부위. 갑옷과 보조 손이 아니면 무기. */
+    public static EquipSlot of(EquipmentSlot bukkit) {
+        for (EquipSlot slot : values()) {
+            if (slot.bukkit == bukkit) return slot;
+        }
+        return MAINHAND;
+    }
+
     /** 없으면 null. */
     public static EquipSlot find(String text) {
         for (EquipSlot slot : values()) {
