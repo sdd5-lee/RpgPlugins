@@ -1,9 +1,8 @@
 package org.rpg.rpgQuest.quest;
 
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
+import org.rpg.rpgCore.api.ActionBar;
 import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Objective;
@@ -236,7 +235,7 @@ public final class QuestService {
         players.get(player).setCount(quest.id(), objective.key(), count(player, quest, objective) + 1);
         players.changed(player);
         String text = "§e" + quest.name() + " §7· " + goalText(player, quest, objective);
-        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacy(text));
+        ActionBar.send(player, text);
         checkReady(player, quest);
     }
 

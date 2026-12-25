@@ -1,7 +1,5 @@
 package org.rpg.rpgSkill.hotbar;
 
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
@@ -23,6 +21,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
+import org.rpg.rpgCore.api.ActionBar;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillDefinition;
 
@@ -109,7 +108,7 @@ public final class HotbarListener implements Listener {
         // 취소하면 서버가 지금 손의 위치를 다시 보내므로, 물약 칸에서 눌러도 무기로 돌아온다
         player.getInventory().setHeldItemSlot(WEAPON_SLOT);
         String problem = service.pressSlot(player, event.getNewSlot() - FIRST_SLOT);
-        if (problem != null) player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacy("§c" + problem));
+        if (problem != null) ActionBar.send(player, "§c" + problem);
     }
 
     // ==========================================

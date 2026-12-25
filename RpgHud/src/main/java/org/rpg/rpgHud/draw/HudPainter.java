@@ -1,0 +1,116 @@
+package org.rpg.rpgHud.draw;
+
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.TextComponent;
+
+import java.util.List;
+import java.util.StringJoiner;
+
+/** 화면 아래 한 줄(액션바)을 그린다. 가로 0은 화면의 가운데다. */
+public final class HudPainter {
+
+    private static final String[] TIERS = {"", "", " II", " III"};
+
+    private static final int FRAME_X = -91;
+    private static final int HEART_X = -95;
+    private static final int FILL_X = -80;
+    private static final int SLOTS = 5;
+    private static final int SLOT_WIDTH = 18;
+    private static final int BUFF_X = -91;
+    private static final int DEBUFF_X = 75;
+
+    private final Sprites sprites;
+    private final TextWidth widths;
+
+    public HudPainter(Sprites sprites, TextWidth widths) {
+        this.sprites = sprites;
+        this.widths = widths;
+    }
+
+    /** 리소스팩을 받은 유저에게 보낼 글. */
+    public BaseComponent paint(HudFrame frame) {
+        String message = frame.message() == null ? "" : frame.message();
+        // 클라이언트가 글 전체를 가운데에 놓는다. 그림은 놓은 뒤에 제자리로 돌아오므로 안내의 너비만 센다
+        int start = -(widths.of(message, sprites.glyphs) / 2);
+        Canvas canvas = new Canvas(sprites.glyphs, start);
+        if (frame.health() != null) paint(canvas, frame.health());
+        paint(canvas, frame.buffs(), BUFF_X, SLOT_WIDTH);
+        paint(canvas, frame.debuffs(), DEBUFF_X, -SLOT_WIDTH);
+        return canvas.move(start).finish(message.isEmpty() ? null : TextComponent.fromLegacy(message));
+    }
+
+    private void paint(Canvas canvas, HudFrame.Health health) {
+        canvas.put(FRAME_X, sprites.healthFrame);
+        Sprites.fill(canvas, sprites.health(health.danger() ? Sprites.Fill.DANGER : Sprites.Fill.HEALTH), FILL_X, FILL_X + health.fill());
+        Sprites.fill(canvas, sprites.health(Sprites.Fill.HEAL), FILL_X + health.fill(), FILL_X + health.heal());
+        Sprites.fill(canvas, sprites.health(Sprites.Fill.TRAIL), FILL_X + Math.max(health.fill(), health.heal()), FILL_X + health.trail());
+        Sprites.fill(canvas, sprites.shield, FILL_X, FILL_X + health.shield());
+        canvas.put(FRAME_X, sprites.healthGloss).put(HEART_X, sprites.heart);
+        String number = sprites.number(health.number());
+        canvas.shadow(true).put(FILL_X + (HudFrame.HEALTH_WIDTH - widths.of(number, sprites.glyphs)) / 2 + 1, number).shadow(false);
+    }
+
+    private void paint(Canvas canvas, List<HudFrame.Buff> buffs, int first, int step) {
+        boolean many = buffs.size() > SLOTS;
+        int shown = many ? SLOTS - 1 : buffs.size();
+        for (int i = 0; i < shown; i++) paint(canvas, buffs.get(i), first + i * step);
+        if (many) label(canvas, "+" + (buffs.size() - shown), first + shown * step);
+    }
+
+    private void paint(Canvas canvas, HudFrame.Buff buff, int x) {
+        canvas.put(x, sprites.icon(buff.id(), buff.harmful()).big());
+        if (buff.shade() > 0) canvas.put(x, sprites.shades[buff.shade() - 1]);
+        if (buff.tier() > 1) canvas.put(x, sprites.tiers[Math.min(buff.tier(), sprites.tiers.length) - 1]);
+        if (buff.blink()) canvas.put(x, sprites.blink);
+        if (!buff.label().isEmpty()) label(canvas, buff.label(), x);
+    }
+
+    /** 숫자의 검은 테두리가 겹치게 한 칸씩 당겨 쓴다. */
+    private void label(Canvas canvas, String text, int slot) {
+        String glyphs = sprites.label(text);
+        int x = slot + (Sprites.ICON_SIZE - (glyphs.length() * 4 + 1)) / 2;
+        for (int i = 0; i < glyphs.length(); i++) canvas.put(x + i * 4, glyphs.charAt(i));
+    }
+
+    /** 리소스팩이 없는 유저에게 보낼 글. 안내가 있으면 안내만 보여 준다. */
+    public static BaseComponent paintText(HudFrame frame) {
+        if (frame.message() != null) return TextComponent.fromLegacy(frame.message());
+        StringJoiner parts = new StringJoiner("  ");
+        if (frame.health() != null) parts.add((frame.health().danger() ? "§4" : "§c") + "❤ §f" + frame.health().number());
+        frame.buffs().forEach(buff -> parts.add("§a▲" + describe(buff)));
+        frame.debuffs().forEach(buff -> parts.add("§c▼" + describe(buff)));
+        return TextComponent.fromLegacy(parts.toString());
+    }
+
+    private static String describe(HudFrame.Buff buff) {
+        return buff.name() + tier(buff.tier()) + (buff.label().isEmpty() ? "" : " §7" + buff.label());
+    }
+
+    /** 이름 뒤에 붙이는 단계. 1단계는 쓰지 않는다. */
+    public static String tier(int tier) {
+        return TIERS[Math.clamp(tier, 0, TIERS.length - 1)];
+    }
+
+    /** 이름과 함께 글 안에 넣는 작은 그림. */
+    public String smallIcon(String buff, boolean harmful) {
+        return "§f" + sprites.icon(buff, harmful).small();
+    }
+
+    // ==========================================
+    // 몬스터 머리 위
+    // ==========================================
+
+    public static final int MONSTER_WIDTH = 60;
+    private static final int MONSTER_BORDER = 2;
+
+    /** @param fill  남은 체력. 0부터 {@value #MONSTER_WIDTH}까지 */
+    public String monsterBar(boolean elite, int fill, int trail) {
+        // 클라이언트가 떠 있는 글자를 가운데에서 오른쪽으로 한 칸 밀어 그리므로 한 칸 왼쪽에 놓는다
+        int frame = -1;
+        int inside = frame + MONSTER_BORDER;
+        Canvas canvas = new Canvas(sprites.glyphs, 0).put(frame, elite ? sprites.eliteFrame : sprites.monsterFrame);
+        Sprites.fill(canvas, elite ? sprites.eliteFill : sprites.monsterFill, inside, inside + fill);
+        Sprites.fill(canvas, sprites.monsterTrail, inside + fill, inside + trail);
+        return canvas.move(MONSTER_WIDTH + 2 * MONSTER_BORDER).text();
+    }
+}

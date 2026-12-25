@@ -644,6 +644,11 @@ public final class StatService implements RpgStatApi {
     }
 
     @Override
+    public double getShield(LivingEntity target) {
+        return shield(target);
+    }
+
+    @Override
     public boolean canUseSkill(LivingEntity entity) {
         return !state(entity).isRestricted(BuffDefinition.Restriction.SKILL);
     }
