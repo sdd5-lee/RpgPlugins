@@ -1,0 +1,34 @@
+# 미드가르드의 몬스터. 이름은 MythicMobs의 몬스터 이름과 같아야 합니다.
+# 겉모습과 스킬은 plugins/MythicMobs/packs/RpgMob/files/midgard.mob.yml 에 있습니다.
+#   role: config.yml의 roles / level: 만들 때 생각한 레벨 / stats, exp, money: 역할 값에 곱하는 배율
+#   attack-kind: physical 또는 magic / immune: 걸리지 않는 효과의 이름이나 분류
+#   drops: item 또는 items(하나를 골라 준다), chance(%), amount(1 또는 1~2), luck(amount, chance, none)
+# 사냥터의 일반 몬스터가 모두 떨어뜨리는 재료는 grounds.yml에 적습니다.
+
+hungry_wolf:
+  role: fast
+  level: [1, 10]
+
+forest_bandit:
+  role: melee
+  level: [1, 10]
+
+bandit_hunter:
+  role: ranged
+  level: [10, 20]
+
+moss_troll:
+  role: tank
+  level: [10, 30]
+
+risen_warrior:
+  role: melee
+  level: [20, 30]
+
+draugr_sentinel:
+  role: elite
+  level: [20, 30]
+  drops:
+    - {item: "rpgitem:draugr_flame", chance: 50, amount: 1, luck: amount}
+    - {item: "rpgitem:uruz_2", chance: 10, amount: 1, luck: chance}
+    - {item: "rpgitem:uruz_3", chance: 2, amount: 1, luck: chance}

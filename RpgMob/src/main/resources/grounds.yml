@@ -1,0 +1,48 @@
+# 사냥터. 구역(area)과 스폰은 맵을 만든 뒤 게임 안에서 /사냥터관리 로 정합니다.
+#   level: 권장 레벨. 스폰을 만들 때 몬스터의 레벨 범위로도 씁니다
+#   max-mobs: 한도 = base + per-player x (안에 있는 유저 수 - 1), 최대 limit. 정예는 세지 않습니다
+#   area: {world: world, from: [x, y, z], to: [x, y, z]}
+#   drops: 이 사냥터의 일반 몬스터가 모두 떨어뜨립니다. 형식은 mobs 폴더의 파일과 같습니다
+
+# 첫 테스트 버전에서는 이곳에 미드가르드의 일반 몬스터 5종과 정예 1종을 모두 넣습니다.
+front_hill:
+  name: 시작마을 앞산
+  level: [1, 10]
+  max-mobs: {base: 20, per-player: 5, limit: 50}
+  drops:
+    - {item: "rpgitem:tough_strap", chance: 30, amount: 1, luck: amount}
+    - {item: "rpgitem:uruz_1", chance: 3, amount: 1, luck: chance}
+    - {item: "rpgitem:uruz_2", chance: 0.5, amount: 1, luck: chance}
+    - items:
+        - "rpgitem:traveler_sword"
+        - "rpgitem:traveler_greatsword"
+        - "rpgitem:traveler_axe"
+        - "rpgitem:traveler_bow"
+        - "rpgitem:traveler_staff"
+        - "rpgitem:traveler_spear"
+        - "rpgitem:traveler_shield"
+        - "rpgitem:traveler_mace"
+        - "rpgitem:traveler_helmet"
+        - "rpgitem:traveler_chestplate"
+        - "rpgitem:traveler_leggings"
+        - "rpgitem:traveler_boots"
+      chance: 2
+      luck: chance
+
+mist_swamp:
+  name: 안개 늪
+  level: [10, 20]
+  max-mobs: {base: 20, per-player: 5, limit: 50}
+  drops:
+    - {item: "rpgitem:mossy_stone", chance: 30, amount: 1, luck: amount}
+    - {item: "rpgitem:uruz_1", chance: 3, amount: 1, luck: chance}
+    - {item: "rpgitem:uruz_2", chance: 0.5, amount: 1, luck: chance}
+
+old_battlefield:
+  name: 옛 전장의 언덕
+  level: [20, 30]
+  max-mobs: {base: 20, per-player: 5, limit: 50}
+  drops:
+    - {item: "rpgitem:rusty_blade_shard", chance: 30, amount: 1, luck: amount}
+    - {item: "rpgitem:uruz_1", chance: 3, amount: 1, luck: chance}
+    - {item: "rpgitem:uruz_2", chance: 0.5, amount: 1, luck: chance}
