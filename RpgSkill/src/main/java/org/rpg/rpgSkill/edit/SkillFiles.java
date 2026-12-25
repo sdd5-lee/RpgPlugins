@@ -2,17 +2,13 @@ package org.rpg.rpgSkill.edit;
 
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.rpg.rpgCore.api.RpgCoreApi;
-import org.rpg.rpgCore.menu.PagedMenu;
 import org.rpg.rpgCore.settings.ConfigFile;
 import org.rpg.rpgCore.settings.Editing;
 import org.rpg.rpgCore.settings.Field;
 import org.rpg.rpgCore.settings.Fields;
-import org.rpg.rpgCore.settings.SectionListMenu;
+import org.rpg.rpgCore.settings.FileListMenu;
 import org.rpg.rpgCore.settings.SettingsPage;
 import org.rpg.rpgSkill.player.Settings;
 import org.rpg.rpgSkill.player.SkillService;
@@ -21,7 +17,6 @@ import org.rpg.rpgStat.api.RpgStatApi;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -183,7 +178,8 @@ public final class SkillFiles {
     private List<Field> fields() {
         Editing editing = new Editing(plugin, core, PERMISSION);
         return List.of(
-                Fields.link("스킬", Material.ENCHANTED_BOOK, (player, back) -> new FileMenu(editing, back).open(player),
+                Fields.link("스킬", Material.ENCHANTED_BOOK, (player, back) -> new FileListMenu(editing, "§8스킬 파일", () -> skills,
+                        () -> fields.type(config.get().getInt("default-max-level", 20)), back).open(player),
                         "수치, 조건, 설명을 고치거나 새로 만듭니다.", "비슷한 스킬을 복사하면 쉽습니다."),
                 Fields.integer("points-per-level", "레벨마다 스킬 포인트", 2, 0, 1000, "줄이면 이미 더 많이 쓴 유저는 모두 되돌아갑니다."),
                 Fields.integer("default-max-level", "스킬의 최고 레벨", 20, 1, 1000, "최고 레벨을 따로 정하지 않은 스킬에 씁니다."),
@@ -192,37 +188,5 @@ public final class SkillFiles {
                 Fields.toggle("combat-lock", "전투 중 장착 바꾸기 막기", true),
                 Fields.areas("respec-areas", "포인트를 되돌리는 마을 구역", "없으면 전투 중만 아니면 어디서나 됩니다."),
                 Fields.materials("weapon-items", "스킬이 나가는 바닐라 무기", "직업 플러그인이 있으면 직업 무기를 대신 봅니다.", "*_SWORD처럼 적으면 끝이 같은 것을 모두 씁니다."));
-    }
-
-    /** 스킬 파일을 고르는 창. */
-    private final class FileMenu extends PagedMenu<String> {
-
-        private final Editing editing;
-
-        private FileMenu(Editing editing, Runnable back) {
-            super(editing.plugin(), "§8스킬 파일", back);
-            this.editing = editing;
-        }
-
-        @Override
-        protected List<String> entries(Player player) {
-            return List.copyOf(skills.keySet());
-        }
-
-        @Override
-        protected ItemStack icon(Player player, String name) {
-            ConfigurationSection content = skills.get(name).get();
-            List<String> names = content.getKeys(false).stream().map(id -> content.getString(id + ".name", id)).toList();
-            List<String> lore = new ArrayList<>(List.of("§7스킬 " + names.size() + "개"));
-            names.stream().limit(8).forEach(skill -> lore.add("§8- §f" + skill));
-            return button(Material.BOOKSHELF, "§b" + name, lore);
-        }
-
-        @Override
-        protected void onPick(Player player, String name, ClickType click) {
-            ConfigFile file = skills.get(name);
-            if (file == null) refresh(player);
-            else new SectionListMenu(editing, "§8" + name, file, fields.type(config.get().getInt("default-max-level", 20)), () -> show(player)).open(player);
-        }
     }
 }

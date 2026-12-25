@@ -56,7 +56,12 @@ public final class SectionListMenu extends PagedMenu<String> {
     }
 
     private void edit(Player player, String id) {
-        new SettingsMenu(editing, "§8" + type.noun() + ": " + id, node.entry(id), type.fields(), () -> show(player)).open(player);
+        edit(player, editing, node, type, id, () -> show(player));
+    }
+
+    /** 목록을 거치지 않고 항목 하나를 고치는 창을 연다. */
+    public static void edit(Player player, Editing editing, Node node, SectionType type, String id, Runnable back) {
+        new SettingsMenu(editing, "§8" + type.noun() + ": " + id, node.entry(id), type.fields(), back).open(player);
     }
 
     @Override
@@ -73,8 +78,9 @@ public final class SectionListMenu extends PagedMenu<String> {
 
     private void create(Player player, String question, Consumer<ConfigurationSection> fill) {
         ChatPrompt.ask(plugin(), player, question + " 띄어쓰기와 점은 쓸 수 없습니다.", id -> {
-            boolean made = SettingsMenu.guard(editing, player, () -> {
+            boolean made = editing.run(player, () -> {
                 if (!ID.matcher(id).matches()) throw new IllegalArgumentException("이름에는 글자, 숫자, -, _만 쓸 수 있습니다.");
+                type.check().accept(id);
                 node.change(section -> {
                     if (section.contains(id)) throw new IllegalArgumentException("이미 있는 이름입니다: " + id);
                     ConfigurationSection draft = Sections.copy(null);
@@ -89,7 +95,7 @@ public final class SectionListMenu extends PagedMenu<String> {
 
     private void remove(Player player, String id) {
         new ConfirmMenu(plugin(), "§8" + id, "§c" + type.noun() + " " + id + "을(를) 지울까요?", type.warning(), () -> {
-            SettingsMenu.guard(editing, player, () -> node.change(section -> section.set(id, null)));
+            editing.run(player, () -> node.change(section -> section.set(id, null)));
             show(player);
         }, () -> show(player)).open(player);
     }

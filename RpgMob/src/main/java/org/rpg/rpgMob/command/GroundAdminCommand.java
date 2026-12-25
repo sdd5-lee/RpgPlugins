@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 import org.rpg.rpgMob.RpgMob;
 import org.rpg.rpgMob.content.MobDef;
 import org.rpg.rpgMob.ground.Ground;
-import org.rpg.rpgMob.gui.DropMenu;
 import org.rpg.rpgMob.mob.MobEngine;
 
 import java.util.Arrays;
@@ -26,7 +25,7 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
     private static final int MAX_MOBS = 500;
     private static final int DEFAULT_COOLDOWN = 10;
     private static final int MAX_COOLDOWN = 86400;
-    private static final List<String> SUBCOMMANDS = List.of("목록", "생성", "구역", "높이", "최대", "스폰", "스폰목록", "스폰삭제", "드롭");
+    private static final List<String> SUBCOMMANDS = List.of("목록", "설정", "생성", "구역", "높이", "최대", "스폰", "스폰목록", "스폰삭제", "드롭");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -43,6 +42,10 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
         if (args.length == 0) return false;
         switch (args[0]) {
             case "목록" -> list(sender);
+            case "설정" -> {
+                if (args.length != 2) return false;
+                plugin.menus().openGround(Args.self(sender), args[1]);
+            }
             case "생성" -> {
                 if (args.length < 5) return false;
                 create(sender, args);
@@ -88,9 +91,7 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
             }
             case "드롭" -> {
                 if (args.length != 2) return false;
-                plugin.grounds().store().require(args[1]);
-                Player player = Args.self(sender);
-                new DropMenu<>(plugin, plugin.grounds().store(), args[1], Ground::drops, plugin.items()).open(player);
+                plugin.menus().openGroundDrops(Args.self(sender), args[1]);
             }
             default -> {
                 return false;
@@ -114,7 +115,7 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
         int min = Args.whole(args[2], 1, MAX_LEVEL);
         int max = Args.whole(args[3], min, MAX_LEVEL);
         String name = String.join(" ", Arrays.copyOfRange(args, 4, args.length));
-        plugin.addGround(id, section -> {
+        plugin.files().addGround(id, section -> {
             section.set("name", name);
             section.set("level", List.of(min, max));
             maxMobs(section, 20, 5, 50);
@@ -155,14 +156,13 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
         int max = Args.whole(args[3], 1, MAX_MOBS);
         int cooldown = args.length == 5 ? Args.whole(args[4], 1, MAX_COOLDOWN) : DEFAULT_COOLDOWN;
         Location at = Args.self(sender).getLocation();
-        if (!ground.contains(at)) throw new IllegalArgumentException("사냥터 구역 안에서 만들어 주세요.");
-        String name = plugin.spawns().engine().createSpawner(ground.id(), def.id(), at, max, ground.minLevel(), ground.maxLevel(), cooldown);
+        String name = plugin.createSpawner(ground, def, at, max, cooldown);
         sender.sendMessage(PREFIX + name + " 스포너를 만들었습니다. " + ground.minLevel() + "~" + ground.maxLevel() + "레벨, 최대 " + max + "마리, " + cooldown + "초마다");
     }
 
     private static void help(CommandSender sender) {
         sender.sendMessage(PREFIX + "명령어");
-        sender.sendMessage("§f/사냥터관리 목록");
+        sender.sendMessage("§f/사냥터관리 목록, 설정 <사냥터> §7창에서 고치기");
         sender.sendMessage("§f/사냥터관리 생성 <이름> <최소 레벨> <최대 레벨> <보이는 이름>");
         sender.sendMessage("§f/사냥터관리 구역 <사냥터> <1|2> §7서 있는 곳이 모서리");
         sender.sendMessage("§f/사냥터관리 높이 <사냥터> <아래> <위>");

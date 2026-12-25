@@ -23,8 +23,27 @@ public record Editing(Plugin plugin, RpgCoreApi core, List<String> permissions) 
         this(plugin, core, List.of(permission));
     }
 
-    boolean allows(Player player) {
+    public boolean allows(Player player) {
         return permissions.stream().allMatch(player::hasPermission);
+    }
+
+    /**
+     * 권한을 다시 확인하고 바꾼다. 규칙에 맞지 않으면({@link IllegalArgumentException}) 유저에게 이유를 알린다.
+     *
+     * @return 바꿨으면 true
+     */
+    public boolean run(Player player, Runnable change) {
+        if (!allows(player)) {
+            player.sendMessage("§c[설정] 고칠 권한이 없습니다.");
+            return false;
+        }
+        try {
+            change.run();
+            return true;
+        } catch (IllegalArgumentException e) {
+            player.sendMessage("§c[설정] " + e.getMessage());
+            return false;
+        }
     }
 
     /** 권한이 하나 더 필요한 창. null이면 그대로다. */

@@ -57,7 +57,7 @@ final class EntrySetsMenu extends PagedMenu<String> {
             return;
         }
         new ConfirmMenu(plugin(), "§8" + id, "§c" + kind.noun + " 묶음 " + id + "을(를) 지울까요?", List.of(), () -> {
-            SettingsMenu.guard(editing, player, () -> node.change((ConfigurationSection section) -> section.set(id, null)));
+            editing.run(player, () -> node.change((ConfigurationSection section) -> section.set(id, null)));
             show(player);
         }, () -> show(player)).open(player);
     }

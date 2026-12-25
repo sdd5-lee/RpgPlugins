@@ -5,6 +5,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.menu.Menu;
 
 import java.util.ArrayList;
@@ -405,11 +406,7 @@ public final class Fields {
                 if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
                     menu.ask(player, "아이템 이름을 입력하세요. 예: minecraft:bread, rpgitem:uruz_1", text -> set(menu, text));
                 } else {
-                    menu.pick(player, item -> {
-                        String id = menu.editing().core().findItemId(item);
-                        if (id == null) throw new IllegalArgumentException("다시 만들 수 없는 아이템입니다. 이름이나 인챈트를 붙인 아이템은 /장비관리 재료등록으로 먼저 등록해 주세요.");
-                        set(menu, id);
-                    });
+                    menu.pick(player, item -> set(menu, itemId(menu.editing().core(), item)));
                 }
             }
 
@@ -421,6 +418,56 @@ public final class Fields {
             @Override
             protected void fill(ConfigurationSection draft) {
                 if (!draft.contains(path)) draft.set(path, fallback);
+            }
+        };
+    }
+
+    /** @throws IllegalArgumentException 이름으로 다시 만들 수 없는 아이템이면 */
+    public static String itemId(RpgCoreApi core, ItemStack item) {
+        String id = core.findItemId(item);
+        if (id == null) throw new IllegalArgumentException("다시 만들 수 없는 아이템입니다. 이름이나 인챈트를 붙인 아이템은 /장비관리 재료등록으로 먼저 등록해 주세요.");
+        return id;
+    }
+
+    /** {@code [최소, 최대]}. 채팅으로 1~10처럼 적는다. */
+    public static Field range(String path, String name, int min, int max, String... help) {
+        return new ValueField(path, name, help) {
+            @Override
+            String value(ConfigurationSection now) {
+                List<String> range = Sections.list(now, path).stream().map(String::valueOf).distinct().toList();
+                return range.isEmpty() ? "§c입력해 주세요" : String.join("~", range);
+            }
+
+            @Override
+            Material material(ConfigurationSection now) {
+                return Material.PAPER;
+            }
+
+            @Override
+            List<String> controls() {
+                return List.of("§8클릭: 채팅으로 입력. 예: 1~10");
+            }
+
+            @Override
+            protected void click(SettingsMenu menu, Player player, ClickType click) {
+                menu.ask(player, name + "을(를) 입력하세요. 예: 1~10", text -> {
+                    List<Integer> range = parse(text);
+                    menu.node().change(section -> section.set(path, range));
+                });
+            }
+
+            private List<Integer> parse(String text) {
+                String[] parts = text.split("~", 2);
+                int low;
+                int high;
+                try {
+                    low = Integer.parseInt(parts[0].strip());
+                    high = Integer.parseInt(parts[parts.length - 1].strip());
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("5나 1~10처럼 정수로 적어 주세요: " + text);
+                }
+                if (low < min || high > max || low > high) throw new IllegalArgumentException(name + "에는 " + min + "부터 " + max + "까지, 작은 수를 먼저 적습니다: " + text);
+                return List.of(low, high);
             }
         };
     }
@@ -452,7 +499,9 @@ public final class Fields {
             @Override
             protected void click(SettingsMenu menu, Player player, ClickType click) {
                 List<Field> toggles = new ArrayList<>();
-                options.get().forEach((id, label) -> toggles.add(new ChoiceToggle(path, id, label)));
+                Map<String, String> all = new LinkedHashMap<>(options.get());
+                menu.node().get().getStringList(path).forEach(id -> all.putIfAbsent(id, id)); // 파일에 직접 적은 것도 끌 수 있게 한다
+                all.forEach((id, label) -> toggles.add(new ChoiceToggle(path, id, label)));
                 new SettingsMenu(menu.editing(), "§8" + name, menu.node(), toggles, menu.returnTo(player)).open(player);
             }
         };
@@ -487,20 +536,25 @@ public final class Fields {
 
     /** 채팅으로 하나씩 더하는 글자 목록. */
     public static Field texts(String path, String name, String... help) {
-        return new TextsField(path, name, false, help);
+        return new TextsField(path, name, TextListMenu.Kind.TEXT, help);
     }
 
     /** 바닐라 아이템 종류의 목록. 인벤토리에서 고르거나 {@code *_SWORD}처럼 직접 적는다. */
     public static Field materials(String path, String name, String... help) {
-        return new TextsField(path, name, true, help);
+        return new TextsField(path, name, TextListMenu.Kind.MATERIAL, help);
+    }
+
+    /** RpgCore의 아이템 이름의 목록. 인벤토리에서 고른다. */
+    public static Field items(String path, String name, String... help) {
+        return new TextsField(path, name, TextListMenu.Kind.ITEM, help);
     }
 
     private static final class TextsField extends ValueField {
-        private final boolean items;
+        private final TextListMenu.Kind kind;
 
-        private TextsField(String path, String name, boolean items, String... help) {
+        private TextsField(String path, String name, TextListMenu.Kind kind, String... help) {
             super(path, name, help);
-            this.items = items;
+            this.kind = kind;
         }
 
         @Override
@@ -511,7 +565,7 @@ public final class Fields {
 
         @Override
         Material material(ConfigurationSection now) {
-            return items ? Material.CHEST : Material.BOOKSHELF;
+            return kind == TextListMenu.Kind.TEXT ? Material.BOOKSHELF : Material.CHEST;
         }
 
         @Override
@@ -521,7 +575,7 @@ public final class Fields {
 
         @Override
         protected void click(SettingsMenu menu, Player player, ClickType click) {
-            new TextListMenu(menu.editing(), "§8" + name, menu.node(), path, items, menu.returnTo(player)).open(player);
+            new TextListMenu(menu.editing(), "§8" + name, menu.node(), path, kind, menu.returnTo(player)).open(player);
         }
     }
 
@@ -650,6 +704,12 @@ public final class Fields {
     public static Field areas(String path, String name, String... help) {
         return button(Material.FILLED_MAP, name, now -> List.of("§f" + Sections.list(now, path).size() + "곳"),
                 (menu, player) -> new AreaListMenu(menu.editing(), "§8" + name, menu.node(), path, menu.returnTo(player)).open(player), help);
+    }
+
+    /** 구역 하나. 아직 정하지 않았으면 두 모서리에 직접 가서 정한다. */
+    public static Field area(String path, String name, String... help) {
+        return button(Material.FILLED_MAP, name, now -> List.of(now.isConfigurationSection(path) ? "§f" + AreaListMenu.describe(now.getConfigurationSection(path)) : "§7정하지 않음"),
+                (menu, player) -> AreaListMenu.openOne(menu, player, path, name), help);
     }
 
     /** 다른 창을 여는 버튼. {@code open}은 유저와 뒤로 갈 때 할 일을 받는다. */
