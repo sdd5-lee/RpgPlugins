@@ -9,6 +9,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
+import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgMob.content.DefinitionStore;
@@ -67,6 +68,12 @@ public final class MobListener implements Listener {
     private MobDef definition(LivingEntity entity) {
         MobMark mark = entity instanceof Player ? null : MobMark.read(entity);
         return mark == null ? null : mobs.get(mark.id());
+    }
+
+    // 길들인 늑대는 죽지 않는 한 남아서 사냥터의 몬스터 수 한도를 계속 차지한다. MythicMobs는 이것을 막지 않는다
+    @EventHandler(ignoreCancelled = true)
+    public void onTame(EntityTameEvent event) {
+        if (definition(event.getEntity()) != null) event.setCancelled(true);
     }
 
     @EventHandler
