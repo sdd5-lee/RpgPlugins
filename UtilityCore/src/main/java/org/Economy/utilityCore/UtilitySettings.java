@@ -19,6 +19,11 @@ public final class UtilitySettings {
     static final String RESPAWN = "spawn";
     static final String RETURN = "return_spawn";
     static final String RESPAWN_ENABLED = "spawn.enabled";
+    static final String RETURN_SECONDS = "return_ticket.cast-seconds";
+    public static final String SCANNER_ENABLED = "ore_scanner.enabled";
+
+    static final int DEFAULT_RETURN_SECONDS = 5;
+    static final int MAX_RETURN_SECONDS = 60;
 
     /** 켜질 때 월드가 아직 없을 수 있으므로 월드는 이름으로 둔다. */
     private record Place(String world, double x, double y, double z, float yaw, float pitch) {
@@ -40,6 +45,8 @@ public final class UtilitySettings {
     private boolean respawnEnabled = true;
     private Place respawn;
     private Place returnPlace;
+    private int returnSeconds;
+    private boolean scannerEnabled;
 
     public UtilitySettings(JavaPlugin plugin, EnchantManager enchants) {
         this.enchants = enchants;
@@ -69,10 +76,19 @@ public final class UtilitySettings {
         boolean enabled = yaml.getBoolean(RESPAWN_ENABLED, true);
         Place nextRespawn = Place.read(yaml, RESPAWN);
         Place nextReturn = Place.read(yaml, RETURN);
+        int seconds = yaml.getInt(RETURN_SECONDS, DEFAULT_RETURN_SECONDS);
+        if (seconds < 0 || seconds > MAX_RETURN_SECONDS) {
+            problems.accept(RETURN_SECONDS + "에는 0부터 " + MAX_RETURN_SECONDS + "까지 쓸 수 있습니다: " + seconds);
+            seconds = DEFAULT_RETURN_SECONDS;
+        }
+        int nextSeconds = seconds;
+        boolean scanner = yaml.getBoolean(SCANNER_ENABLED, false);
         return () -> {
             respawnEnabled = enabled;
             respawn = nextRespawn;
             returnPlace = nextReturn;
+            returnSeconds = nextSeconds;
+            scannerEnabled = scanner;
             if (enchants.setValues(values)) Bukkit.getOnlinePlayers().forEach(enchants::refreshPlayer);
         };
     }
@@ -106,6 +122,16 @@ public final class UtilitySettings {
 
     public void setReturnPlace(Location location) {
         write(RETURN, location);
+    }
+
+    /** 귀환권을 쓰고 이동할 때까지 걸리는 시간. 0이면 바로 이동한다. */
+    public int getReturnSeconds() {
+        return returnSeconds;
+    }
+
+    /** 광물 탐지기를 쓸 수 있는지. */
+    public boolean isScannerEnabled() {
+        return scannerEnabled;
     }
 
     private void write(String path, Location location) {

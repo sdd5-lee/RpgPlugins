@@ -1,13 +1,12 @@
 package org.Economy.utilityCore.manager;
 
 import org.Economy.utilityCore.UtilityCore;
+import org.Economy.utilityCore.YamlFiles;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -42,10 +41,7 @@ public class RandomBoxBlockManager {
     public void load() {
         blockDataMap.clear();
         file = new File(plugin.getDataFolder(), "randombox_blocks.yml");
-        if (!file.exists()) {
-            try { file.createNewFile(); } catch (IOException e) { e.printStackTrace(); }
-        }
-        config = YamlConfiguration.loadConfiguration(file);
+        config = YamlFiles.read(plugin, file);
 
         if (config.contains("blocks")) {
             for (String key : config.getConfigurationSection("blocks").getKeys(false)) {
@@ -57,11 +53,7 @@ public class RandomBoxBlockManager {
     }
 
     private void save() {
-        try {
-            config.save(file);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        YamlFiles.write(plugin, config, file);
     }
 
     public boolean registerBlock(Block block, String boxName, long cost) {

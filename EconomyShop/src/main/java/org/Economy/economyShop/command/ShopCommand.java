@@ -341,6 +341,12 @@ public class ShopCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
+            String refusal = plugin.getShopManager().getRefusal(shopName, itemName);
+            if (buyPrice > 0 && refusal != null) {
+                sender.sendMessage("§c" + refusal);
+                return true;
+            }
+
             if (plugin.getShopManager().setBuyConfig(shopName, itemName, buyPrice, stock)) {
                 sender.sendMessage("§a상품(" + itemName + ")의 구매 설정이 완료되었습니다!");
             } else {

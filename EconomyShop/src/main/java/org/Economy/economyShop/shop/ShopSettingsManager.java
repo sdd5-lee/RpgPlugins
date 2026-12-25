@@ -105,7 +105,7 @@ public class ShopSettingsManager {
     }
 
     private ItemStack buildSettingsDisplayItem(ShopItemData data) {
-        ItemStack base = Base64Util.itemStackFromBase64(data.getBase64());
+        ItemStack base = plugin.getShopManager().getIcon(data);
         if (base == null) base = new ItemStack(Material.BARRIER);
         ItemStack item = base.clone();
         item.setAmount(1);
@@ -167,7 +167,7 @@ public class ShopSettingsManager {
         ItemStack glass = paneItem(Material.BLACK_STAINED_GLASS_PANE, " ");
         for (int i = 0; i < DETAIL_SIZE; i++) detail.setItem(i, glass);
 
-        ItemStack preview = Base64Util.itemStackFromBase64(data.getBase64());
+        ItemStack preview = plugin.getShopManager().getIcon(data);
         if (preview == null) preview = new ItemStack(Material.BARRIER);
         preview = preview.clone();
         preview.setAmount(1);
@@ -322,6 +322,12 @@ public class ShopSettingsManager {
                 long sellPrice = Long.parseLong(args[2]);
                 long buyStock = parseQuantity(args[3]);
                 long sellLimit = parseQuantity(args[4]);
+
+                String refusal = shopManager.getRefusal(session.registeringItem);
+                if (buyPrice > 0 && refusal != null) {
+                    player.sendMessage("§c" + refusal + " §7유저에게서 사들이기만 하려면 구매가격을 0으로 적어주세요. (취소: '취소')");
+                    return;
+                }
 
                 String base64 = Base64Util.itemStackToBase64(session.registeringItem);
 
@@ -497,8 +503,13 @@ public class ShopSettingsManager {
         String resultMessage;
         switch (type) {
             case BUY_PRICE -> {
-                shopManager.setBuyConfig(session.shopId, session.editingItemName, value, currentData.getStock());
-                resultMessage = "§a구매 가격§f이 §e" + value + "원§f(으)로 설정되었습니다.";
+                String refusal = shopManager.getRefusal(currentData);
+                if (value > 0 && refusal != null) {
+                    resultMessage = "§c" + refusal;
+                } else {
+                    shopManager.setBuyConfig(session.shopId, session.editingItemName, value, currentData.getStock());
+                    resultMessage = "§a구매 가격§f이 §e" + value + "원§f(으)로 설정되었습니다.";
+                }
             }
             case BUY_STOCK -> {
                 shopManager.setBuyConfig(session.shopId, session.editingItemName, currentData.getBuyPrice(), value);

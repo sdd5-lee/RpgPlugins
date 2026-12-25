@@ -5,9 +5,6 @@ plugins {
     id("com.gradleup.shadow") version "9.4.2" apply false
 }
 
-// 빌드는 하지만 서버에는 넣지 않을 모듈
-val notDeployed = setOf("Jobs")
-
 val deploy = tasks.register<DeployPlugins>("deploy") {
     group = "rpg"
     description = "전체 빌드가 성공하면 바뀐 jar 만 서버 plugins 폴더에 넣는다"
@@ -54,9 +51,7 @@ subprojects {
 
     // 어느 모듈에서 shadowJar 를 눌러도 전체를 빌드하고, 바뀐 jar 만 서버로 보낸다
     shadowJar.configure { finalizedBy(":deploy") }
-    if (project.name !in notDeployed) {
-        deploy.configure { jars.from(shadowJar.flatMap { it.archiveFile }) }
-    }
+    deploy.configure { jars.from(shadowJar.flatMap { it.archiveFile }) }
 }
 
 @DisableCachingByDefault(because = "서버 폴더로 복사")

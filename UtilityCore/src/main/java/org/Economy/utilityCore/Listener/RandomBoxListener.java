@@ -22,15 +22,16 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
 
 public class RandomBoxListener implements Listener {
+
+    private static final String ORIGIN = "랜덤상자";
 
     private final RandomBoxManager boxManager;
     private final RandomBoxBlockManager blockManager;
     private final RandomBoxSpinManager spinManager;
-    private final Random random = new Random();
     private final boolean bankAvailable;
 
     public RandomBoxListener(RandomBoxManager boxManager, RandomBoxBlockManager blockManager, RandomBoxSpinManager spinManager) {
@@ -64,10 +65,18 @@ public class RandomBoxListener implements Listener {
         if (!title.startsWith("§0[랜덤상자 수정] ")) return;
 
         String boxName = title.replace("§0[랜덤상자 수정] ", "");
-        Inventory inv = event.getInventory();
-        event.getPlayer().sendMessage(boxManager.saveBox(boxName, inv.getContents())
-                ? "§a[랜덤상자] " + boxName + " 상자의 구성품 변경사항이 저장되었습니다."
-                : "§c[랜덤상자] " + boxName + " 상자가 그사이 지워져 저장하지 않았습니다.");
+        Player player = (Player) event.getPlayer();
+        List<ItemStack> contents = Arrays.stream(event.getInventory().getContents())
+                .filter(item -> item != null && item.getType() != Material.AIR).toList();
+        if (!boxManager.setItems(boxName, contents.stream().filter(RandomBoxManager::isAllowed).toList())) {
+            player.sendMessage("§c[랜덤상자] " + boxName + " 상자가 그사이 지워져 저장하지 않았습니다.");
+            return;
+        }
+        player.sendMessage("§a[랜덤상자] " + boxName + " 상자의 구성품 변경사항이 저장되었습니다.");
+        List<ItemStack> refused = contents.stream().filter(item -> !RandomBoxManager.isAllowed(item)).toList();
+        if (refused.isEmpty()) return;
+        refused.forEach(item -> ItemGiver.give(player, item, ORIGIN));
+        player.sendMessage("§e[랜덤상자] 소모품과 꾸미기 아이템만 넣을 수 있어서, 장비와 재료, 룬, 인챈트 책 " + refused.size() + "칸은 돌려드렸습니다.");
     }
 
     // ==========================================
@@ -109,7 +118,7 @@ public class RandomBoxListener implements Listener {
         }
 
         // 돈을 빼기 전에 상자가 비었는지 먼저 확인한다.
-        if (boxManager.getContents(data.boxName).isEmpty()) {
+        if (boxManager.getItems(data.boxName).isEmpty()) {
             player.sendMessage("§c[!] 이 랜덤상자는 비어있습니다. 관리자에게 문의하세요.");
             return;
         }
@@ -154,17 +163,15 @@ public class RandomBoxListener implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
 
-        List<ItemStack> contents = boxManager.getContents(boxName);
-        if (contents.isEmpty()) {
+        ItemStack reward = boxManager.draw(boxName);
+        if (reward == null) {
             player.sendMessage("§c[!] 이 랜덤상자는 비어있습니다. 관리자에게 문의하세요.");
             return;
         }
 
         item.setAmount(item.getAmount() - 1);
 
-        ItemStack reward = contents.get(random.nextInt(contents.size())).clone();
-
-        if (ItemGiver.give(player, reward)) {
+        if (ItemGiver.give(player, reward, ORIGIN)) {
             player.sendMessage("§c[!] 인벤토리가 가득 차서 들어가지 못한 보상이 바닥에 떨어졌습니다!");
         } else {
             player.sendMessage("§6[🎁] §f랜덤상자를 열어 " + (reward.hasItemMeta() && reward.getItemMeta().hasDisplayName() ? reward.getItemMeta().getDisplayName() : "§b" + reward.getType().name()) + "§f을(를) 획득했습니다!");

@@ -46,6 +46,7 @@ final class SettingsHook {
     void register(UtilitySettings settings) {
         ConfigFile file = core.openConfig(plugin.getDataFolder().toPath().resolve("config.yml"), settings::read);
         settings.setWriter(file::change);
+        ItemGiver.setMailbox(core::giveItems);
         core.registerSettings(SettingsPage.of(plugin, core, "랜덤상자, 인챈트, 부활", Material.CHEST, PERMISSION, file, List.of(
                 list("랜덤상자", new BoxSource()),
                 list("보상테이블", new TableSource()),
@@ -53,8 +54,11 @@ final class SettingsHook {
                 Fields.group("인챈트 수치", Material.ENCHANTED_BOOK, enchantFields(), "바꾸면 장비의 설명도 바뀝니다."),
                 Fields.toggle(UtilitySettings.RESPAWN_ENABLED, "정한 장소에서 부활", true, "끄면 침대나 월드 스폰에서 부활합니다."),
                 Fields.place(UtilitySettings.RESPAWN, "부활 장소"),
-                Fields.place(UtilitySettings.RETURN, "귀환권의 도착 장소")),
-                "랜덤상자, 보상테이블, 도감", "인챈트 수치, 부활과 귀환 장소"));
+                Fields.place(UtilitySettings.RETURN, "귀환권의 도착 장소"),
+                Fields.integer(UtilitySettings.RETURN_SECONDS, "귀환권의 시전 시간(초)", UtilitySettings.DEFAULT_RETURN_SECONDS, 0, UtilitySettings.MAX_RETURN_SECONDS,
+                        "그동안 다치면 취소됩니다. 0이면 바로 이동합니다."),
+                Fields.toggle(UtilitySettings.SCANNER_ENABLED, "광물 탐지기", false, "끄면 가지고 있는 탐지기도 쓸 수 없습니다.")),
+                "랜덤상자, 보상테이블, 도감", "인챈트 수치, 부활과 귀환"));
     }
 
     private Field list(String name, NamedListMenu.Source source) {
@@ -92,7 +96,7 @@ final class SettingsHook {
 
         @Override
         public List<String> describe(String name) {
-            return List.of("§7구성품 " + boxes.getContents(name).size() + "개");
+            return List.of("§7구성품 " + boxes.getItems(name).size() + "개");
         }
 
         @Override
@@ -112,17 +116,7 @@ final class SettingsHook {
 
         @Override
         public void edit(Player player, String name, Runnable back) {
-            boxes.openEditGUI(player, name);
-        }
-
-        @Override
-        public String extra() {
-            return "1개 받기";
-        }
-
-        @Override
-        public void onExtra(Player player, String name, Runnable back) {
-            ItemGiver.give(player, boxes.createBoxItem(name, 1));
+            new RandomBoxMenu(editing, boxes, name, back).open(player);
         }
     }
 
@@ -216,7 +210,7 @@ final class SettingsHook {
 
         @Override
         public void onExtra(Player player, String name, Runnable back) {
-            ItemGiver.give(player, books.createBookItem(name));
+            ItemGiver.give(player, books.createBookItem(name), "도감");
         }
     }
 }

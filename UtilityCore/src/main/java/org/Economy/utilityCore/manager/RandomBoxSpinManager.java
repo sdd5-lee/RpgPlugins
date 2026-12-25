@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.manager;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.UtilityCore;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -15,6 +16,7 @@ import java.util.*;
 public class RandomBoxSpinManager {
 
     public static final String TITLE_PREFIX = "§0[뽑기] ";
+    private static final String ORIGIN = "랜덤상자";
     private static final int SIZE = 27;
     private static final int CENTER_SLOT = 13;
     private static final int TOTAL_STEPS = 40;
@@ -27,8 +29,6 @@ public class RandomBoxSpinManager {
 
     private final UtilityCore plugin;
     private final RandomBoxManager boxManager;
-    private final Random random = new Random();
-
     private final Map<UUID, SpinSession> sessions = new HashMap<>();
 
     public RandomBoxSpinManager(UtilityCore plugin, RandomBoxManager boxManager) {
@@ -55,13 +55,11 @@ public class RandomBoxSpinManager {
             return;
         }
 
-        List<ItemStack> contents = boxManager.getContents(boxName);
-        if (contents.isEmpty()) {
+        ItemStack reward = boxManager.draw(boxName);
+        if (reward == null) {
             player.sendMessage("§c[!] 이 랜덤상자는 비어있습니다. 관리자에게 문의하세요.");
             return;
         }
-
-        ItemStack reward = contents.get(random.nextInt(contents.size())).clone();
 
         Inventory inv = Bukkit.createInventory(null, SIZE, TITLE_PREFIX + boxName);
         SpinSession session = new SpinSession();
@@ -78,10 +76,10 @@ public class RandomBoxSpinManager {
         player.openInventory(inv);
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, 1.8f);
 
-        spinStep(player.getUniqueId(), 0, contents);
+        spinStep(player.getUniqueId(), 0);
     }
 
-    private void spinStep(UUID uuid, int step, List<ItemStack> pool) {
+    private void spinStep(UUID uuid, int step) {
         SpinSession session = sessions.get(uuid);
         if (session == null) return;
 
@@ -93,8 +91,9 @@ public class RandomBoxSpinManager {
         if (session.lastLit != -1) {
             inv.setItem(session.lastLit, deco(Material.GRAY_STAINED_GLASS_PANE, " "));
         }
-        ItemStack glimpse = pool.get(random.nextInt(pool.size())).clone();
-        inv.setItem(litSlot, glimpse);
+        // 돌아가는 동안 보이는 것도 진짜 확률대로 나온다. 그사이 상자가 지워졌으면 받을 것만 보인다
+        ItemStack glimpse = boxManager.draw(session.boxName);
+        inv.setItem(litSlot, glimpse == null ? session.reward.clone() : glimpse);
         session.lastLit = litSlot;
 
         if (step >= TOTAL_STEPS) {
@@ -105,7 +104,7 @@ public class RandomBoxSpinManager {
         int delay = step < 22 ? 1 : Math.min(1 + (step - 22) / 3, 6);
 
         session.currentTask = Bukkit.getScheduler().runTaskLater(plugin,
-                () -> spinStep(uuid, step + 1, pool), delay);
+                () -> spinStep(uuid, step + 1), delay);
     }
 
     private void finishSpin(UUID uuid) {
@@ -162,7 +161,7 @@ public class RandomBoxSpinManager {
         if (rawSlot != CENTER_SLOT || !session.finished) return;
 
         ItemStack reward = session.reward;
-        if (giveReward(player, reward)) {
+        if (ItemGiver.give(player, reward, ORIGIN)) {
             player.sendMessage("§c[!] 인벤토리가 가득 차서 보상이 바닥에 떨어졌습니다!");
         } else {
             String name = reward.hasItemMeta() && reward.getItemMeta().hasDisplayName()
@@ -175,20 +174,6 @@ public class RandomBoxSpinManager {
         player.closeInventory();
     }
 
-    // 보상을 지급하고, 인벤토리에 못 들어간 나머지만 바닥에 떨어뜨린다. 떨어뜨린 것이 있으면 true.
-    private boolean giveReward(Player player, ItemStack reward) {
-        // 사망으로 창이 닫힌 경우 인벤토리에 넣으면 곧바로 비워지므로 바닥에 떨어뜨린다.
-        if (player.isDead()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), reward.clone());
-            return true;
-        }
-        Collection<ItemStack> leftover = player.getInventory().addItem(reward.clone()).values();
-        for (ItemStack left : leftover) {
-            player.getWorld().dropItemNaturally(player.getLocation(), left);
-        }
-        return !leftover.isEmpty();
-    }
-
     public void handleClose(Player player, Inventory closedInv) {
         SpinSession session = sessions.get(player.getUniqueId());
         if (session == null || !session.inventory.equals(closedInv)) return;
@@ -197,7 +182,7 @@ public class RandomBoxSpinManager {
 
         // 보상은 뽑기를 시작할 때 이미 정해졌으므로, 도중에 닫거나 나가도 그대로 지급한다.
         sessions.remove(player.getUniqueId());
-        giveReward(player, session.reward);
+        ItemGiver.give(player, session.reward, ORIGIN);
         player.sendMessage("§7[뽑기] 확인하지 않고 창을 닫아 보상이 자동으로 지급되었습니다.");
     }
 
@@ -211,7 +196,7 @@ public class RandomBoxSpinManager {
 
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player == null) continue;
-            giveReward(player, session.reward);
+            ItemGiver.give(player, session.reward, ORIGIN);
             player.closeInventory();
         }
     }

@@ -2,7 +2,7 @@ name: UtilityCore
 version: '${version}'
 main: org.Economy.utilityCore.UtilityCore
 api-version: '1.21'
-softdepend: [BankSystem, JobAndBagPlugin, RpgStat, RpgCore]
+softdepend: [BankSystem, RpgStat, RpgCore]
 commands:
   보호권지급:
     description: 인벤토리 보호권을 지급받습니다.
@@ -19,7 +19,7 @@ commands:
     permission: utilitycore.admin
   랜덤상자:
     description: 랜덤상자를 생성하고 관리합니다.
-    usage: /랜덤상자 [만들기|수정|삭제|목록|주기|블록등록|블록해제]
+    usage: /랜덤상자 [만들기|수정|확률|삭제|목록|주기|블록등록|블록해제]
     permission: utilitycore.admin
   귀환권지급:
     description: 귀환권을 지급하거나 좌표를 설정합니다.

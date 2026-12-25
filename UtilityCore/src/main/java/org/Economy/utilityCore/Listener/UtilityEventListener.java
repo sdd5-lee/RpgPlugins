@@ -6,29 +6,19 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
-
-import java.util.function.Predicate;
 
 public class UtilityEventListener implements Listener {
 
     private final UtilitySettings settings;
     private final NamespacedKey protectKey;
-    private final NamespacedKey returnKey;
-    /** 보스전처럼 이동이 금지된 때를 알려 준다. RpgStat이 없으면 항상 이동할 수 있다. */
-    private final Predicate<Player> canTravel;
 
-    public UtilityEventListener(JavaPlugin plugin, UtilitySettings settings, Predicate<Player> canTravel) {
-        this.canTravel = canTravel;
+    public UtilityEventListener(JavaPlugin plugin, UtilitySettings settings) {
         this.settings = settings;
         this.protectKey = new NamespacedKey(plugin, "protect_ticket");
-        this.returnKey = new NamespacedKey(plugin, "return_ticket");
     }
 
     // ==========================================
@@ -70,56 +60,7 @@ public class UtilityEventListener implements Listener {
             return;
         }
 
-        Player player = event.getPlayer();
         Location respawn = settings.getRespawn();
         if (respawn != null) event.setRespawnLocation(respawn);
-        player.sendMessage("§c[!] §f쓰러진 당신을 누군가 병원으로 이송했습니다.");
-    }
-
-    // ==========================================
-    // 🌀 3. 귀환권 우클릭 사용 로직
-    // ==========================================
-    @EventHandler
-    public void onPlayerInteract(PlayerInteractEvent event) {
-        Player player = event.getPlayer();
-
-        // 양손 이벤트 중복 발생을 막기 위해 주 사용 손(Main Hand)일 때만 작동
-        if (event.getHand() != EquipmentSlot.HAND) return;
-
-        // 허공이나 블록을 우클릭 했을 때
-        if (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK) {
-            ItemStack item = player.getInventory().getItemInMainHand();
-
-            if (item != null && item.hasItemMeta()) {
-                if (item.getItemMeta().getPersistentDataContainer().has(returnKey, org.bukkit.persistence.PersistentDataType.STRING)) {
-                    event.setCancelled(true); // 블록 설치나 상호작용 등 기본 이벤트 취소
-
-                    if (!canTravel.test(player)) {
-                        player.sendMessage("§c[보스전] 지금은 이동할 수 없습니다.");
-                        return;
-                    }
-
-                    // 좌표가 설정되어 있는지 확인
-                    if (!settings.hasReturnPlace()) {
-                        player.sendMessage("§c[!] 아직 귀환 좌표가 설정되지 않았습니다. 관리자에게 문의하세요.");
-                        return;
-                    }
-
-                    Location returnLoc = settings.getReturnPlace();
-                    if (returnLoc == null) {
-                        player.sendMessage("§c[!] 귀환할 월드를 찾을 수 없습니다.");
-                        return;
-                    }
-
-                    // 텔레포트 진행 및 아이템 소모
-                    item.setAmount(item.getAmount() - 1);
-                    player.teleport(returnLoc);
-
-                    // 귀환 성공 메시지 및 엔더맨 텔레포트 사운드 재생
-                    player.sendMessage("§b[🌀] §f지정된 장소로 무사히 귀환했습니다!");
-                    player.getWorld().playSound(player.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
-                }
-            }
-        }
     }
 }

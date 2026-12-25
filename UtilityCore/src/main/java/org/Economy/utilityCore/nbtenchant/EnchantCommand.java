@@ -3,7 +3,6 @@ package org.Economy.utilityCore.nbtenchant;
 import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.nbtenchant.listener.EnchantAnvilListener;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
@@ -261,7 +260,7 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
 
             // 분리된 인챈트 책 생성 후 지급 -> 기존 아이템 인챈트 제거
             ItemStack book = manager.createMultiEnchantBook(enchants);
-            ItemGiver.give(player, book);
+            ItemGiver.give(player, book, "인챈트 책");
             manager.removeAllCustomEnchants(heldItem);
 
             player.sendMessage("§a장비에서 인챈트를 분리하여 책으로 만들었습니다!");
@@ -337,15 +336,15 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
             lore.add("§f설명 : §7" + info.description);
             meta.setLore(lore);
 
-            NamespacedKey nameKey = new NamespacedKey(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass()), "book_enchant_name");
-            NamespacedKey levelKey = new NamespacedKey(org.bukkit.plugin.java.JavaPlugin.getProvidingPlugin(getClass()), "book_enchant_level");
+            NamespacedKey nameKey = new NamespacedKey("utilitycore", "book_enchant_name");
+            NamespacedKey levelKey = new NamespacedKey("utilitycore", "book_enchant_level");
 
             meta.getPersistentDataContainer().set(nameKey, PersistentDataType.STRING, info.name);
             meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
 
             book.setItemMeta(meta);
         }
-        ItemGiver.give(player, book);
+        ItemGiver.give(player, book, "인챈트 책");
     }
 
     private String getItemCategory(ItemStack item) {

@@ -1,7 +1,9 @@
 package org.Economy.utilityCore;
 
-import org.Economy.utilityCore.Listener.UtilityEventListener;
+import org.Economy.utilityCore.Listener.OreScannerListener;
 import org.Economy.utilityCore.Listener.RandomBoxListener;
+import org.Economy.utilityCore.Listener.ReturnTicketListener;
+import org.Economy.utilityCore.Listener.UtilityEventListener;
 import org.Economy.utilityCore.command.UtilityCommand;
 import org.Economy.utilityCore.command.RandomBoxCommand;
 import org.Economy.utilityCore.commandblacks.CommandBlockCommand;
@@ -72,7 +74,8 @@ public final class UtilityCore extends JavaPlugin {
         } else {
             getLogger().warning("RpgStat이 없어서 공격력, 체력, 공명 같은 전투 인챈트가 작동하지 않습니다.");
         }
-        getServer().getPluginManager().registerEvents(new UtilityEventListener(this, settings, canTravel), this);
+        getServer().getPluginManager().registerEvents(new UtilityEventListener(this, settings), this);
+        getServer().getPluginManager().registerEvents(new ReturnTicketListener(this, settings, canTravel), this);
         getServer().getPluginManager().registerEvents(anvilListener, this);
         getServer().getScheduler().runTaskTimer(this, new PassiveEnchantTask(enchantManager, this), 20L, 20L);
 
@@ -101,7 +104,7 @@ public final class UtilityCore extends JavaPlugin {
         getCommand("명령어블럭").setExecutor(new CommandBlockCommand(commandBlockManager));
         getServer().getPluginManager().registerEvents(new CommandBlockListener(commandBlockManager), this);
         Objects.requireNonNull(getCommand("탐지기지급")).setExecutor(utilityCmd);
-        getServer().getPluginManager().registerEvents(new org.Economy.utilityCore.Listener.OreScannerListener(), this);
+        getServer().getPluginManager().registerEvents(new OreScannerListener(this, settings), this);
 
         // RpgCore 클래스를 쓰므로 플러그인이 있을 때만 불러온다
         if (getServer().getPluginManager().isPluginEnabled("RpgCore")) {
@@ -123,6 +126,7 @@ public final class UtilityCore extends JavaPlugin {
             itemBookManager.save();
         }
         // RewardTableManager는 내용이 변경될 때마다 자동 저장되므로 추가 호출 생략 가능
+        ItemGiver.setMailbox(null);
 
         getLogger().info("유틸리티 시스템 종료");
     }

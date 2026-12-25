@@ -7,6 +7,8 @@ public class ShopItemData {
 
     private final String itemName;
     private final String base64;
+    /** "rpgitem:이름"처럼 이름표로 구분하는 상품이면 그 이름, 아니면 null. */
+    private final String itemId;
     private long buyPrice;
     private long sellPrice;
     private long stock;
@@ -21,9 +23,10 @@ public class ShopItemData {
     private String poolId;              // null이면 미사용 (일반 독립 매입한도)
     private long poolUnitsPerItem = 1;  // 이 상품 1개를 팔 때 소모되는 풀 단위 수
 
-    public ShopItemData(String itemName, String base64, long buyPrice, long sellPrice, long stock,long salesLimit) {
+    public ShopItemData(String itemName, String base64, String itemId, long buyPrice, long sellPrice, long stock, long salesLimit) {
         this.itemName = itemName;
         this.base64 = base64;
+        this.itemId = itemId;
         this.buyPrice = buyPrice;
         this.sellPrice = sellPrice;
         this.stock = stock;
@@ -31,6 +34,7 @@ public class ShopItemData {
     }
     public String getItemName() { return itemName; }
     public String getBase64() { return base64; }
+    public String getItemId() { return itemId; }
     public long getBuyPrice() { return buyPrice; }
     public long getSellPrice() { return sellPrice; }
     public long getStock() { return stock; }

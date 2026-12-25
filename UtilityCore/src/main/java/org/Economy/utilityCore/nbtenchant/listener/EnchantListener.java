@@ -3,7 +3,6 @@ package org.Economy.utilityCore.nbtenchant.listener;
 import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantValue;
-import org.farmPlugin.jobs.api.IFarmerPassiveProvider;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -164,7 +163,7 @@ public class EnchantListener implements Listener {
                 ItemStack refundArrow = consumable.clone();
                 refundArrow.setAmount(1);
                 org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    ItemGiver.give(player, refundArrow);
+                    ItemGiver.giveOrDrop(player, refundArrow); // 쏠 때마다 보관함이 차지 않게 한다
                 }, 1L);
             }
         }
@@ -212,7 +211,6 @@ public class EnchantListener implements Listener {
             List<Block> crops = getCropsInRadius(block, scytheLevel);
             for (Block crop : crops) {
                 if (crop.equals(block)) continue;
-                tryApplyFarmerPassive(player, crop); // 낫으로 함께 수확되는 작물도 농부 패시브 대상에 포함
                 harvestAndReplant(crop, player, tool);
             }
         }
@@ -364,29 +362,6 @@ public class EnchantListener implements Listener {
         }
     }
 
-    // ==========================================
-    // 🔗 [소프트 의존성] 농부 직업 패시브 연동
-    // ==========================================
-    private void tryApplyFarmerPassive(Player player, Block block) {
-        try {
-            org.bukkit.plugin.RegisteredServiceProvider<IFarmerPassiveProvider> rsp =
-                    org.bukkit.Bukkit.getServicesManager().getRegistration(IFarmerPassiveProvider.class);
-            if (rsp == null) return;
-            rsp.getProvider().applyFarmerPassive(player, block, block.getType().getKey().toString());
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private String resolveCropItemId(String blockKey) {
-        try {
-            org.bukkit.plugin.RegisteredServiceProvider<IFarmerPassiveProvider> rsp =
-                    org.bukkit.Bukkit.getServicesManager().getRegistration(IFarmerPassiveProvider.class);
-            if (rsp != null) return rsp.getProvider().getCropItemId(blockKey);
-        } catch (Throwable t) {
-        }
-        return blockKey;
-    }
-
     private void triggerSubBlockBreak(Block targetBlock, Player player, ItemStack tool, Set<Block> guardSet) {
         guardSet.add(targetBlock);
         BlockBreakEvent childEvent = new BlockBreakEvent(targetBlock, player);
@@ -428,7 +403,6 @@ public class EnchantListener implements Listener {
             for (Block crop : crops) {
                 if (crop.equals(clickedBlock)) continue;
                 if (isFullyGrownCrop(crop)) {
-                    tryApplyFarmerPassive(player, crop);
                     harvestAndReplant(crop, player, tool);
                 }
             }
@@ -447,7 +421,6 @@ public class EnchantListener implements Listener {
             return;
         }
 
-        String blockKey = mat.getKey().toString();
         String blockDataStr = block.getBlockData().getAsString();
         Location loc = block.getLocation();
 
@@ -473,33 +446,16 @@ public class EnchantListener implements Listener {
         }
         // =========================================================
 
-        if (blockKey.contains("vinery")) {
-            String fruitId = resolveCropItemId(blockKey);
+        List<ItemStack> drops = new ArrayList<>(block.getDrops(tool, player));
 
-            int amount = 1 + bonusAmount;
+        // 드롭되는 첫 번째 아이템(주로 밀, 당근, 감자 등 본체)에 보너스 수량을 더해줍니다.
+        if (!drops.isEmpty() && bonusAmount > 0) {
+            ItemStack mainDrop = drops.get(0);
+            mainDrop.setAmount(mainDrop.getAmount() + bonusAmount);
+        }
 
-            if (fruitId.contains(":")) {
-                org.bukkit.Bukkit.getServer().dispatchCommand(
-                        org.bukkit.Bukkit.getConsoleSender(),
-                        "minecraft:give " + player.getName() + " " + fruitId + " " + amount
-                );
-            } else {
-                Material fruitMat = Material.matchMaterial(fruitId);
-                if (fruitMat != null) block.getWorld().dropItemNaturally(loc, new ItemStack(fruitMat, amount));
-            }
-        } else {
-            // 🌾 바닐라(일반) 작물 처리
-            List<ItemStack> drops = new ArrayList<>(block.getDrops(tool, player));
-
-            // 바닐라 작물의 경우, 드롭되는 첫 번째 아이템(주로 밀, 당근, 감자 등 본체)에 보너스 수량을 더해줍니다.
-            if (!drops.isEmpty() && bonusAmount > 0) {
-                ItemStack mainDrop = drops.get(0);
-                mainDrop.setAmount(mainDrop.getAmount() + bonusAmount);
-            }
-
-            for (ItemStack drop : drops) {
-                block.getWorld().dropItemNaturally(loc, drop);
-            }
+        for (ItemStack drop : drops) {
+            block.getWorld().dropItemNaturally(loc, drop);
         }
 
         // 작물 1단계로 다시 심기
@@ -750,7 +706,7 @@ public class EnchantListener implements Listener {
     }
 
     // ==========================================
-    // 🔥 상위행운 적용 대상 필터링 (JobAndBagPlugin의 config.yml 연동)
+    // 🔥 상위행운 적용 대상 필터링
     // ==========================================
     private boolean isValidFortuneTarget(Material type) {
         String name = type.name();
@@ -766,40 +722,7 @@ public class EnchantListener implements Listener {
             return false;
         }
 
-        // 2. JobAndBagPlugin 의존성을 통한 동적 확인
-        try {
-            org.bukkit.plugin.Plugin jobPlugin = org.bukkit.Bukkit.getPluginManager().getPlugin("JobAndBagPlugin");
-            if (jobPlugin != null && jobPlugin.isEnabled()) {
-                org.bukkit.configuration.file.FileConfiguration config = jobPlugin.getConfig();
-                String itemKey = type.getKey().toString().toLowerCase(); // ex: minecraft:coal_ore, farmersdelight:tomato 등
-
-                // 광부 (MINER) 설정에 이 아이템이 있는지 확인
-                if (config.contains("jobs.MINER." + itemKey)) return true;
-
-                // 농부 (FARMER) 설정에 이 아이템이 있는지 확인
-                if (config.contains("jobs.FARMER." + itemKey)) return true;
-
-                // 건축가 (ARCHITECT) 설정에 이 아이템이 있는지 확인
-                if (config.contains("jobs.ARCHITECT." + itemKey)) return true;
-
-                // config의 키가 원본 블록이고 드롭템 키와 다를 수 있으므로 추가 매칭
-                String cropItemId = resolveCropItemId(itemKey);
-                if (config.contains("jobs.FARMER." + cropItemId)) return true;
-
-                // 역으로 현재 확인하려는 아이템이 누군가의 cropItemId인지 확인 (보조 매칭)
-                if (name.contains("RAW_") || name.contains("INGOT") || name.contains("GEM") ||
-                        name.contains("SEED") || name.contains("BERRY") || name.contains("FRUIT") ||
-                        name.contains("GRAPE") || name.contains("TOMATO") || name.contains("ONION")) {
-                    return true;
-                }
-
-                return false;
-            }
-        } catch (Throwable t) {
-            // 직업 플러그인이 로드되지 않았을 경우 무시하고 아래 기본 로직으로 폴백(Fallback)
-        }
-
-        // 3. 플러그인이 없거나 오류 발생 시 최소한의 이름 기반 안전장치
+        // 2. 나머지는 이름으로 구분
         if (name.contains("RAW_") || name.contains("INGOT") || name.contains("DUST") ||
                 name.contains("GEM") || name.contains("SEED") || name.contains("CROP")) {
             return true;

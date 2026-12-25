@@ -3,7 +3,7 @@ version: '${version}'
 main: org.Economy.economyShop.EconomyShopPlugin
 api-version: '1.21'
 depend: [EconomyCorePlugin]
-softdepend: [RpgCore]
+softdepend: [RpgCore, RpgItem]
 
 commands:
   상점:
