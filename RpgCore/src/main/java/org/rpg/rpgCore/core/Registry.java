@@ -165,4 +165,26 @@ final class Registry {
             return total;
         });
     }
+
+    boolean take(Player player, String id, int amount) {
+        if (amount < 1) throw new IllegalArgumentException("개수는 1 이상이어야 합니다: " + amount);
+        if (count(player, id) < amount) return false;
+        return withSource(id, (source, name) -> {
+            ItemStack[] contents = player.getInventory().getContents();
+            int left = amount;
+            for (int slot = 0; slot < contents.length && left > 0; slot++) {
+                ItemStack item = contents[slot];
+                if (item == null || item.getType().isAir() || !source.matches(name, item)) continue;
+                int taken = Math.min(left, item.getAmount());
+                left -= taken;
+                if (taken == item.getAmount()) {
+                    player.getInventory().setItem(slot, null);
+                } else {
+                    item.setAmount(item.getAmount() - taken);
+                    player.getInventory().setItem(slot, item);
+                }
+            }
+            return true;
+        });
+    }
 }
