@@ -1,0 +1,44 @@
+# RpgDungeon 설정. 게임 안에서는 /던전관리 → 기본 설정에서 고칩니다. 파일을 직접 고쳤으면 /던전관리 다시읽기
+# 던전은 dungeons.yml, 방은 rooms.yml, 보스의 공격과 보상은 bosses 폴더에 있습니다.
+
+world: rpg_dungeons     # 파티마다의 공간을 만드는 월드. 저장하지 않으며, 바꾸면 서버를 재시작해야 합니다
+max-open: 5             # 동시에 열 수 있는 던전. 가득 차면 순서를 기다립니다
+idle-seconds: 600       # 시작하지 않고 이만큼 지나면 닫습니다
+away-seconds: 300       # 접속이 끊긴 사람의 자리를 남기는 시간
+enter-seconds: 5        # 들어가기 전에 알리는 시간
+gate-range: 30          # 입구를 정한 던전에 들어갈 때 파티가 모여야 하는 거리(블록)
+
+# 말을 걸면 싸움이 시작되는 환영
+summoner:
+  name: "&b노른의 환영"
+  entity: MANNEQUIN     # 생물의 이름. MANNEQUIN은 사람 모습입니다
+  seconds: 10           # 말을 건 뒤 싸움이 시작되기까지
+  lines:
+    - "실을 이을 준비가 되었는가. 자리를 잡아라."
+
+# 체력이 0이 되면 바로 죽지 않고 쓰러집니다
+downed:
+  seconds: 30           # 이 안에 일어나지 못하면 그 도전에서는 관전합니다
+  revive-seconds: 3     # 동료가 옆에서 웅크려야 하는 시간
+  revive-range: 2.5
+  health: 30            # 일어난 뒤의 체력(%)
+
+gimmick:
+  stun-seconds: 8       # 해냈을 때 보스가 쓰러져 있는 시간
+  stun-damage: 25       # 그동안 보스가 더 받는 피해(%)
+  retry-seconds: 20     # 실패한 뒤 다시 나오기까지
+  max-fails: 3          # 이만큼 실패하면 막힌 체력만 풀리고 보스는 쓰러지지 않습니다
+  endure-seconds: 20    # 혼자 남았을 때 기믹 대신 버티는 시간
+  single-minus: 2       # 한 명씩 맡는 자리 수 = 인원 - 이 값
+
+# 인원에 따라 몬스터의 체력에 곱하는 값. 1명부터 차례로 적습니다
+health-by-players: [1, 1, 1.5, 2, 2.5, 3, 3.5, 4]
+
+rewards:
+  daily-limit: 5        # 보스마다 하루에 받는 횟수
+  reset-hour: 5         # 새날이 시작되는 시각
+  share: 30             # 상자를 받는 기준. 이 값 ÷ 인원 % (4명이면 7.5%)
+  loot-seconds: 120     # 상자가 남아 있는 시간. 까지 않은 것은 보관함으로 갑니다
+  again-seconds: 15     # 깬 뒤 다시 도전할 수 있을 때까지
+  announce-grade: legendary   # 이 등급부터 빛기둥이 서고 서버 전체에 알립니다
+  luck-chance: 0.5      # 행운 1마다 luck: true 인 것의 확률이 늘어나는 %

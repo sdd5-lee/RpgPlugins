@@ -1,0 +1,93 @@
+package org.rpg.rpgDungeon.content;
+
+import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 던전 하나가 쓰는 공간. 맵에 지은 원본을 파티마다 복사해서 쓴다.
+ * 구역을 정하지 않았으면 가운데가 (0, 65, 0)인 둥근 돌 방을 만든다.
+ *
+ * @param entrance 들어왔을 때 서는 자리. 구역은 있는데 정하지 않았으면 null
+ * @param center   보스가 나오는 자리. 구역은 있는데 정하지 않았으면 null
+ * @param spots    기믹과 퍼즐이 이름으로 찾는 자리들
+ */
+public record Room(String id, String name, Layout layout, Point entrance, Point center, Map<String, List<Point>> spots) {
+
+    /** 한 변의 최대 길이. 이보다 크면 옆 공간과 겹친다. */
+    public static final int MAX_SIZE = 512;
+    public static final int FLOOR = 64;
+    private static final int WALL = 8;
+
+    /**
+     * 블록의 배치. 이것이 같으면 이미 만들어 둔 공간을 다시 쓸 수 있다.
+     *
+     * @param world 원본이 있는 월드. 만들어 쓰는 둥근 방이면 null
+     * @param radius 둥근 방의 반지름
+     */
+    public record Layout(String world, int radius, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
+        static Layout round(int radius) {
+            return new Layout(null, radius, -radius - 1, FLOOR - 1, -radius - 1, radius + 1, FLOOR + WALL, radius + 1);
+        }
+
+        public boolean generated() {
+            return world == null;
+        }
+
+        public boolean contains(double x, double y, double z) {
+            return x >= minX && x < maxX + 1 && y >= minY && y < maxY + 1 && z >= minZ && z < maxZ + 1;
+        }
+
+        boolean contains(Point point) {
+            return contains(point.x(), point.y(), point.z());
+        }
+    }
+
+    static Room read(String id, ConfigurationSection section) {
+        int radius = Yaml.whole(section, "radius", 22, 8, 60);
+        List<Layout> areas = Yaml.list(section, "area", area -> readArea(area, radius));
+        if (areas.size() > 1) throw new IllegalArgumentException("구역은 하나만 정할 수 있습니다");
+        Layout layout = areas.isEmpty() ? Layout.round(radius) : areas.getFirst();
+        Point entrance = Point.read(section, "entrance");
+        Point center = Point.read(section, "center");
+        if (layout.generated()) {
+            if (entrance == null) entrance = new Point(0.5, FLOOR + 1, radius - 2.5, 180, 0);
+            if (center == null) center = new Point(0.5, FLOOR + 1, 0.5, 0, 0);
+        }
+        Map<String, List<Point>> spots = new LinkedHashMap<>();
+        ConfigurationSection groups = section.getConfigurationSection("spots");
+        if (groups != null) for (String name : groups.getKeys(false)) spots.put(name, Point.readAll(groups, name));
+        return new Room(id, Yaml.text(section, "name"), layout, entrance, center, Map.copyOf(spots));
+    }
+
+    private static Layout readArea(ConfigurationSection section, int radius) {
+        List<Integer> from = section.getIntegerList("from");
+        List<Integer> to = section.getIntegerList("to");
+        String world = section.getString("world", "");
+        if (world.isEmpty() || from.size() != 3 || to.size() != 3) throw new IllegalArgumentException("구역은 {world: 월드, from: [x, y, z], to: [x, y, z]}로 적습니다");
+        int[] min = new int[3];
+        int[] max = new int[3];
+        for (int i = 0; i < 3; i++) {
+            min[i] = Math.min(from.get(i), to.get(i));
+            max[i] = Math.max(from.get(i), to.get(i));
+        }
+        if (max[0] - min[0] >= MAX_SIZE || max[2] - min[2] >= MAX_SIZE) throw new IllegalArgumentException("방의 한 변은 " + MAX_SIZE + "블록보다 작아야 합니다");
+        return new Layout(world, radius, min[0], min[1], min[2], max[0], max[1], max[2]);
+    }
+
+    /** 아직 쓸 수 없는 이유. 쓸 수 있으면 null. */
+    public String problem() {
+        if (layout.world() != null && Bukkit.getWorld(layout.world()) == null) return "없는 월드입니다: " + layout.world();
+        if (entrance == null) return "들어오는 자리를 정하지 않았습니다";
+        if (center == null) return "가운데 자리를 정하지 않았습니다";
+        if (!layout.contains(entrance) || !layout.contains(center)) return "들어오는 자리나 가운데 자리가 구역 밖에 있습니다";
+        for (Map.Entry<String, List<Point>> group : spots.entrySet()) {
+            if (!group.getValue().stream().allMatch(layout::contains)) return "구역 밖에 있는 자리가 있습니다: " + group.getKey();
+        }
+        return null;
+    }
+}

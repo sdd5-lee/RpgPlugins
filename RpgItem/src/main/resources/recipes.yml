@@ -319,3 +319,21 @@ recipes:
       '18': {itemName: 식지 않는 재, itemId: "rpgitem:warm_ash", amount: 50}
       '19': {itemName: 돌 심장 조각, itemId: "rpgitem:stone_heart_shard", amount: 30}
     result: {itemName: 게이르로드의 쇳덩이, itemId: "rpgitem:geirrod_iron", amount: 1}
+  조각교환-lindwurm_helmet:
+    station: [조각교환]
+    price: 0
+    ingredients:
+      '10': {itemName: 린드부름의 독니 조각, itemId: "rpgitem:lindwurm_shard", amount: 10}
+    result: {itemName: 뱀 눈 투구, itemId: "rpgitem:lindwurm_helmet", amount: 1}
+  조각교환-lindwurm_chestplate:
+    station: [조각교환]
+    price: 0
+    ingredients:
+      '10': {itemName: 린드부름의 독니 조각, itemId: "rpgitem:lindwurm_shard", amount: 10}
+    result: {itemName: 천 겹 비늘 갑옷, itemId: "rpgitem:lindwurm_chestplate", amount: 1}
+  조각교환-lindwurm_boots:
+    station: [조각교환]
+    price: 0
+    ingredients:
+      '10': {itemName: 린드부름의 독니 조각, itemId: "rpgitem:lindwurm_shard", amount: 10}
+    result: {itemName: 골짜기를 기는 장화, itemId: "rpgitem:lindwurm_boots", amount: 1}

@@ -1,0 +1,105 @@
+# 던전의 보스와 부하. 이름과 겉모습, 움직임만 정합니다.
+# 체력은 plugins/RpgMob, 공격과 보상은 plugins/RpgDungeon 에서 정하므로 Health, Damage, Drops 는 적지 마세요.
+# 보스가 멀어졌다고 사라지지 않게 Despawn: false 를 적습니다.
+#
+# BetterModel 모델이 생기면 그 몬스터의 Skills 에 아래 한 줄을 넣습니다. 모델 이름은 bbmodel 파일의 이름입니다.
+#   - model{mid=모델이름} @self ~onSpawn
+
+lindwurm:
+  Type: RAVAGER
+  Display: '&cLv.<mob.level> 린드부름'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Options:
+    Despawn: false
+    Scale: 1.6
+    MovementSpeed: 0.3
+    KnockbackResistance: 1
+    FollowRange: 60
+    PreventOtherDrops: true
+
+lindwurm_husk:
+  Type: RAVAGER
+  Display: '&e린드부름의 허물'
+  Options:
+    Despawn: false
+    NoAI: true
+    Silent: true
+    Scale: 1.2
+    KnockbackResistance: 1
+    PreventOtherDrops: true
+
+barrow_draugr:
+  Type: HUSK
+  Display: '&cLv.<mob.level> 돌무덤의 주인'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - NETHERITE_AXE HAND
+  - GOLDEN_HELMET HEAD
+  - CHAINMAIL_CHESTPLATE CHEST
+  - CHAINMAIL_LEGGINGS LEGS
+  - CHAINMAIL_BOOTS FEET
+  Options:
+    Despawn: false
+    Scale: 1.7
+    MovementSpeed: 0.26
+    KnockbackResistance: 1
+    FollowRange: 60
+    PreventRandomEquipment: true
+    PreventJockeyMounts: true
+    ReinforcementsChance: 0
+    PreventOtherDrops: true
+
+einherjar:
+  Type: SKELETON
+  Display: '&6Lv.<mob.level> 에인헤랴르'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - IRON_AXE HAND
+  - SHIELD OFFHAND
+  - IRON_HELMET HEAD
+  - CHAINMAIL_CHESTPLATE CHEST
+  - IRON_LEGGINGS LEGS
+  - IRON_BOOTS FEET
+  Options:
+    Despawn: false
+    Scale: 1.1
+    MovementSpeed: 0.3
+    KnockbackResistance: 0.6
+    FollowRange: 60
+    PreventRandomEquipment: true
+    PreventSunburn: true
+    PreventJockeyMounts: true
+    PreventOtherDrops: true
+
+valkyrie:
+  Type: SKELETON
+  Display: '&cLv.<mob.level> 발키리'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - GOLDEN_SPEAR HAND
+  - GOLDEN_HELMET HEAD
+  - ELYTRA CHEST
+  - GOLDEN_LEGGINGS LEGS
+  - GOLDEN_BOOTS FEET
+  Options:
+    Despawn: false
+    Scale: 1.3
+    MovementSpeed: 0.34
+    KnockbackResistance: 1
+    FollowRange: 60
+    PreventRandomEquipment: true
+    PreventSunburn: true
+    PreventJockeyMounts: true
+    PreventOtherDrops: true

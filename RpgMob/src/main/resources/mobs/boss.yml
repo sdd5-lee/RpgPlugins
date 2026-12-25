@@ -1,0 +1,40 @@
+# 던전의 보스와 부하. 파티의 인원에 따라 늘어나는 체력, 공격, 보상은 plugins/RpgDungeon 에서 정합니다.
+# 겉모습은 plugins/MythicMobs/packs/RpgMob/files/boss.mob.yml 에 있습니다. 적는 방법은 midgard.yml 과 같습니다.
+# 보스는 기절과 속박에 걸리지 않게 immune: [control] 을 적습니다.
+
+# ---- 미드가르드: 린드부름의 골짜기 ----
+
+lindwurm:
+  role: elite
+  level: [30, 30]
+  stats: {max-health: 14}
+  immune: [control]
+
+# 린드부름이 벗어 둔 허물. 부수면 린드부름이 잠시 멈춥니다
+lindwurm_husk:
+  role: elite
+  level: [30, 30]
+  stats: {max-health: 0.6, defense: 0.5, magic-defense: 0.5}
+  immune: [control]
+
+# ---- 미드가르드: 돌무덤의 불씨 ----
+
+barrow_draugr:
+  role: elite
+  level: [25, 25]
+  stats: {max-health: 6}
+  immune: [control]
+
+# ---- 발할라의 시험 (99레벨, 혼자) ----
+
+einherjar:
+  role: elite
+  level: [95, 99]
+  stats: {max-health: 0.6}
+
+valkyrie:
+  role: elite
+  level: [99, 99]
+  stats: {max-health: 12}
+  attack-kind: magic
+  immune: [control]

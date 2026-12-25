@@ -1,0 +1,38 @@
+# 린드부름의 고유 장비 3개. 모든 직업이 쓸 수 있는 방어구입니다.
+# 처음 깨면 하나를 확정으로 받고, 보상 상자에서 낮은 확률로 나오고, 조각 10개로 바꿀 수 있습니다.
+
+lindwurm_helmet:
+  name: 뱀 눈 투구
+  material: TURTLE_HELMET
+  grade: epic
+  slot: helmet
+  level: 27
+  stats: {defense: 9, magic-defense: 9, max-health: 45}
+  effects: [lindwurm_fang]
+  lore:
+    - '린드부름의 눈꺼풀 비늘로 만든 투구.'
+    - '뱀은 눈을 감지 않는다'
+
+lindwurm_chestplate:
+  name: 천 겹 비늘 갑옷
+  material: IRON_CHESTPLATE
+  grade: epic
+  slot: chestplate
+  level: 30
+  stats: {defense: 14, magic-defense: 14, max-health: 80}
+  effects: [lindwurm_slough]
+  lore:
+    - '옛이야기의 처녀는 셔츠를 여러 겹 입고'
+    - '한 겹을 벗을 때마다 린드부름도 허물을 벗게 했다'
+
+lindwurm_boots:
+  name: 골짜기를 기는 장화
+  material: LEATHER_BOOTS
+  grade: epic
+  slot: boots
+  level: 25
+  stats: {defense: 7, magic-defense: 7, max-health: 30, move-speed: 5}
+  effects: [lindwurm_burrow]
+  lore:
+    - '배 쪽의 부드러운 가죽으로 지은 장화.'
+    - '발소리가 나지 않는다'

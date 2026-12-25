@@ -1,0 +1,126 @@
+package org.rpg.rpgDungeon.room;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Difficulty;
+import org.bukkit.GameRule;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.rpg.rpgDungeon.content.Room;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** 던전 월드와 그 안의 공간들. 공간은 1024블록씩 떨어져 있어 서로 보이지 않는다. */
+public final class Rooms {
+
+    private static final int SPACING = 1024;
+    private static final int NOON = 6000;
+    /** 한 틱에 방을 짓는 시간(나노초). */
+    private static final long BUILD_NANOS = 5_000_000;
+
+    private final Plugin plugin;
+    private final World world;
+    private final List<Slot> slots = new ArrayList<>();
+    private final Map<Slot, RoomBuilder> building = new LinkedHashMap<>();
+    /** 맵이 바뀌었을 때 옛 공간과 섞이지 않게, 한 번 쓴 자리는 서버를 다시 켤 때까지 쓰지 않는다. */
+    private int nextIndex;
+
+    public Rooms(Plugin plugin, String worldName) {
+        this.plugin = plugin;
+        this.world = open(worldName);
+    }
+
+    private static World open(String name) {
+        World world = new WorldCreator(name).generator(new VoidGenerator()).generateStructures(false).createWorld();
+        if (world == null) throw new IllegalStateException("던전 월드를 만들지 못했습니다: " + name);
+        world.setAutoSave(false);
+        if (world.getDifficulty() == Difficulty.PEACEFUL) world.setDifficulty(Difficulty.NORMAL); // 평화로움이면 보스가 사라진다
+        world.setTime(NOON);
+        world.setGameRule(GameRule.ADVANCE_TIME, false);
+        world.setGameRule(GameRule.ADVANCE_WEATHER, false);
+        world.setGameRule(GameRule.SPAWN_MOBS, false);
+        world.setGameRule(GameRule.MOB_GRIEFING, false);
+        world.setGameRule(GameRule.KEEP_INVENTORY, true);
+        world.setGameRule(GameRule.IMMEDIATE_RESPAWN, true);
+        world.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
+        world.setGameRule(GameRule.FALL_DAMAGE, false);
+        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
+        return world;
+    }
+
+    public World world() {
+        return world;
+    }
+
+    /**
+     * 빈 공간을 빌리고, 없으면 짓기 시작한다.
+     *
+     * @param max 공간의 최대 수
+     * @return 자리가 없으면 null
+     */
+    public Slot acquire(Room room, int max) {
+        Slot free = slots.stream().filter(slot -> !slot.busy && slot.layout().equals(room.layout())).findFirst().orElse(null);
+        if (free == null) {
+            Slot other = slots.stream().filter(slot -> !slot.busy).findFirst().orElse(null);
+            if (slots.size() >= max && other == null) return null;
+            if (slots.size() >= max) discard(other);
+            free = create(room.layout());
+        }
+        free.busy = true;
+        return free;
+    }
+
+    private Slot create(Room.Layout layout) {
+        int offsetX = nextIndex++ * SPACING - (layout.minX() >> 4 << 4);
+        int offsetZ = -(layout.minZ() >> 4 << 4);
+        Slot slot = new Slot(world, layout, offsetX, offsetZ);
+        slots.add(slot);
+        World source = layout.generated() ? null : Bukkit.getWorld(layout.world());
+        building.put(slot, new RoomBuilder(plugin, source, world, layout, offsetX, offsetZ));
+        return slot;
+    }
+
+    /** 다음 파티가 쓸 수 있게 유저가 아닌 것을 모두 치운다. */
+    public void release(Slot slot) {
+        slot.busy = false;
+        if (slot.outdated) discard(slot);
+        else clear(slot);
+    }
+
+    private void clear(Slot slot) {
+        for (Entity entity : world.getEntities()) if (!(entity instanceof Player) && slot.contains(entity.getLocation())) entity.remove();
+    }
+
+    /** 다음에 열 때 맵을 다시 복사한다. 지금 쓰는 공간은 그대로 둔다. */
+    public int refresh() {
+        List<Slot> idle = slots.stream().filter(slot -> !slot.busy).toList();
+        idle.forEach(this::discard);
+        slots.forEach(slot -> slot.outdated = true);
+        return idle.size();
+    }
+
+    private void discard(Slot slot) {
+        clear(slot);
+        building.remove(slot);
+        slots.remove(slot);
+        Room.Layout layout = slot.layout();
+        for (int x = layout.minX() + slot.offsetX >> 4; x <= layout.maxX() + slot.offsetX >> 4; x++) {
+            for (int z = layout.minZ() + slot.offsetZ >> 4; z <= layout.maxZ() + slot.offsetZ >> 4; z++) world.removePluginChunkTicket(x, z, plugin);
+        }
+    }
+
+    /** 매 틱 부른다. */
+    public void tick() {
+        if (building.isEmpty()) return;
+        Map.Entry<Slot, RoomBuilder> next = building.entrySet().iterator().next();
+        if (!next.getValue().build(System.nanoTime() + BUILD_NANOS)) return;
+        clear(next.getKey()); // 서버가 갑자기 꺼졌을 때 저장된 것이 남아 있을 수 있다
+        next.getKey().ready = true;
+        building.remove(next.getKey());
+    }
+}

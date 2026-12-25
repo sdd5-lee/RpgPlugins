@@ -43,6 +43,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -516,6 +517,13 @@ public final class StatService implements RpgStatApi {
     // ==========================================
     // 효과
     // ==========================================
+
+    @Override
+    public Map<String, String> getBuffNames() {
+        Map<String, String> result = new LinkedHashMap<>();
+        for (BuffDefinition definition : buffs.all()) result.put(definition.id(), definition.name());
+        return result;
+    }
 
     @Override
     public boolean applyBuff(LivingEntity target, String buffId, int tier, int ticks, LivingEntity source) {

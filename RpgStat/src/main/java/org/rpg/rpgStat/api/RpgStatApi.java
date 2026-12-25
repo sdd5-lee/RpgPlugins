@@ -8,6 +8,7 @@ import org.bukkit.util.BoundingBox;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 다른 플러그인이 쓰는 창구. {@code Bukkit.getServicesManager().load(RpgStatApi.class)}로 얻는다.
@@ -71,6 +72,9 @@ public interface RpgStatApi {
     boolean hasGrant(Player player, String source);
 
     // ---- 효과 ----
+
+    /** 쓸 수 있는 효과의 id와 이름. */
+    Map<String, String> getBuffNames();
 
     /**
      * 버프나 디버프를 건다.

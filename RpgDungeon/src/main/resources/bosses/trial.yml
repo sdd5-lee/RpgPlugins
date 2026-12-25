@@ -1,0 +1,37 @@
+# 초월 시험의 마지막 상대. 적는 방법은 midgard.yml 과 같습니다.
+
+valkyrie:
+  name: 발키리
+  icon: GOLDEN_SPEAR
+  mob: valkyrie
+  level: 99
+  debuff: boss-battle
+  attack:
+    every: 2.5
+    moves:
+      - name: 창 찌르기
+        steps:
+          - {type: hit, shape: line, range: 8, width: 2, warn: 0.7, percent: 13}
+      - name: 창 휘두르기
+        steps:
+          - {type: hit, shape: cone, range: 5, angle: 150, warn: 0.7, percent: 12}
+  skill:
+    every: [9, 13]
+    moves:
+      - name: 하늘에서 떨어지는 창
+        steps:
+          - {type: hit, at: target, range: 3, warn: 1.2, percent: 20, kind: magic}
+          - {type: hit, at: target, range: 3, warn: 0.8, percent: 20, kind: magic}
+          - {type: hit, at: target, range: 3, warn: 0.8, percent: 20, kind: magic}
+      - name: 말을 몰아 돌진
+        steps:
+          - {type: path, length: 16, points: 6, range: 2.5, interval: 0.15, warn: 1.2, percent: 24}
+  enrage:
+    at: 20
+    speed: 1.25
+    haste: 0.7
+    start:
+      - name: 고르는 자의 심판
+        steps:
+          - {type: hit, shape: circle, range: 9, warn: 1.2, percent: 25, kind: magic}
+    repeat: 20

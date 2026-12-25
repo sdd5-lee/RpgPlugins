@@ -1,0 +1,63 @@
+# 들어갈 수 있는 던전. 게임 안에서는 /던전관리 → 던전에서 만들고 고칩니다.
+#   kind: boss(보스 던전. 하루 보상 횟수를 셈), ember(깨면 world의 불씨를 끔), trial(깨면 record를 한 번 남김)
+#   room: rooms.yml의 방 / players: [최소, 최대] / levels: 화면에 보일 레벨
+#   gate: 입구. {world: world, x: 0, y: 64, z: 0}  정하면 파티가 모두 근처에 모여야 하고, 없으면 어디서나 들어갑니다
+#   conditions: RpgCore의 조건 / boss: bosses 폴더의 보스 / minutes: 제한 시간(분)
+#   waves: 보스보다 먼저 나오는 무리. {mobs: [몬스터], count: 수, level: 레벨}
+#   puzzle: 싸우는 대신 풀 수 있는 퍼즐
+#     type: order(순서대로 누르기), turn(돌려 맞추기), quiz(문제 맞히기), find(진짜 찾기), path(발판 기억하기)
+#   record, rewards: 깬 유저에게 한 번만 남기는 기록과 보상 / ragnarok: true면 깼을 때 결말이 정해집니다
+
+lindwurm:
+  name: 린드부름의 골짜기
+  kind: boss
+  icon: TURTLE_SCUTE
+  description:
+    - "앞산 너머 북쪽 골짜기에 사는, 허물을 벗는 큰 뱀."
+  room: lindwurm_den
+  players: [4, 8]
+  levels: 25~30
+  conditions:
+    - {type: level, min: 20}
+  boss: lindwurm
+
+barrow_ember:
+  name: 돌무덤의 불씨
+  kind: ember
+  world: midgard
+  icon: SOUL_CAMPFIRE
+  description:
+    - "돌무덤 안에서 수르트의 불씨가 타고 있다."
+    - "힘으로 꺼도 좋고, 돌에 새겨진 글을 읽어 꺼도 좋다."
+  room: barrow
+  players: [1, 8]
+  levels: 20~30
+  conditions:
+    - {type: level, min: 20}
+  boss: barrow_draugr
+  puzzle:
+    type: order
+    text: "룬 돌이 빛난 순서대로 누르세요"
+    count: 6
+    block: CHISELED_DEEPSLATE
+    rounds: [3, 4, 6]
+
+ascension:
+  name: 발할라의 시험
+  kind: trial
+  icon: GOLDEN_SPEAR
+  description:
+    - "발할라의 문 앞에서 혼자 치르는 초월 시험."
+    - "에인헤랴르의 무리를 세 번 버티고 발키리를 쓰러뜨린다."
+  room: valhalla_gate
+  players: [1, 1]
+  levels: "99"
+  conditions:
+    - {type: level, min: 99}
+  minutes: 10
+  waves:
+    - {mobs: [einherjar], count: 3, level: 95}
+    - {mobs: [einherjar], count: 4, level: 95}
+    - {mobs: [einherjar], count: 5, level: 95}
+  boss: valkyrie
+  record: "trial:ascension"

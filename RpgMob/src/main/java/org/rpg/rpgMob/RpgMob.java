@@ -61,7 +61,7 @@ import java.util.stream.Stream;
 public final class RpgMob extends JavaPlugin {
 
     /** 기본 몬스터 파일. mobs 폴더와 mythic 폴더에 같은 이름으로 들어 있다. */
-    private static final List<String> BUNDLED = List.of("midgard");
+    private static final List<String> BUNDLED = List.of("midgard", "boss");
     /** 게임 안에서 추가한 몬스터를 적는 파일. */
     private static final String ADDED_FILE = "added.yml";
     private static final int SECOND = 20;
