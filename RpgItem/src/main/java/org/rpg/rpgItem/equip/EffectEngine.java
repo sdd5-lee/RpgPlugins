@@ -145,7 +145,8 @@ public final class EffectEngine implements Listener {
         remember(justDropped, player, 2);
         // 이벤트가 끝나야 무기가 손으로 돌아온다
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline() || player.isDead()) return;
+            // 기절했을 때 클릭은 RpgStat이 막지만 버리기 키는 막지 않는다
+            if (!player.isOnline() || player.isDead() || !stats.canAttack(player)) return;
             tracker.refresh(player);
             List<EffectDef> effects = tracker.effects(player, EquipSlot.MAINHAND);
             if (has(effects, Trigger.DROP)) press(player, effects, Trigger.DROP, lookingAt(player));

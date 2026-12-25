@@ -29,6 +29,10 @@ public record EffectDef(String id, String name, Grade minGrade, List<String> des
         });
     }
 
+    public boolean hasCommand() {
+        return actions.stream().anyMatch(RunCommand.class::isInstance);
+    }
+
     public sealed interface Action {
     }
 

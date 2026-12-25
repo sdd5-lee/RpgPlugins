@@ -7,6 +7,7 @@ import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgItem.content.CommandText;
 import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.ItemDef;
+import org.rpg.rpgItem.edit.AbilityEditor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,8 +39,7 @@ final class AbilityListMenu extends EquipmentMenu {
         effect.description().forEach(line -> lines.add("§e" + line));
         lines.add("");
         lines.addAll(extra);
-        boolean command = effect.actions().stream().anyMatch(EffectDef.RunCommand.class::isInstance);
-        Material material = command ? Material.COMMAND_BLOCK : effect.minGrade().hasUniqueEffect() ? Material.ENCHANTED_BOOK : Material.BOOK;
+        Material material = effect.hasCommand() ? Material.COMMAND_BLOCK : effect.minGrade().hasUniqueEffect() ? Material.ENCHANTED_BOOK : Material.BOOK;
         return button(material, "§6" + effect.name(), lines);
     }
 
@@ -51,8 +51,11 @@ final class AbilityListMenu extends EquipmentMenu {
             } else if (slot == PICK_SLOT) {
                 new AbilityPickMenu(menus, id).open(player);
             } else {
-                askThen(player, "실행할 명령어를 맨 앞의 / 없이 입력하세요.",
-                        text -> new AbilityEditMenu(menus, id, menus.abilities().addCommand(id, text)));
+                AbilityEditor.requireCommandPermission(player);
+                askThen(player, "실행할 명령어를 맨 앞의 / 없이 입력하세요.", text -> {
+                    AbilityEditor.requireCommandPermission(player);
+                    return new AbilityEditMenu(menus, id, menus.abilities().addCommand(id, text));
+                });
             }
             return;
         }

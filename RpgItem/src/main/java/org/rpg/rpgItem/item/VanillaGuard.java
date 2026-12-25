@@ -1,6 +1,7 @@
 package org.rpg.rpgItem.item;
 
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Container;
 import org.bukkit.entity.AbstractVillager;
@@ -30,6 +31,7 @@ import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgItem.content.ItemDef;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -46,6 +48,14 @@ public final class VanillaGuard implements Listener {
     private static final List<Tag<Material>> TAKING_TAGS =
             List.of(Tag.CAMPFIRES, Tag.CAULDRONS, Tag.ALL_SIGNS, Tag.CANDLES, Tag.CANDLE_CAKES, Tag.WOODEN_SHELVES);
 
+    /**
+     * 종이, 책, 상자로 만든 다른 모듈의 아이템에 든 표시. 스탯 초기화권과 조절권, 직업 변경권, 스킬북, 수표, 보호권, 귀환권, 랜덤상자.
+     * 누르면 쓰이는 아이템이라 설치와 사용은 그 모듈이 맡고, 여기서는 재료로 들어가 사라지는 것만 막는다.
+     */
+    private static final Set<NamespacedKey> TOKENS = Set.of(new NamespacedKey("rpgstat", "ticket"), new NamespacedKey("rpgclass", "ticket"),
+            new NamespacedKey("rpgskill", "book"), new NamespacedKey("banksystem", "cheque_amount"), new NamespacedKey("utilitycore", "protect_ticket"),
+            new NamespacedKey("utilitycore", "return_ticket"), new NamespacedKey("utilitycore", "random_box_id"));
+
     private final ItemFactory items;
 
     public VanillaGuard(ItemFactory items) {
@@ -56,47 +66,53 @@ public final class VanillaGuard implements Listener {
         return items.id(item) != null;
     }
 
-    private boolean anyRpg(ItemStack[] contents) {
+    /** 바닐라 작업대나 화로의 재료로 쓰면 안 되는지. */
+    private boolean isKept(ItemStack item) {
+        return isRpg(item) || item != null && item.hasItemMeta()
+                && !Collections.disjoint(item.getItemMeta().getPersistentDataContainer().getKeys(), TOKENS);
+    }
+
+    private boolean anyKept(ItemStack[] contents) {
         for (ItemStack item : contents) {
-            if (isRpg(item)) return true;
+            if (isKept(item)) return true;
         }
         return false;
     }
 
     @EventHandler
     public void onCraft(PrepareItemCraftEvent event) {
-        if (anyRpg(event.getInventory().getMatrix())) event.getInventory().setResult(null);
+        if (anyKept(event.getInventory().getMatrix())) event.getInventory().setResult(null);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onCrafter(CrafterCraftEvent event) {
-        if (event.getBlock().getState() instanceof Container crafter && anyRpg(crafter.getInventory().getContents())) event.setCancelled(true);
+        if (event.getBlock().getState() instanceof Container crafter && anyKept(crafter.getInventory().getContents())) event.setCancelled(true);
     }
 
     @EventHandler
     public void onAnvil(PrepareAnvilEvent event) {
-        if (anyRpg(event.getInventory().getContents())) event.setResult(null);
+        if (anyKept(event.getInventory().getContents())) event.setResult(null);
     }
 
     @EventHandler
     public void onSmithing(PrepareSmithingEvent event) {
-        if (anyRpg(event.getInventory().getContents())) event.setResult(null);
+        if (anyKept(event.getInventory().getContents())) event.setResult(null);
     }
 
     @EventHandler
     public void onGrindstone(PrepareGrindstoneEvent event) {
-        if (anyRpg(event.getInventory().getContents())) event.setResult(null);
+        if (anyKept(event.getInventory().getContents())) event.setResult(null);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onEnchant(PrepareItemEnchantEvent event) {
-        if (isRpg(event.getItem())) event.setCancelled(true);
+        if (isKept(event.getItem())) event.setCancelled(true);
     }
 
     /** RPG 재료를 청금석 대신 쓰는 것을 막는다. */
     @EventHandler(ignoreCancelled = true)
     public void onEnchantPay(EnchantItemEvent event) {
-        if (anyRpg(event.getInventory().getContents())) event.setCancelled(true);
+        if (anyKept(event.getInventory().getContents())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -105,28 +121,28 @@ public final class VanillaGuard implements Listener {
         ItemStack[] contents = event.getInventory().getContents();
         for (int slot = 0; slot < contents.length; slot++) {
             // 결과 칸에는 플러그인이 파는 RPG 아이템이 있을 수 있다
-            if (slot != event.getRawSlot() && isRpg(contents[slot])) event.setCancelled(true);
+            if (slot != event.getRawSlot() && isKept(contents[slot])) event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onSmelt(FurnaceSmeltEvent event) {
-        if (isRpg(event.getSource())) event.setCancelled(true);
+        if (isKept(event.getSource())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onBurn(FurnaceBurnEvent event) {
-        if (isRpg(event.getFuel())) event.setCancelled(true);
+        if (isKept(event.getFuel())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onBrew(BrewEvent event) {
-        if (isRpg(event.getContents().getIngredient())) event.setCancelled(true);
+        if (isKept(event.getContents().getIngredient())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onBrewingFuel(BrewingStandFuelEvent event) {
-        if (isRpg(event.getFuel())) event.setCancelled(true);
+        if (isKept(event.getFuel())) event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

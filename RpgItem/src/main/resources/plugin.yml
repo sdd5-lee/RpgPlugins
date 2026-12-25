@@ -33,6 +33,6 @@ permissions:
   rpgitem.admin:
     description: "RpgItem의 관리자 명령어를 쓸 수 있는 권한입니다."
     default: op
-  rpgitem.admin.console:
-    description: "장비의 명령어를 콘솔 권한으로 실행하게 바꿀 수 있는 권한입니다."
+  rpgitem.admin.command:
+    description: "장비에 명령어를 넣고 고칠 수 있는 권한입니다. 콘솔 권한으로 실행하게 바꾸는 것도 됩니다."
     default: op

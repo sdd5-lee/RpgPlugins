@@ -8,8 +8,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgItem.RpgItem;
 import org.rpg.rpgItem.content.ContentLoader;
+import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.ItemDef;
 import org.rpg.rpgItem.craft.CustomMaterials;
+import org.rpg.rpgItem.edit.AbilityEditor;
 import org.rpg.rpgItem.gui.Menus;
 import org.rpg.rpgItem.item.ItemData;
 import org.rpg.rpgItem.item.ItemFactory;
@@ -52,6 +54,8 @@ public record ItemAdminCommand(RpgItem plugin, Menus menus, CustomMaterials cust
             case "복사" -> {
                 if (args.length != 3) return false;
                 Player player = CraftAdminCommand.player(sender);
+                // 복사하면 재사용 대기가 따로 돌아서 명령어를 더 자주 실행할 수 있다
+                if (menus.editor().get(args[1]).effects().stream().anyMatch(EffectDef::hasCommand)) AbilityEditor.requireCommandPermission(player);
                 menus.editor().copy(args[1], args[2]);
                 player.sendMessage(PREFIX + args[1] + " 장비를 복사해 " + args[2] + " 장비를 만들었습니다.");
                 menus.editEquipment(player, args[2]);

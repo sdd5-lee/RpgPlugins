@@ -8,6 +8,7 @@ import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.EffectText;
 import org.rpg.rpgItem.content.ItemDef;
 import org.rpg.rpgItem.content.Trigger;
+import org.rpg.rpgItem.edit.AbilityEditor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,18 +163,23 @@ final class AbilityEditMenu extends EquipmentMenu {
         EffectDef effect = effect(def);
         if (effect == null) return;
         switch (slot) {
-            case NAME_SLOT -> ask(player, "능력의 이름을 입력하세요.", text -> set("name", text));
+            case NAME_SLOT -> ask(player, "능력의 이름을 입력하세요.", text -> set(player, "name", text));
             case TEXT_SLOT -> ask(player, "설명을 입력하세요. 줄은 | 로 나누고, 저절로 쓰게 하려면 '" + AUTO + "'을 입력하세요.",
-                    text -> set("description", text.equals(AUTO) ? List.of() : EquipmentEditMenu.lines(text)));
-            case TRIGGER_SLOT -> attempt(player, () -> set("trigger", cycle(triggers(def), effect.trigger(), click).id()));
-            case CHANCE_SLOT -> number(player, click, "확률", effect.chance(), 1, 1, 100, value -> set("chance", compact(value)));
-            case COOLDOWN_SLOT -> number(player, click, "재사용 대기", effect.cooldownSeconds(), 1, 0, 86_400, value -> set("cooldown", compact(value)));
+                    text -> set(player, "description", text.equals(AUTO) ? List.of() : EquipmentEditMenu.lines(text)));
+            case TRIGGER_SLOT -> attempt(player, () -> set(player, "trigger", cycle(triggers(def), effect.trigger(), click).id()));
+            case CHANCE_SLOT -> number(player, click, "확률", effect.chance(), 1, 1, 100, value -> set(player, "chance", compact(value)));
+            case COOLDOWN_SLOT -> number(player, click, "재사용 대기", effect.cooldownSeconds(), 1, 0, 86_400, value -> set(player, "cooldown", compact(value)));
             case SELF_HEALTH_SLOT -> number(player, click, "자신의 체력 조건", effect.selfHealthBelow(), 1, 1, 100,
-                    value -> set("self-health-below", compact(value)));
+                    value -> set(player, "self-health-below", compact(value)));
             case TARGET_HEALTH_SLOT -> number(player, click, "대상의 체력 조건", effect.targetHealthBelow(), 1, 1, 100,
-                    value -> set("target-health-below", compact(value)));
-            case ADD_COMMAND_SLOT -> ask(player, "실행할 명령어를 맨 앞의 / 없이 입력하세요.",
-                    text -> menus.abilities().addCommandAction(id, effectId, text));
+                    value -> set(player, "target-health-below", compact(value)));
+            case ADD_COMMAND_SLOT -> {
+                AbilityEditor.requireCommandPermission(player);
+                ask(player, "실행할 명령어를 맨 앞의 / 없이 입력하세요.", text -> {
+                    AbilityEditor.requireCommandPermission(player);
+                    menus.abilities().addCommandAction(id, effectId, text);
+                });
+            }
             case RESET_SLOT -> {
                 if (menus.editor().preset(effectId) != null) attempt(player, () -> menus.abilities().reset(id, effectId));
             }
@@ -189,8 +195,21 @@ final class AbilityEditMenu extends EquipmentMenu {
         }
     }
 
-    private void set(String key, Object value) {
+    private void set(Player player, String key, Object value) {
+        checkPermission(player);
         menus.abilities().changeValue(id, effectId, key, value);
+    }
+
+    private void changeAction(Player player, int index, EffectDef.Action action, String key, Object value) {
+        checkPermission(player);
+        menus.abilities().changeAction(id, effectId, index, action, key, value);
+    }
+
+    /** 재사용 대기나 확률만 바꿔도 명령어가 더 자주 실행되므로, 명령어가 든 능력은 통째로 명령어 권한이 있어야 고친다. */
+    private void checkPermission(Player player) {
+        ItemDef.Equipment def = def();
+        EffectDef effect = def == null ? null : effect(def);
+        if (effect != null && effect.hasCommand()) AbilityEditor.requireCommandPermission(player);
     }
 
     private void clickAction(Player player, int index, EffectDef.Action action, ClickType click) {
@@ -205,22 +224,18 @@ final class AbilityEditMenu extends EquipmentMenu {
         // 쉬프트는 10배가 아니라 두 번째 숫자를 고르는 데 썼다
         ClickType single = click == ClickType.DROP ? click : click.isRightClick() ? ClickType.RIGHT : click.isLeftClick() ? ClickType.LEFT : click;
         number(player, single, value.label(), now(value, action), value.step(), value.min(), value.max(),
-                changed -> menus.abilities().changeAction(id, effectId, index, value.key(), compact(changed)));
+                changed -> changeAction(player, index, action, value.key(), compact(changed)));
     }
 
     private void clickCommand(Player player, int index, EffectDef.RunCommand command, ClickType click) {
+        AbilityEditor.requireCommandPermission(player);
         if (click == ClickType.SHIFT_RIGHT) {
             attempt(player, () -> menus.abilities().removeAction(id, effectId, index));
-            return;
-        }
-        // 콘솔은 OP보다 높은 권한이라, 장비를 고치는 권한만으로는 바꿀 수 없게 한다
-        if ((command.console() || click.isRightClick()) && !player.hasPermission(CONSOLE_PERMISSION)) {
-            player.sendMessage("§c[장비관리] 콘솔 권한으로 실행하는 명령어를 고치려면 " + CONSOLE_PERMISSION + " 권한이 필요합니다.");
         } else if (click.isRightClick()) {
-            attempt(player, () -> menus.abilities().changeAction(id, effectId, index, "as", command.console() ? "player" : "console"));
+            attempt(player, () -> changeAction(player, index, command, "as", command.console() ? "player" : "console"));
         } else if (click.isLeftClick()) {
             ask(player, "새 명령어를 맨 앞의 / 없이 입력하세요. 지금: /" + command.text(),
-                    text -> menus.abilities().changeAction(id, effectId, index, "command", text));
+                    text -> changeAction(player, index, command, "command", text));
         }
     }
 

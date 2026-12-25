@@ -658,6 +658,7 @@ public final class StatService implements RpgStatApi {
         }
     }
 
+    @Override
     public boolean canAttack(LivingEntity entity) {
         EntityState state = states.get(entity.getUniqueId());
         return state == null || !state.isRestricted(BuffDefinition.Restriction.ATTACK);
