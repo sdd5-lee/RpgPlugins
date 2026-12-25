@@ -1,5 +1,6 @@
 package org.rpg.rpgDungeon.edit;
 
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.ConfigurationSection;
@@ -11,6 +12,7 @@ import org.rpg.rpgCore.menu.PagedMenu;
 import org.rpg.rpgCore.settings.Sections;
 import org.rpg.rpgCore.settings.SettingsMenu;
 import org.rpg.rpgDungeon.content.Point;
+import org.rpg.rpgDungeon.content.Room;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -123,21 +125,21 @@ final class SpotsMenu extends PagedMenu<String> {
         @Override
         protected void onExtra(Player player, int slot, ClickType click) {
             Editor.guard(player, () -> {
-                Buttons.requireWorld(player, Buttons.areaWorld(room.node().get()));
                 if (slot == HERE_SLOT) {
-                    add(Point.of(player.getLocation()));
+                    add(player.getLocation());
                 } else if (slot == BLOCK_SLOT) {
                     Block block = player.getTargetBlockExact(REACH);
                     if (block == null) throw new IllegalArgumentException("가까운 블록을 바라본 채로 눌러 주세요.");
-                    add(new Point(block.getX(), block.getY(), block.getZ(), 0, 0));
+                    add(block.getLocation());
                 }
             });
             refresh(player);
         }
 
-        private void add(Point point) {
+        private void add(Location place) {
+            Room.requireInside(room.node().get(), place);
             List<Object> next = new ArrayList<>(points(name));
-            next.add(point.toList());
+            next.add(Point.of(place).toList());
             write(name, next);
         }
 

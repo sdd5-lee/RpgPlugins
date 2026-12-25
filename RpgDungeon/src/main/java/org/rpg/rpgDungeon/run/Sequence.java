@@ -27,12 +27,15 @@ public final class Sequence {
     private static final int STEP_TICKS = LIGHT_TICKS + GAP_TICKS;
     /** 보여 주기 전에 쉬는 시간. */
     private static final int REST_TICKS = 20;
+    /** 누른 것이 맞았는지 보여 주는 시간. 쉬는 시간보다 짧아야 한다. */
+    private static final int ANSWER_TICKS = 10;
 
     private final List<Device> devices;
     private List<Device> order = List.of();
     private int time;
     private int next;
     private Device pressed;
+    private int pressedLeft;
 
     public Sequence(List<Device> devices) {
         this.devices = devices;
@@ -40,11 +43,10 @@ public final class Sequence {
 
     /** 순서를 새로 정하고 처음부터 보여 준다. */
     public void restart(int length) {
-        devices.forEach(Device::dark);
+        devices.stream().filter(device -> device != pressed).forEach(Device::dark);
         order = shuffle(length);
         time = -REST_TICKS;
         next = 0;
-        pressed = null;
     }
 
     private List<Device> shuffle(int length) {
@@ -73,7 +75,7 @@ public final class Sequence {
             } else if (time % STEP_TICKS == LIGHT_TICKS) {
                 device.dark();
             }
-        } else if (pressed != null && time % GAP_TICKS == 0) {
+        } else if (pressed != null && --pressedLeft <= 0) {
             pressed.dark();
             pressed = null;
         }
@@ -85,6 +87,7 @@ public final class Sequence {
         if (device == null || isShowing()) return Answer.NONE;
         if (pressed != null) pressed.dark();
         pressed = device;
+        pressedLeft = ANSWER_TICKS;
         if (device != order.get(next)) {
             device.light(Material.REDSTONE_BLOCK, Color.RED);
             device.sound(Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f);

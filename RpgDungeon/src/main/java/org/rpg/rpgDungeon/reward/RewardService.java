@@ -111,9 +111,7 @@ public final class RewardService {
     /** @param chest 없으면 null이고, 상자의 내용은 보관함으로 간다 */
     private void give(Player player, Result result, LootChest chest) {
         Dungeon dungeon = result.dungeon();
-        if (dungeon.kind() == Dungeon.Kind.EMBER && services.quests().extinguishEmber(player, dungeon.world())) {
-            player.sendMessage(Text.PREFIX + "§b불씨가 꺼졌습니다.");
-        }
+        if (dungeon.kind() == Dungeon.Kind.EMBER) services.quests().extinguishEmber(player, dungeon.world());
         if (dungeon.record() != null) services.core().claimOnce(player, dungeon.record(), dungeon.name(), dungeon.rewards());
         Boss boss = result.boss();
         if (boss == null) return;

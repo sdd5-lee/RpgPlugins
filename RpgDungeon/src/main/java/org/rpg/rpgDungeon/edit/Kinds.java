@@ -1,11 +1,9 @@
 package org.rpg.rpgDungeon.edit;
 
-import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgCore.file.DefinitionStore;
 import org.rpg.rpgCore.settings.ElementType;
 import org.rpg.rpgCore.settings.Field;
@@ -29,7 +27,6 @@ import java.util.stream.Collectors;
 final class Kinds {
 
     private static final int MAX_LEVEL = 1000;
-    private static final String ITEM_PREFIX = "rpgitem:";
 
     private final Editor editor;
     private final Content content;
@@ -74,17 +71,6 @@ final class Kinds {
         return services.stats().getBuffNames();
     }
 
-    /** RpgItem의 모든 아이템. */
-    Map<String, String> items() {
-        Map<String, String> result = new LinkedHashMap<>();
-        for (String id : services.items().getIds().stream().sorted().toList()) {
-            List<ItemStack> made = services.items().createItems(id, 1);
-            String name = made.isEmpty() || made.getFirst().getItemMeta() == null ? "" : made.getFirst().getItemMeta().getDisplayName();
-            result.put(ITEM_PREFIX + id, name.isEmpty() ? id : ChatColor.stripColor(name));
-        }
-        return result;
-    }
-
     private Map<String, String> labels(DefinitionStore<?> store) {
         Kind kind = all.stream().filter(each -> each.store() == store).findFirst().orElseThrow();
         return store.ids().stream().collect(Collectors.toMap(Function.identity(), id -> editor.label(kind, id), (a, b) -> a, LinkedHashMap::new));
@@ -98,7 +84,7 @@ final class Kinds {
         String kind = now.getString("kind", Dungeon.Kind.BOSS.id());
         List<Field> fields = new ArrayList<>(List.of(
                 Fields.text("name", "이름", null),
-                Fields.choice("kind", "종류", Dungeon.Kind.BOSS.id(), () -> options(Dungeon.Kind.values(), Dungeon.Kind::id, Dungeon.Kind::displayName),
+                Fields.kind("kind", "종류", Dungeon.Kind.BOSS.id(), () -> options(Dungeon.Kind.values(), Dungeon.Kind::id, Dungeon.Kind::displayName),
                         "보스 던전: 하루 보상 횟수를 세고, 깬 뒤 바로 다시 도전합니다.", "불씨: 깨면 정한 세계의 불씨를 끕니다.", "시험: 통과한 기록을 한 번 남깁니다."),
                 Fields.material("icon", "아이콘", Material.DRAGON_HEAD),
                 Fields.lines("description", "설명"),
@@ -146,12 +132,12 @@ final class Kinds {
     }
 
     private List<Field> puzzleFields(ConfigurationSection puzzle) {
-        List<Field> fields = new ArrayList<>(List.of(Fields.choice("type", "종류", null, () -> options(Puzzle.Type.values(), Puzzle.Type::id, Puzzle.Type::displayName))));
+        List<Field> fields = new ArrayList<>(List.of(Fields.kind("type", "종류", null, () -> options(Puzzle.Type.values(), Puzzle.Type::id, Puzzle.Type::displayName))));
         String type = puzzle.getString("type", "");
         if (type.isEmpty()) return fields;
         fields.add(Fields.text("text", "하는 방법", "", "비워 두면 종류에 맞는 설명이 나옵니다."));
         fields.add(Fields.text("spots", "자리의 이름", "", type.equals("path") ? "첫 줄 가운데의 자리입니다. 비워 두면 방 가운데에 놓습니다." : "방에서 정한 자리의 이름입니다. 비워 두면 가운데 둘레에 놓습니다."));
-        fields.add(Fields.material("block", type.equals("path") ? "발판의 블록" : "장치의 블록", null, type.equals("path") ? "비워 두면 회색 콘크리트입니다." : "비워 두면 맵에 있는 블록을 그대로 씁니다."));
+        fields.add(Buttons.block("block", type.equals("path") ? "발판의 블록" : "장치의 블록", type.equals("path") ? "비워 두면 회색 콘크리트입니다." : "비워 두면 맵에 있는 블록을 그대로 씁니다."));
         fields.add(Fields.decimal("percent", "틀렸을 때 피해(%)", 10, 1, 0, 100));
         if (!type.equals("quiz") && !type.equals("path")) {
             fields.add(Fields.integer("count", "장치 수", 6, 2, 20, "자리를 정하지 않았을 때 씁니다."));
@@ -161,7 +147,7 @@ final class Kinds {
             case "order" -> fields.add(rounds());
             case "quiz" -> {
                 fields.add(Fields.integer("need", "이어서 맞힐 수", 3, 1, 50));
-                fields.add(Fields.list("questions", "문제", Material.BOOK, new ElementType("문제", Material.BOOK, question -> question.getString("ask", ""), question -> List.of(
+                fields.add(Fields.list("questions", "문제 목록", Material.BOOK, new ElementType("문제", Material.BOOK, question -> question.getString("ask", ""), question -> List.of(
                         Fields.text("ask", "문제", null), Fields.texts("answers", "답", "첫 번째가 맞는 답입니다. 보여 줄 때는 섞입니다.")), draft -> {
                     draft.set("ask", "새 문제");
                     draft.set("answers", List.of("맞는 답", "틀린 답"));
@@ -198,7 +184,7 @@ final class Kinds {
     private List<Field> roomFields(String id, ConfigurationSection now) {
         List<Field> fields = new ArrayList<>(List.of(
                 Fields.text("name", "이름", null),
-                Fields.areas("area", "맵에서 복사할 구역", "하나만 정합니다. 비워 두면 둥근 돌 방을 만듭니다.", "고친 맵을 다시 복사하려면 /던전관리 방갱신")));
+                Fields.area("area", "맵에서 복사할 구역", "정하지 않으면 둥근 돌 방을 만듭니다.", "고친 맵을 다시 복사하려면 /던전관리 방갱신")));
         if (Buttons.areaWorld(now).isEmpty()) {
             fields.add(Fields.integer("radius", "둥근 방의 반지름", 22, 8, 60));
             return fields;

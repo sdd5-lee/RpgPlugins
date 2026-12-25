@@ -19,7 +19,7 @@
 #   path: 길을 따라 차례로 터짐. length, points, range, interval, hide(땅속에 숨음)
 #        둘 다 warn(예고, 초), percent(맞는 사람 최대 체력의 %), kind(physical, magic), buff, tier, time,
 #              pool: {seconds, percent} (자리에 남아 1초마다 피해)
-#   summon: mob, count, max / husk: mob, stun(부수면 보스가 멈추는 초) / buff: buff, tier, time, to(self, players)
+#   summon: mob, count, max / husk: mob, stun(부수면 보스가 멈추는 초) / buff: effect, tier, time, to(self, players)
 
 lindwurm:
   name: 린드부름

@@ -1,6 +1,7 @@
 package org.rpg.rpgDungeon.content;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.LinkedHashMap;
@@ -49,9 +50,8 @@ public record Room(String id, String name, Layout layout, Point entrance, Point 
 
     static Room read(String id, ConfigurationSection section) {
         int radius = Yaml.whole(section, "radius", 22, 8, 60);
-        List<Layout> areas = Yaml.list(section, "area", area -> readArea(area, radius));
-        if (areas.size() > 1) throw new IllegalArgumentException("구역은 하나만 정할 수 있습니다");
-        Layout layout = areas.isEmpty() ? Layout.round(radius) : areas.getFirst();
+        ConfigurationSection area = section.getConfigurationSection("area");
+        Layout layout = area == null ? Layout.round(radius) : readArea(area, radius);
         Point entrance = Point.read(section, "entrance");
         Point center = Point.read(section, "center");
         if (layout.generated()) {
@@ -77,6 +77,19 @@ public record Room(String id, String name, Layout layout, Point entrance, Point 
         }
         if (max[0] - min[0] >= MAX_SIZE || max[2] - min[2] >= MAX_SIZE) throw new IllegalArgumentException("방의 한 변은 " + MAX_SIZE + "블록보다 작아야 합니다");
         return new Layout(world, radius, min[0], min[1], min[2], max[0], max[1], max[2]);
+    }
+
+    /**
+     * 고치는 중인 방의 구역 안인지 본다.
+     *
+     * @throws IllegalArgumentException 구역 밖이면
+     */
+    public static void requireInside(ConfigurationSection room, Location location) {
+        ConfigurationSection area = room.getConfigurationSection("area");
+        if (area == null) throw new IllegalArgumentException("구역을 먼저 정해 주세요.");
+        Layout layout = readArea(area, 0);
+        if (!location.getWorld().getName().equals(layout.world())) throw new IllegalArgumentException("이 방의 구역이 있는 월드에서 정해 주세요: " + layout.world());
+        if (!layout.contains(location.getX(), location.getY(), location.getZ())) throw new IllegalArgumentException("이 방의 구역 밖입니다. 구역 안에서 정해 주세요.");
     }
 
     /** 아직 쓸 수 없는 이유. 쓸 수 있으면 null. */

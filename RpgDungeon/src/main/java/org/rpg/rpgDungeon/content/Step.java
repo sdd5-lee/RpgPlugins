@@ -120,8 +120,9 @@ public sealed interface Step {
             case SUMMON -> new Summon(Yaml.text(section, "mob"), Yaml.whole(section, "count", 1, 1, 20), Yaml.whole(section, "max", 8, 1, 50));
             case HUSK -> new Husk(Yaml.text(section, "mob"), Yaml.ticks(section, "stun", 5, 60));
             case BUFF -> {
-                Effect effect = effect(section);
-                if (effect == null) throw new IllegalArgumentException("걸 효과를 적어 주세요 (buff)");
+                // 때리기의 buff와 이름이 같으면, 창에서 종류를 바꿀 때 채워진 값이 때리기에 남는다
+                Effect effect = effect(section, "effect");
+                if (effect == null) throw new IllegalArgumentException("걸 효과를 적어 주세요 (effect)");
                 yield new Buff(effect, section.getString("to", "self").equals("self"));
             }
         };
@@ -131,11 +132,11 @@ public sealed interface Step {
         ConfigurationSection pool = section.getConfigurationSection("pool");
         Pool left = pool == null ? null : new Pool(Yaml.ticks(pool, "seconds", 5, 120), Yaml.number(pool, "percent", 4, 0, 100));
         return new Strike(Yaml.number(section, "range", range, 0.5, 60), Yaml.ticks(section, "warn", 1, 10), Yaml.number(section, "percent", 15, 0, 500),
-                find(DamageKind.class, section.getString("kind", idOf(DamageKind.PHYSICAL)), "피해 종류"), effect(section), left);
+                find(DamageKind.class, section.getString("kind", idOf(DamageKind.PHYSICAL)), "피해 종류"), effect(section, "buff"), left);
     }
 
-    private static Effect effect(ConfigurationSection section) {
-        String buff = Yaml.optional(section, "buff");
+    private static Effect effect(ConfigurationSection section, String path) {
+        String buff = Yaml.optional(section, path);
         return buff == null ? null : new Effect(buff, Yaml.whole(section, "tier", 1, 1, 3), Yaml.ticks(section, "time", 0, 600));
     }
 

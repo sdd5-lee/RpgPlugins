@@ -3,6 +3,8 @@ package org.rpg.rpgDungeon.room;
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameRule;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.Entity;
@@ -32,25 +34,27 @@ public final class Rooms {
 
     public Rooms(Plugin plugin, String worldName) {
         this.plugin = plugin;
-        this.world = open(worldName);
+        this.world = open(plugin, worldName);
     }
 
-    private static World open(String name) {
+    private static World open(Plugin plugin, String name) {
         World world = new WorldCreator(name).generator(new VoidGenerator()).generateStructures(false).createWorld();
         if (world == null) throw new IllegalStateException("던전 월드를 만들지 못했습니다: " + name);
         world.setAutoSave(false);
         if (world.getDifficulty() == Difficulty.PEACEFUL) world.setDifficulty(Difficulty.NORMAL); // 평화로움이면 보스가 사라진다
         world.setTime(NOON);
-        world.setGameRule(GameRule.ADVANCE_TIME, false);
-        world.setGameRule(GameRule.ADVANCE_WEATHER, false);
-        world.setGameRule(GameRule.SPAWN_MOBS, false);
-        world.setGameRule(GameRule.MOB_GRIEFING, false);
-        world.setGameRule(GameRule.KEEP_INVENTORY, true);
-        world.setGameRule(GameRule.IMMEDIATE_RESPAWN, true);
-        world.setGameRule(GameRule.SHOW_DEATH_MESSAGES, false);
-        world.setGameRule(GameRule.FALL_DAMAGE, false);
+        for (String rule : List.of("advance_time", "advance_weather", "spawn_mobs", "mob_griefing", "show_death_messages", "fall_damage")) setRule(plugin, world, rule, false);
+        for (String rule : List.of("keep_inventory", "immediate_respawn")) setRule(plugin, world, rule, true);
         world.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
         return world;
+    }
+
+    /** 상수의 이름이 Spigot과 Paper에서 서로 달라서, 게임 안에서 쓰는 이름으로 찾는다. */
+    @SuppressWarnings("unchecked")
+    private static void setRule(Plugin plugin, World world, String name, boolean value) {
+        GameRule<Boolean> rule = (GameRule<Boolean>) Registry.GAME_RULE.get(NamespacedKey.minecraft(name));
+        if (rule == null) plugin.getLogger().warning("던전 월드에 게임 규칙 " + name + "을(를) 정하지 못했습니다.");
+        else world.setGameRule(rule, value);
     }
 
     public World world() {

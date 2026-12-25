@@ -40,7 +40,7 @@ final class BossFields {
                 Fields.page("skill", "스킬", Material.BLAZE_POWDER, List.of(
                         Buttons.range(Material.CLOCK, "every", "사이 시간", "초", 10, 15),
                         moves("moves", "스킬 목록", "아무거나 하나 씁니다.")), "가끔 쓰는 큰 공격"),
-                Fields.list("gates", "기믹", Material.SHIELD, gate(), "정한 체력에서 나옵니다. 해낼 때까지 체력이 더 내려가지 않습니다."),
+                Fields.list("gates", "기믹 목록", Material.SHIELD, gate(), "정한 체력에서 나옵니다. 해낼 때까지 체력이 더 내려가지 않습니다."),
                 Fields.list("calls", "체력마다 한 번", Material.BELL, call(), "부하를 부를 때 씁니다."),
                 Buttons.page(Material.BLAZE_ROD, "enrage", "발악", inside -> List.of(
                         Fields.integer("at", "시작하는 체력(%)", 15, 1, 99),
@@ -51,9 +51,9 @@ final class BossFields {
                         moves("skill", "바뀐 스킬", "비워 두면 원래 스킬을 씁니다.")), "값을 하나라도 정하면 생깁니다."),
                 Fields.page("rewards", "보상", Material.CHEST, List.of(
                         Fields.rewards("clear", "깬 사람 모두", "하루에 정한 횟수까지 받습니다."),
-                        Fields.list("chest", "상자", Material.CHEST, loot(), "기준을 넘은 사람만 받습니다."),
+                        Fields.list("chest", "상자에 넣을 것", Material.CHEST, loot(), "기준을 넘은 사람만 받습니다."),
                         Fields.rewards("first", "첫 처치", "기준을 넘고 처음 깬 사람이 한 번만 받습니다."),
-                        Fields.choices("first-equipment", "첫 처치 장비", kinds::items, "이 중 하나를 확정으로 줍니다."))));
+                        Fields.items("first-equipment", "첫 처치 장비", "이 중 하나를 확정으로 줍니다."))));
     }
 
     // ==========================================
@@ -63,7 +63,7 @@ final class BossFields {
     private Field moves(String path, String name, String... help) {
         return Fields.list(path, name, Material.BLAZE_POWDER, new ElementType("패턴", Material.BLAZE_POWDER, move -> move.getString("name", "이름 없음"), move -> List.of(
                 Fields.text("name", "이름", null, "맞은 사람에게 보입니다."),
-                Fields.list("steps", "동작", Material.REPEATER, step(), "위에서부터 차례로 합니다."),
+                Fields.list("steps", "동작 목록", Material.REPEATER, step(), "위에서부터 차례로 합니다."),
                 embers()), BossFields::fillMove), help);
     }
 
@@ -80,7 +80,7 @@ final class BossFields {
         return new ElementType("패턴", Material.BELL, call -> call.getInt("at") + "%: " + call.getString("name", "이름 없음"), call -> List.of(
                 Fields.integer("at", "체력(%)", 50, 1, 100),
                 Fields.text("name", "이름", null),
-                Fields.list("steps", "동작", Material.REPEATER, step()),
+                Fields.list("steps", "동작 목록", Material.REPEATER, step()),
                 embers()), draft -> {
             fillMove(draft);
             draft.set("at", 50);
@@ -97,12 +97,12 @@ final class BossFields {
     }
 
     private List<Field> stepFields(ConfigurationSection step) {
-        List<Field> fields = new ArrayList<>(List.of(Fields.choice("type", "종류", null, () -> Kinds.options(Step.Type.values(), Step.Type::id, Step.Type::displayName))));
+        List<Field> fields = new ArrayList<>(List.of(Fields.kind("type", "종류", null, () -> Kinds.options(Step.Type.values(), Step.Type::id, Step.Type::displayName))));
         switch (step.getString("type", "")) {
             case "hit" -> {
                 String shape = step.getString("shape", "circle");
-                fields.add(Fields.choice("shape", "모양", "circle", () -> Kinds.options(Step.Shape.values(), BossFields::idOf, Step.Shape::displayName)));
-                fields.add(Fields.choice("at", "때리는 곳", "boss", () -> Kinds.options(Step.Aim.values(), BossFields::idOf, Step.Aim::displayName)));
+                fields.add(Fields.kind("shape", "모양", "circle", () -> Kinds.options(Step.Shape.values(), BossFields::idOf, Step.Shape::displayName)));
+                fields.add(Fields.kind("at", "때리는 곳", "boss", () -> Kinds.options(Step.Aim.values(), BossFields::idOf, Step.Aim::displayName)));
                 fields.add(Fields.decimal("range", shape.equals("circle") ? "반지름" : "길이", 4, 0.5, 0.5, 60));
                 if (shape.equals("cone")) fields.add(Fields.decimal("angle", "각도", 90, 10, 10, 360));
                 if (shape.equals("line")) fields.add(Fields.decimal("width", "너비", 3, 0.5, 0.5, 30));
@@ -124,7 +124,8 @@ final class BossFields {
                     Fields.decimal("stun", "멈추는 시간(초)", 5, 0.5, 0, 60, "부수면 보스가 이만큼 쓰러집니다.")));
             case "buff" -> {
                 fields.add(Fields.choice("to", "누구에게", "self", () -> Fields.options("self", "보스", "players", "모든 유저")));
-                addEffect(fields);
+                fields.add(Fields.choice("effect", "거는 효과", null, kinds::buffs));
+                addEffectValues(fields);
             }
             default -> {
             }
@@ -136,14 +137,14 @@ final class BossFields {
         fields.add(Fields.decimal("warn", "예고 시간(초)", 1, 0.1, 0, 10));
         fields.add(Fields.decimal("percent", "피해(최대 체력의 %)", 15, 1, 0, 500, "방어력으로 줄어듭니다."));
         fields.add(Fields.choice("kind", "피해 종류", DamageKind.PHYSICAL.id(), () -> Fields.options("physical", "물리", "magic", "마법")));
-        addEffect(fields);
+        fields.add(Fields.choice("buff", "거는 효과", "", () -> Kinds.orNothing(kinds.buffs())));
+        addEffectValues(fields);
         fields.add(Buttons.page(Material.LILY_PAD, "pool", "남는 장판", pool -> List.of(
                 Fields.decimal("seconds", "시간(초)", 5, 0.5, 0, 120),
                 Fields.decimal("percent", "1초마다 피해(%)", 4, 0.5, 0, 100)), "때린 자리에 남습니다. 값을 하나라도 정하면 생깁니다."));
     }
 
-    private void addEffect(List<Field> fields) {
-        fields.add(Fields.choice("buff", "거는 효과", "", () -> Kinds.orNothing(kinds.buffs())));
+    private static void addEffectValues(List<Field> fields) {
         fields.add(Fields.integer("tier", "효과의 단계", 1, 1, 3));
         fields.add(Fields.decimal("time", "효과의 시간(초)", 0, 0.5, 0, 600, "0이면 그 효과의 기본 시간입니다."));
     }
@@ -168,7 +169,7 @@ final class BossFields {
         String type = gate.getString("type", "");
         List<Field> fields = new ArrayList<>(List.of(
                 Fields.integer("at", "나오는 체력(%)", 50, 1, 99),
-                Fields.choice("type", "종류", null, () -> Kinds.options(Gimmick.Type.values(), Gimmick.Type::id, Gimmick.Type::displayName)),
+                Fields.kind("type", "종류", null, () -> Kinds.options(Gimmick.Type.values(), Gimmick.Type::id, Gimmick.Type::displayName)),
                 Fields.text("name", "이름", null),
                 Fields.text("text", "하는 방법", "", "비워 두면 종류에 맞는 설명이 나옵니다."),
                 Fields.decimal("warn", "예고 시간(초)", 2, 0.5, 0, 30),
@@ -206,7 +207,7 @@ final class BossFields {
     }
 
     private static Field block(String name) {
-        return Fields.material("block", name, null, "비워 두면 맵에 있는 블록을 그대로 씁니다.");
+        return Buttons.block("block", name, "비워 두면 맵에 있는 블록을 그대로 씁니다.");
     }
 
     // ==========================================
@@ -220,7 +221,7 @@ final class BossFields {
             return (item.isEmpty() ? items.isEmpty() ? "§c골라 주세요" : items.getFirst() : item) + (items.size() > 1 ? " 외" : "") + " §7" + Sections.number(loot.getDouble("chance", 100)) + "%";
         }, loot -> List.of(
                 Fields.item("item", "아이템", ""),
-                Fields.choices("items", "여러 개 중 하나", kinds::items, "고른 것 중 하나가 나옵니다. 하나만 넣을 때는 위를 씁니다."),
+                Fields.items("items", "여러 개 중 하나", "고른 것 중 하나가 나옵니다. 하나만 넣을 때는 위를 씁니다."),
                 Fields.decimal("chance", "확률(%)", 100, 1, 0, 100),
                 Buttons.range(Material.CHEST, "amount", "개수", "개", 1, 1),
                 Fields.toggle("luck", "행운으로 확률 오르기", false)), draft -> draft.set("item", "minecraft:gold_ingot"));

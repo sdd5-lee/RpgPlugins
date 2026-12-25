@@ -1,12 +1,13 @@
 package org.rpg.rpgDungeon.run;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.rpg.rpgDungeon.content.Settings;
 
@@ -14,6 +15,7 @@ import org.rpg.rpgDungeon.content.Settings;
 final class Summoner {
 
     private static final int PARTICLE_TICKS = 10;
+    private static final String MANNEQUIN = "{id:\"minecraft:mannequin\",immovable:1b,hide_description:1b}";
 
     private final Run run;
     private final Settings.Summoner settings;
@@ -30,22 +32,22 @@ final class Summoner {
         Location place = run.center();
         Location home = run.home();
         place.setDirection(home.toVector().subtract(place.toVector()).setY(0));
-        entity = (LivingEntity) place.getWorld().spawn(place, settings.entity().getEntityClass(), spawned -> {
-            LivingEntity living = (LivingEntity) spawned;
-            living.setPersistent(false);
-            living.setInvulnerable(true);
-            living.setSilent(true);
-            living.setAI(false);
-            living.setCollidable(false);
-            living.setRemoveWhenFarAway(false);
-            living.setGlowing(true);
-            living.setCustomName(settings.name());
-            living.setCustomNameVisible(true);
-            if (living instanceof Mannequin mannequin) {
-                mannequin.setImmovable(true);
-                mannequin.setHideDescription(true);
-            }
-        });
+        entity = spawn(place, settings.entity());
+        entity.setPersistent(false);
+        entity.setInvulnerable(true);
+        entity.setSilent(true);
+        entity.setAI(false);
+        entity.setCollidable(false);
+        entity.setRemoveWhenFarAway(false);
+        entity.setGlowing(true);
+        entity.setCustomName(settings.name());
+        entity.setCustomNameVisible(true);
+    }
+
+    /** 마네킹은 이름 아래에 "NPC"가 붙는다. 이를 숨기는 메서드는 Spigot에만 있어서, Paper에서도 되게 데이터로 만든다. */
+    private static LivingEntity spawn(Location place, EntityType type) {
+        if (type != EntityType.MANNEQUIN) return (LivingEntity) place.getWorld().spawnEntity(place, type);
+        return (LivingEntity) Bukkit.getEntityFactory().createEntitySnapshot(MANNEQUIN).createEntity(place);
     }
 
     void vanish() {

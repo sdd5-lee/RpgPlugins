@@ -25,6 +25,7 @@ public final class Text {
     /** 예: "4분 12초" */
     public static String time(int ticks) {
         int seconds = seconds(ticks);
-        return seconds < 60 ? seconds + "초" : seconds / 60 + "분 " + seconds % 60 + "초";
+        if (seconds < 60) return seconds + "초";
+        return seconds / 60 + "분" + (seconds % 60 == 0 ? "" : " " + seconds % 60 + "초");
     }
 }
