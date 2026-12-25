@@ -1,0 +1,395 @@
+package org.rpg.rpgClass.core;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgClass.api.RpgClassApi;
+import org.rpg.rpgClass.item.ChangeTicket;
+import org.rpg.rpgCore.api.Condition;
+import org.rpg.rpgCore.api.RewardSet;
+import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgStat.api.RpgStatApi;
+import org.rpg.rpgStat.api.StatModifier;
+import org.rpg.rpgStat.api.StatSnapshot;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/** 직업 선택, 전직, 직업 보너스를 관리한다. {@link #shown}을 빼고는 메인 스레드에서만 쓴다. */
+public final class ClassService implements RpgClassApi {
+
+    private static final String MODULE = "rpgclass";
+    private static final String BONUS_SOURCE = "rpgclass:bonus";
+
+    /** 전직 조건 하나와 채웠는지. */
+    public record Check(String text, boolean met) {
+    }
+
+    /** 화면에 보여 줄 직업. 탭 플러그인은 다른 스레드에서 읽으므로 바뀔 때마다 새로 만든다. */
+    public record Shown(String name, String title, int stage) {
+    }
+
+    /** @param text 화면에 보일 문구. null이면 조건이 스스로 설명한다 */
+    private record Requirement(Condition condition, String text) {
+    }
+
+    private static final class State {
+        /** 고르지 않았으면 null. 설정에서 지운 직업이 남아 있을 수 있다. */
+        private String classId;
+        private int stage;
+        /** 전직할 수 있다고 알린 단계. */
+        private int announced;
+    }
+
+    private final RpgCoreApi core;
+    private final RpgStatApi stats;
+    private final ChangeTicket ticket;
+    /** RpgItem의 무기 종류. RpgItem 무기가 아니면 null을 돌려준다. */
+    private final Function<ItemStack, String> weaponType;
+    private final Logger logger;
+    private final Map<UUID, State> players = new HashMap<>();
+    private final Map<UUID, Shown> shown = new ConcurrentHashMap<>();
+    /** 직업마다 단계별 조건. 읽지 못한 단계는 들어 있지 않아 전직할 수 없다. */
+    private final Map<String, Map<Integer, List<Requirement>>> requirements = new HashMap<>();
+    private final Map<String, RewardSet> firstRewards = new HashMap<>();
+    private ClassConfig config;
+
+    public ClassService(RpgCoreApi core, RpgStatApi stats, ChangeTicket ticket, Function<ItemStack, String> weaponType, ClassConfig config, Logger logger) {
+        this.core = core;
+        this.stats = stats;
+        this.ticket = ticket;
+        this.weaponType = weaponType;
+        this.config = config;
+        this.logger = logger;
+    }
+
+    public ClassConfig config() {
+        return config;
+    }
+
+    public RpgCoreApi core() {
+        return core;
+    }
+
+    // ==========================================
+    // 설정
+    // ==========================================
+
+    /** 설정을 바꾸고 조건과 보상을 읽는다. 다른 모듈이 조건을 모두 등록한 뒤에 부른다. */
+    public void useConfig(ClassConfig next) {
+        config = next;
+        requirements.clear();
+        firstRewards.clear();
+        for (ClassDefinition definition : next.classes()) {
+            Map<Integer, List<Requirement>> byStage = new HashMap<>();
+            for (StageRule rule : next.stages()) {
+                try {
+                    byStage.put(rule.stage(), parse(definition, rule));
+                } catch (IllegalArgumentException e) {
+                    logger.warning(definition.name() + "의 " + rule.stage() + "차 전직 조건을 읽지 못해 잠갔습니다: " + e.getMessage());
+                }
+            }
+            requirements.put(definition.id(), byStage);
+            if (definition.firstRewards().isEmpty()) continue;
+            try {
+                firstRewards.put(definition.id(), core.parseRewards(definition.firstRewards()));
+            } catch (IllegalArgumentException e) {
+                logger.warning(definition.name() + "의 first-rewards를 읽지 못해 주지 않습니다: " + e.getMessage());
+            }
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            State state = players.get(player.getUniqueId());
+            if (state != null) apply(player, state);
+        }
+    }
+
+    private List<Requirement> parse(ClassDefinition definition, StageRule rule) {
+        if (rule.conditions().isEmpty()) return List.of();
+        List<String> texts = new ArrayList<>();
+        List<Map<Object, Object>> raws = new ArrayList<>();
+        for (Map<?, ?> raw : rule.conditions()) {
+            Map<Object, Object> filled = new HashMap<>();
+            raw.forEach((key, value) -> filled.put(key, value instanceof String text ? text.replace("{class}", definition.id()) : value));
+            Object text = filled.remove("text"); // RpgCore는 모르는 항목이 있으면 거절한다
+            texts.add(text == null ? null : text.toString());
+            raws.add(filled);
+        }
+        List<Condition> conditions = core.parseConditions(raws).conditions();
+        List<Requirement> result = new ArrayList<>();
+        for (int i = 0; i < conditions.size(); i++) result.add(new Requirement(conditions.get(i), texts.get(i)));
+        return result;
+    }
+
+    // ==========================================
+    // 접속과 종료
+    // ==========================================
+
+    public boolean isLoaded(Player player) {
+        return players.containsKey(player.getUniqueId());
+    }
+
+    public void join(Player player) {
+        ConfigurationSection saved = core.getData(player, MODULE);
+        State state = new State();
+        state.classId = saved.getString("class");
+        state.stage = state.classId == null ? 0 : Math.max(1, saved.getInt("stage"));
+        players.put(player.getUniqueId(), state);
+        // 전직은 저장됐는데 레벨이 저장되기 전에 서버가 꺼진 경우
+        StageRule rule = config.stage(getStage(player));
+        if (rule != null && rule.ascend() && stats.getLevel(player) == rule.level()) stats.ascend(player);
+        apply(player, state);
+    }
+
+    public void quit(Player player) {
+        if (players.remove(player.getUniqueId()) == null) return;
+        shown.remove(player.getUniqueId());
+        stats.removeSource(player, BONUS_SOURCE);
+    }
+
+    private State state(Player player) {
+        State state = players.get(player.getUniqueId());
+        if (state == null) throw new IllegalStateException("직업을 아직 불러오지 않은 유저입니다: " + player.getName());
+        return state;
+    }
+
+    /** 바뀐 직업을 저장하고 적용한다. */
+    private void change(Player player, String classId, int stage) {
+        State state = state(player);
+        state.classId = classId;
+        state.stage = stage;
+        state.announced = 0;
+        ConfigurationSection saved = core.getData(player, MODULE);
+        saved.set("class", classId);
+        saved.set("stage", classId == null ? null : stage);
+        core.saveThen(player, () -> { }, () -> logger.warning("직업을 저장하지 못했습니다. 5초 뒤에 다시 저장합니다: " + player.getUniqueId()));
+        apply(player, state);
+    }
+
+    private void apply(Player player, State state) {
+        ClassDefinition definition = definition(player);
+        if (definition == null) shown.remove(player.getUniqueId());
+        else shown.put(player.getUniqueId(), new Shown(definition.name(), getTitle(player), getStage(player)));
+        updateBonus(player, stats.getStats(player));
+    }
+
+    // ==========================================
+    // 조회
+    // ==========================================
+
+    /** 고르지 않았거나 설정에 없는 직업이면 null. */
+    public ClassDefinition definition(Player player) {
+        State state = players.get(player.getUniqueId());
+        return state == null || state.classId == null ? null : config.get(state.classId);
+    }
+
+    @Override
+    public String getClassId(Player player) {
+        ClassDefinition definition = definition(player);
+        return definition == null ? null : definition.id();
+    }
+
+    @Override
+    public String getTitle(Player player) {
+        ClassDefinition definition = definition(player);
+        return definition == null ? null : definition.title(getStage(player));
+    }
+
+    @Override
+    public int getStage(Player player) {
+        // 설정에서 단계를 줄였을 수 있다
+        return definition(player) == null ? 0 : Math.min(state(player).stage, config.maxStage());
+    }
+
+    /** 다른 스레드에서도 부를 수 있다. 직업이 없으면 null. */
+    public Shown shown(UUID player) {
+        return shown.get(player);
+    }
+
+    /** 1번 칸의 아이템으로 스킬을 쓸 수 있는지. 직업이 없으면 어느 직업의 무기든 된다. */
+    public boolean isClassWeapon(Player player, ItemStack item) {
+        String type = weaponType.apply(item);
+        ClassDefinition own = definition(player);
+        if (own != null) return own.canUse(type, item);
+        return config.classes().stream().anyMatch(definition -> definition.canUse(type, item));
+    }
+
+    // ==========================================
+    // 직업 보너스
+    // ==========================================
+
+    /** 스탯이 바뀔 때마다 부른다. 보너스는 세부 스탯만 올리므로 특화 스탯이 다시 바뀌지 않아 되풀이되지 않는다. */
+    public void updateBonus(Player player, StatSnapshot current) {
+        if (!isLoaded(player)) return;
+        ClassDefinition definition = definition(player);
+        stats.setSource(player, BONUS_SOURCE, definition == null ? List.of() : bonus(definition, current));
+    }
+
+    public List<StatModifier> bonus(ClassDefinition definition, StatSnapshot current) {
+        double points = Math.max(0, current.get(definition.stat())); // 디버프로 음수가 될 수 있다
+        if (points == 0) return List.of();
+        return definition.bonus().entrySet().stream().map(entry -> StatModifier.flat(entry.getKey(), entry.getValue() * points)).toList();
+    }
+
+    public StatSnapshot statsOf(Player player) {
+        return stats.getStats(player);
+    }
+
+    // ==========================================
+    // 직업 고르기
+    // ==========================================
+
+    private boolean needsTicket(Player player) {
+        return definition(player) != null && (getStage(player) > 1 || stats.getLevel(player) > config.freeChangeMaxLevel);
+    }
+
+    /** 이 직업으로 바꿀 수 없는 이유. 바꿀 수 있으면 null. */
+    public String chooseProblem(Player player, ClassDefinition target) {
+        ClassDefinition current = definition(player);
+        if (target.equals(current)) return "이미 " + target.name() + "입니다.";
+        if (player.isDead()) return "지금은 직업을 바꿀 수 없습니다.";
+        if (core.isInCombat(player)) return "전투 중에는 직업을 바꿀 수 없습니다.";
+        if (!stats.canTravel(player)) return "보스전에서는 직업을 바꿀 수 없습니다.";
+        if (current == null) return null;
+        if (!config.isTown(player.getLocation())) return "직업은 마을에서만 바꿀 수 있습니다.";
+        return needsTicket(player) && !ticket.has(player) ? "직업 변경권이 필요합니다." : null;
+    }
+
+    /** 고르기 전에 보여 줄 안내. */
+    public List<String> chooseDetails(Player player) {
+        List<String> lines = new ArrayList<>();
+        if (definition(player) == null) {
+            lines.add("§7" + config.freeChangeMaxLevel + "레벨까지는 마을에서");
+            lines.add("§7자유롭게 바꿀 수 있습니다.");
+            return lines;
+        }
+        lines.add("§7직업 스킬만 바뀝니다.");
+        lines.add("§7전직 단계와 찍은 스탯은 그대로입니다.");
+        if (needsTicket(player)) lines.add("§e직업 변경권 1장을 씁니다.");
+        return lines;
+    }
+
+    /** 안내 문구를 돌려준다. 바꿨으면 null. */
+    public String choose(Player player, String classId) {
+        ClassDefinition target = config.get(classId);
+        if (target == null) return "없는 직업입니다."; // 창을 띄워 둔 사이에 설정을 다시 읽었다
+        String problem = chooseProblem(player, target);
+        if (problem != null) return problem;
+        if (needsTicket(player) && !ticket.consume(player)) return "직업 변경권이 필요합니다.";
+
+        change(player, target.id(), Math.max(1, state(player).stage));
+        String title = getTitle(player);
+        player.sendMessage("§a[직업] §f" + withSubject(title) + " 되었습니다.");
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1);
+        RewardSet rewards = firstRewards.get(target.id());
+        String source = "class:first:" + target.id();
+        if (rewards != null && !core.hasClaimed(player, source)) core.claimOnce(player, source, target.name() + " 선택", rewards);
+        return null;
+    }
+
+    /** 관리자가 조건 없이 바꾼다. target이 null이면 단계까지 지운다. */
+    public void force(Player player, ClassDefinition target) {
+        change(player, target == null ? null : target.id(), target == null ? 0 : Math.max(1, state(player).stage));
+    }
+
+    // ==========================================
+    // 전직
+    // ==========================================
+
+    /** 다음 전직. 직업이 없거나 마지막 단계면 null. */
+    public StageRule nextStage(Player player) {
+        return definition(player) == null ? null : config.stage(getStage(player) + 1);
+    }
+
+    /** 그 단계의 조건을 하나씩 확인한다. 조건을 읽지 못한 단계면 채울 수 없는 조건 하나를 돌려준다. */
+    public List<Check> checks(Player player, StageRule rule) {
+        List<Check> result = new ArrayList<>();
+        result.add(new Check(rule.level() + "레벨", stats.getLevel(player) >= rule.level()));
+        List<Requirement> parsed = requirements.getOrDefault(getClassId(player), Map.of()).get(rule.stage());
+        if (parsed == null) result.add(new Check("아직 열리지 않은 전직", false));
+        else parsed.forEach(requirement -> result.add(new Check(
+                requirement.text() != null ? requirement.text() : requirement.condition().describe(player), requirement.condition().test(player))));
+        return result;
+    }
+
+    public boolean canAdvance(Player player) {
+        StageRule rule = nextStage(player);
+        return rule != null && checks(player, rule).stream().allMatch(Check::met);
+    }
+
+    /**
+     * 다음 단계로 전직한다. 안내 문구를 돌려준다. 전직했으면 null.
+     *
+     * @param stage 유저가 확인한 단계. 그사이 단계가 바뀌었으면 전직하지 않는다
+     */
+    public String advance(Player player, int stage) {
+        StageRule rule = nextStage(player);
+        if (rule == null || rule.stage() != stage || !canAdvance(player)) return "전직 조건이 부족합니다.";
+        String problem = setStage(player, stage);
+        if (problem != null) return problem;
+        celebrate(player, rule);
+        return null;
+    }
+
+    /** 조건 없이 단계를 정한다. 안내 문구를 돌려준다. 정했으면 null. */
+    public String setStage(Player player, int stage) {
+        StageRule rule = config.stage(stage);
+        if (rule != null && rule.ascend()) {
+            int level = stats.getLevel(player);
+            if (level < rule.level()) return rule.level() + "레벨부터 할 수 있습니다.";
+            // 더 높으면 이미 초월했다
+            if (level == rule.level() && !stats.ascend(player)) {
+                logger.severe("초월하지 못했습니다. config.yml의 " + stage + "단계 level을 RpgStat의 최고 레벨과 같게 해 주세요.");
+                return "지금은 초월할 수 없습니다. 관리자에게 알려 주세요.";
+            }
+        }
+        change(player, state(player).classId, stage);
+        return null;
+    }
+
+    private void celebrate(Player player, StageRule rule) {
+        String title = getTitle(player);
+        player.sendTitle("§6" + title, "§7" + rule.stage() + "차 전직", 10, 70, 20);
+        player.sendMessage("§a[직업] §f" + rule.stage() + "차 전직을 마치고 " + withSubject(title) + " 되었습니다.");
+        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
+        player.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 80, 0.5, 1, 0.5, 0.3);
+        if (rule.broadcast() == null) return;
+        Bukkit.broadcastMessage(rule.broadcast().replace("{title}(이)가", withSubject(title)).replace("{title}", title)
+                .replace("{player}", player.getName()));
+    }
+
+    /** 1초마다 부른다. 조건을 채운 것을 알려 주는 공통 이벤트가 없다. */
+    public void refresh(Player player) {
+        if (!isLoaded(player) || !canAdvance(player)) return;
+        StageRule rule = nextStage(player);
+        State state = state(player);
+        if (state.announced == rule.stage()) return;
+        state.announced = rule.stage();
+        if (rule.auto()) {
+            String problem = advance(player, rule.stage());
+            if (problem != null) player.sendMessage("§c[직업] " + problem);
+        } else {
+            player.sendMessage("§a[직업] §f조건을 모두 채웠습니다. §e" + rule.stage() + "차 전직 " + definition(player).title(rule.stage()) + " §7/직업");
+        }
+    }
+
+    // ==========================================
+    // 문구
+    // ==========================================
+
+    /** "전사가", "울프헤딘이"처럼 받침에 맞는 조사를 붙인다. */
+    static String withSubject(String word) {
+        char last = word.charAt(word.length() - 1);
+        boolean hasFinal = last >= '가' && last <= '힣' && (last - '가') % 28 != 0;
+        return word + (hasFinal ? "이" : "가");
+    }
+}

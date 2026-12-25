@@ -1,0 +1,36 @@
+# RpgClass 설정. 바꾼 뒤 /직업관리 다시읽기 를 쓰면 적용됩니다.
+# 직업의 이름과 수치는 classes.yml에 있습니다.
+
+free-change-max-level: 29    # 1단계이고 이 레벨까지는 직업 변경권 없이 바꿀 수 있음
+
+# 직업을 바꿀 수 있는 마을 구역. 비워 두면 어디서나 됩니다. 첫 선택은 어디서나 됩니다.
+#   - {world: world, from: [-100, 0, -100], to: [100, 320, 100]}
+town-areas: []
+
+# 전직 단계. 1단계는 직업을 고르는 것이라 2부터 적습니다. 번호는 이어져야 합니다.
+#   level: 필요한 레벨
+#   conditions: RpgCore의 조건. text는 화면에 보일 문구, {class}는 직업 id로 바뀝니다
+#   ascend: true면 전직하면서 초월합니다 (99 → 100레벨). level이 RpgStat의 최고 레벨과 같아야 합니다
+#   auto: true면 조건을 채우는 즉시 전직합니다
+#   broadcast: 서버 전체에 알릴 문구. {player}, {title}을 쓸 수 있고 (이)가는 알맞게 바뀝니다
+#
+# claimed 조건은 RpgCore에 그 출처의 보상을 받은 기록이 있는지 봅니다.
+# 보스 처치와 시험은 RpgDungeon이, 전직 퀘스트는 RpgQuest가 기록합니다.
+stages:
+  2:
+    level: 30
+    conditions:
+      - {type: claimed, source: "boss:volund:first", text: 알브헤임의 보스 볼룬드 처치}
+      - {type: claimed, source: "quest:advance-{class}-2", text: 2차 전직 퀘스트}
+  3:
+    level: 60
+    conditions:
+      - {type: claimed, source: "boss:giant_zombie:first", text: 니플헤임의 보스 거인족 좀비 처치}
+      - {type: claimed, source: "quest:advance-{class}-3", text: 3차 전직 퀘스트}
+  4:
+    level: 99
+    ascend: true
+    auto: true
+    broadcast: "&6{player}님이 초월하여 {title}(이)가 되었습니다."
+    conditions:
+      - {type: claimed, source: "trial:ascension", text: 혼자 치르는 초월 시험 통과}

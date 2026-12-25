@@ -1,0 +1,24 @@
+name: RpgClass
+version: '${version}'
+main: org.rpg.rpgClass.RpgClass
+api-version: '1.21'
+depend: [RpgStat, RpgCore, RpgSkill]
+softdepend: [RpgItem, PlaceholderAPI]
+
+commands:
+  직업:
+    description: "직업을 고르고 전직합니다."
+    usage: "/직업"
+    aliases: [전직]
+    permission: rpgclass.use
+  직업관리:
+    description: "유저의 직업을 확인하고 관리합니다."
+    usage: "/직업관리 도움말"
+    permission: rpgclass.admin
+permissions:
+  rpgclass.use:
+    description: "직업 창을 열 수 있는 권한입니다."
+    default: true
+  rpgclass.admin:
+    description: "RpgClass의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
