@@ -1,49 +1,90 @@
 package org.farmPlugin.teamPlugin;
 
 import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.farmPlugin.teamPlugin.api.PartyApi;
+import org.farmPlugin.teamPlugin.command.PartyChatCommand;
+import org.farmPlugin.teamPlugin.command.PartyCommand;
+import org.farmPlugin.teamPlugin.finder.FinderMenus;
+import org.farmPlugin.teamPlugin.menu.MenuListener;
+import org.farmPlugin.teamPlugin.party.PartyService;
+import org.farmPlugin.teamPlugin.party.PartySettings;
+import org.farmPlugin.teamPlugin.party.PartyStore;
+import org.farmPlugin.teamPlugin.sidebar.PartySidebar;
 
-public class TeamPlugin extends JavaPlugin {
-    private static TeamPlugin instance;
+import java.io.IOException;
+import java.util.logging.Level;
+
+/** 파티 플러그인. 다른 모듈은 ServicesManager의 PartyApi로 쓴다. */
+public final class TeamPlugin extends JavaPlugin {
+
+    private static final long SECOND_TICKS = 20;
+    private static final long SAVE_TICKS = 5 * SECOND_TICKS;
+    private static final long SIDEBAR_TICKS = SECOND_TICKS / 2;
+
+    private PartyService service;
+    private PartyStore store;
+    private PartySidebar sidebar;
 
     @Override
     public void onEnable() {
-        instance = this;
-
-        TeamManager.loadTeams(this);
-        if (getCommand("팀") != null) {
-            getCommand("팀").setExecutor(new TeamCommand());
+        saveDefaultConfig();
+        ConfigReader config = new ConfigReader(getConfig(), getLogger());
+        PartySettings settings = config.settings();
+        store = new PartyStore(getDataFolder().toPath().resolve("parties.yml"), getLogger());
+        service = new PartyService(settings, System::currentTimeMillis, new PartyAnnouncer(settings.maxSize()));
+        config.targets(settings.maxSize()).forEach(service::addTarget);
+        try {
+            service.restore(store.load());
+        } catch (IOException e) {
+            // 깨진 파일을 옮기지도 못했다. 계속하면 원본을 덮어쓰므로 켜지 않는다.
+            getLogger().log(Level.SEVERE, "파티 파일을 읽지도 옮기지도 못해 플러그인을 끕니다.", e);
+            service = null;
+            getServer().getPluginManager().disablePlugin(this);
+            return;
         }
+        for (Player player : Bukkit.getOnlinePlayers()) service.connected(player.getUniqueId(), player.getName());
 
-        // ==========================================
-        // ★ 팀데스매치(임시 팀/킬스코어) 등록 - 기존 팀 데이터와 완전 별개 ★
-        // ==========================================
-        Bukkit.getPluginManager().registerEvents(new TDMListener(), this);
-        if (getCommand("팀데스매치") != null) {
-            getCommand("팀데스매치").setExecutor(new TDMCommand());
+        sidebar = new PartySidebar(service, config.sidebarEnabled());
+        PartyActions actions = new PartyActions(service);
+        FinderMenus finder = new FinderMenus(service, actions);
+        getServer().getPluginManager().registerEvents(new ConnectionListener(service, sidebar), this);
+        getServer().getPluginManager().registerEvents(new MenuListener(this), this);
+        register("파티", new PartyCommand(service, actions, finder));
+        register("파티채팅", new PartyChatCommand(service));
+        getServer().getServicesManager().register(PartyApi.class, new PartyApiImpl(service), this, ServicePriority.Normal);
+
+        Bukkit.getScheduler().runTaskTimer(this, service::tick, SECOND_TICKS, SECOND_TICKS);
+        Bukkit.getScheduler().runTaskTimer(this, this::saveIfChanged, SAVE_TICKS, SAVE_TICKS);
+        Bukkit.getScheduler().runTaskTimer(this, sidebar::update, SIDEBAR_TICKS, SIDEBAR_TICKS);
+
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            TeamExpansion expansion = new TeamExpansion(service, getDescription().getVersion());
+            expansion.register();
+            Bukkit.getScheduler().runTaskTimer(this, expansion::refresh, 1, SECOND_TICKS);
         }
-
-        // ==========================================
-        // ★ PlaceholderAPI 안전 연동 (수정된 부분) ★
-        // ==========================================
-        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            new TeamExpansion().register();
-            getLogger().info("PlaceholderAPI 연동 성공! (%team_name% 등 사용 가능)");
-        } else {
-            getLogger().warning("PlaceholderAPI를 찾을 수 없습니다. 탭 연동 기능이 비활성화됩니다.");
-        }
-
-        getLogger().info("서버 통합 팀(파티) 시스템이 활성화되었습니다!");
     }
 
     @Override
     public void onDisable() {
-        TeamManager.saveTeams();
-        getServer().getScheduler().cancelTasks(this);
-        getLogger().info("팀 시스템 종료 중...");
+        MenuListener.closeAll();
+        if (sidebar != null) sidebar.clear();
+        if (service != null) saveIfChanged();
+        if (store != null) store.close();
     }
 
-    public static TeamPlugin getInstance() {
-        return instance;
+    private void saveIfChanged() {
+        if (service.takeDirty()) store.save(service.snapshot());
+    }
+
+    private void register(String name, TabExecutor executor) {
+        PluginCommand command = getCommand(name);
+        if (command == null) throw new IllegalStateException("plugin.yml에 명령어가 없습니다: " + name);
+        command.setExecutor(executor);
+        command.setTabCompleter(executor);
     }
 }
