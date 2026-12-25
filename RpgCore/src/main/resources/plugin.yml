@@ -1,0 +1,22 @@
+name: RpgCore
+version: '${version}'
+main: org.rpg.rpgCore.RpgCore
+api-version: '1.21'
+softdepend: [RpgStat, EconomyCorePlugin]
+
+commands:
+  보관함:
+    description: "인벤토리에 들어가지 못한 아이템을 받습니다."
+    usage: "/보관함"
+    permission: rpgcore.mailbox
+  코어관리:
+    description: "보상, 조건, 보관함을 확인하고 관리합니다."
+    usage: "/코어관리 도움말"
+    permission: rpgcore.admin
+permissions:
+  rpgcore.mailbox:
+    description: "보관함을 열 수 있는 권한입니다."
+    default: true
+  rpgcore.admin:
+    description: "RpgCore의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
