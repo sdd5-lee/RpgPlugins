@@ -88,6 +88,8 @@ public class PassiveEnchantTask implements Runnable {
                 for (org.bukkit.entity.Entity entity : player.getNearbyEntities(radius, radius, radius)) {
                     if (entity instanceof Item itemEntity) {
                         if (itemEntity.getPickupDelay() > 10) continue;
+                        // 주인이 정해진 전리품은 주인만 끌어온다 (RpgMob)
+                        if (itemEntity.getOwner() != null && !itemEntity.getOwner().equals(player.getUniqueId())) continue;
 
                         itemEntity.setVelocity(new Vector(0, 0, 0));
                         itemEntity.teleport(player.getLocation());

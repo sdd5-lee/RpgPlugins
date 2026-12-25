@@ -23,8 +23,9 @@ public final class StatCalculator {
         this.luckCap = luckCap;
     }
 
+    /** @param isPlayer 최대 체력의 상한은 유저에게만 적용한다. 정예와 보스의 체력은 이 값을 넘는다 */
     public StatSnapshot calculate(int level, Map<DetailStat, Double> base, Map<GeneralStat, Integer> points,
-                                  Collection<StatModifier> modifiers) {
+                                  Collection<StatModifier> modifiers, boolean isPlayer) {
         double[] generalFlat = new double[GeneralStat.values().length];
         double[] generalPercent = new double[generalFlat.length];
         double[] detailFlat = new double[DetailStat.values().length];
@@ -54,7 +55,8 @@ public final class StatCalculator {
         for (DetailStat stat : DetailStat.values()) {
             int i = stat.ordinal();
             double value = (base.getOrDefault(stat, 0.0) + detailFlat[i]) * Math.max(0, 1 + detailPercent[i] / 100.0);
-            detail.put(stat, Math.clamp(value, minimum(stat), Math.max(minimum(stat), caps.getOrDefault(stat, Double.MAX_VALUE))));
+            double cap = stat == DetailStat.MAX_HEALTH && !isPlayer ? Double.MAX_VALUE : caps.getOrDefault(stat, Double.MAX_VALUE);
+            detail.put(stat, Math.clamp(value, minimum(stat), Math.max(minimum(stat), cap)));
         }
         return new StatSnapshot(level, general, detail, Math.clamp(luck, 0, luckCap));
     }

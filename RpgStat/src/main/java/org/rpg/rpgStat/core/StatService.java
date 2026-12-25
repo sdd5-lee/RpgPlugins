@@ -275,7 +275,7 @@ public final class StatService implements RpgStatApi {
     private StatSnapshot calculate(LivingEntity entity, EntityState state, List<StatModifier> modifiers, Map<DetailStat, Double> override) {
         PlayerData data = players.get(entity.getUniqueId()); // NPC처럼 접속하지 않은 유저 엔티티는 없다
         if (data != null) {
-            return settings.calculator.calculate(data.level(), settings.playerBase(data.level()), data.points(), modifiers);
+            return settings.calculator.calculate(data.level(), settings.playerBase(data.level()), data.points(), modifiers, true);
         }
         Map<DetailStat, Double> base = new EnumMap<>(DetailStat.class);
         base.put(DetailStat.CRIT_DAMAGE, 150.0);
@@ -284,7 +284,7 @@ public final class StatService implements RpgStatApi {
         if (state.profile != null) base.putAll(state.profile.stats());
         base.putAll(override);
         int level = state.profile == null ? 1 : state.profile.level();
-        return settings.calculator.calculate(level, base, Map.of(), modifiers);
+        return settings.calculator.calculate(level, base, Map.of(), modifiers, false);
     }
 
     public void recalculate(LivingEntity entity) {

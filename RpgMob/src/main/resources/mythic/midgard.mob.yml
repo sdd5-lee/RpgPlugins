@@ -1,0 +1,115 @@
+# RpgMob의 미드가르드 몬스터. 이름과 겉모습, 움직임, 스킬만 정합니다.
+# 체력, 공격력, 경험치, 드롭은 plugins/RpgMob 에서 정하므로 Health, Damage, Drops 는 적지 마세요.
+#
+# BetterModel 모델이 생기면 그 몬스터의 Skills 에 아래 한 줄을 넣습니다. 모델 이름은 bbmodel 파일의 이름입니다.
+#   - model{mid=모델이름} @self ~onSpawn
+
+hungry_wolf:
+  Type: WOLF
+  Display: '&fLv.<mob.level> 굶주린 늑대'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Options:
+    Angry: true
+    MovementSpeed: 0.36
+    FollowRange: 20
+    PreventOtherDrops: true
+
+forest_bandit:
+  Type: VINDICATOR
+  Display: '&fLv.<mob.level> 숲 도적'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - IRON_AXE HAND
+  Options:
+    MovementSpeed: 0.3
+    FollowRange: 16
+    PreventRandomEquipment: true
+    PreventOtherDrops: true
+
+bandit_hunter:
+  Type: PILLAGER
+  Display: '&fLv.<mob.level> 도적 사냥꾼'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - CROSSBOW HAND
+  Options:
+    MovementSpeed: 0.3
+    FollowRange: 22
+    PreventRandomEquipment: true
+    PreventOtherDrops: true
+
+moss_troll:
+  Type: ZOMBIE
+  Display: '&fLv.<mob.level> 이끼 트롤'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - MOSS_BLOCK HEAD
+  Options:
+    Scale: 1.5
+    MovementSpeed: 0.2
+    KnockbackResistance: 0.7
+    FollowRange: 16
+    PreventRandomEquipment: true
+    PreventSunburn: true
+    PreventJockeyMounts: true
+    ReinforcementsChance: 0
+    PreventOtherDrops: true
+
+risen_warrior:
+  Type: SKELETON
+  Display: '&fLv.<mob.level> 되살아난 전사'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - IRON_SWORD HAND
+  - SHIELD OFFHAND
+  - CHAINMAIL_HELMET HEAD
+  Options:
+    MovementSpeed: 0.25
+    FollowRange: 16
+    PreventRandomEquipment: true
+    PreventSunburn: true
+    PreventJockeyMounts: true
+    PreventOtherDrops: true
+
+# 정예. 린드부름의 독 웅덩이를 약하게 미리 보여 줍니다.
+draugr_sentinel:
+  Type: HUSK
+  Display: '&6Lv.<mob.level> 드라우그 파수병'
+  AITargetSelectors:
+  - 0 clear
+  - 1 attacker
+  - 2 players
+  Equipment:
+  - IRON_SWORD HAND
+  - CHAINMAIL_HELMET HEAD
+  - CHAINMAIL_CHESTPLATE CHEST
+  - CHAINMAIL_LEGGINGS LEGS
+  - CHAINMAIL_BOOTS FEET
+  Options:
+    Scale: 1.35
+    MovementSpeed: 0.24
+    KnockbackResistance: 0.8
+    FollowRange: 20
+    AlwaysShowName: true
+    PreventRandomEquipment: true
+    PreventJockeyMounts: true
+    ReinforcementsChance: 0
+    PreventOtherDrops: true
+  Skills:
+  # 대상이 서 있던 땅이 1.5초 동안 빛난 뒤 녹색 불꽃이 솟고, 5초 동안 남은 불꽃을 밟으면 맹독에 걸립니다
+  - rpgmobburst{radius=2.5;warn=30;damage=1.4;kind=magic;id=poison;tier=1;time=60;linger=100;color=7CFF5A} @target ~onTimer:160

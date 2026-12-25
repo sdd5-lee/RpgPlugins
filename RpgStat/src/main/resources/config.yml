@@ -31,7 +31,8 @@ general-stats:
   endurance: {defense: 0.75, magic-defense: 0.75, status-resist: 0.125}
 
 # 세부 스탯 상한. 적지 않으면 제한 없음
-# max-health 가 1024 를 넘으려면 spigot.yml 의 settings.attribute.maxHealth.max 도 올려야 합니다.
+# max-health 는 유저에게만 적용합니다. 정예와 보스의 체력은 이 값을 넘을 수 있습니다.
+# 유저든 몬스터든 체력이 1024 를 넘으려면 spigot.yml 의 settings.attribute.maxHealth.max 를 1000000 으로 올려야 합니다.
 caps:
   max-health: 4096
   crit-chance: 100

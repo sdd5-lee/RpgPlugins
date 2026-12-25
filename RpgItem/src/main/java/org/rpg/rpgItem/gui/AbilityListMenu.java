@@ -39,7 +39,7 @@ final class AbilityListMenu extends EquipmentMenu {
         effect.description().forEach(line -> lines.add("§e" + line));
         lines.add("");
         lines.addAll(extra);
-        Material material = effect.hasCommand() ? Material.COMMAND_BLOCK : effect.minGrade().hasUniqueEffect() ? Material.ENCHANTED_BOOK : Material.BOOK;
+        Material material = effect.hasCommand() ? Material.COMMAND_BLOCK : Material.ENCHANTED_BOOK;
         return button(material, "§6" + effect.name(), lines);
     }
 

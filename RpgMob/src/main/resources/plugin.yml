@@ -1,0 +1,27 @@
+name: RpgMob
+version: '${version}'
+main: org.rpg.rpgMob.RpgMob
+api-version: '1.21'
+depend: [RpgStat, RpgCore]
+softdepend: [MythicMobs, BetterModel, RpgItem, RpgSkill, TeamPlugin, EconomyCorePlugin, BankSystem]
+
+commands:
+  경험치:
+    description: "레벨과 경험치를 봅니다."
+    usage: "/경험치"
+    permission: rpgmob.use
+  몬스터관리:
+    description: "RPG 몬스터를 부르고 고칩니다."
+    usage: "/몬스터관리 도움말"
+    permission: rpgmob.admin
+  사냥터관리:
+    description: "사냥터의 구역, 스폰, 드롭을 정합니다."
+    usage: "/사냥터관리 도움말"
+    permission: rpgmob.admin
+permissions:
+  rpgmob.use:
+    description: "경험치를 볼 수 있는 권한입니다."
+    default: true
+  rpgmob.admin:
+    description: "RpgMob의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op

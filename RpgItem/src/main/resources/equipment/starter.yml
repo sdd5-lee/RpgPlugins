@@ -6,7 +6,7 @@
 #   weapon-type: config.yml의 무기 종류. 무기에는 꼭 있어야 하고 방패에도 적습니다
 #   level: 아이템 레벨. 필요 레벨도 같고, 다르게 하려면 required-level을 적습니다
 #   stats: {attack: 6, "defense%": 5}   이름 뒤에 %를 붙이면 비율로 올립니다. 행운은 넣을 수 없습니다
-#   effects: [이름]   effects.yml의 고유 효과. 전설과 신화만
+#   effects: [이름]   effects.yml의 능력. 모든 등급에 넣을 수 있음
 #   lore, model(리소스팩의 아이템 모델), glow
 
 traveler_sword:      {name: 여행자의 검, material: IRON_SWORD, grade: common, slot: mainhand, weapon-type: sword, level: 1, stats: {attack: 6}}

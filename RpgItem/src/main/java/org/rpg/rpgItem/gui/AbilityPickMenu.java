@@ -3,9 +3,7 @@ package org.rpg.rpgItem.gui;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
-import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.content.EffectDef;
-import org.rpg.rpgItem.content.ItemDef;
 
 import java.util.List;
 
@@ -26,10 +24,7 @@ final class AbilityPickMenu extends PagedMenu<EffectDef> {
 
     @Override
     ItemStack icon(Player player, EffectDef effect) {
-        Content content = menus.content().get();
-        boolean low = content.item(id) instanceof ItemDef.Equipment def && def.grade().compareTo(effect.minGrade()) < 0;
-        return AbilityListMenu.icon(effect, List.of(
-                (low ? "§c" : "§7") + content.rule(effect.minGrade()).name() + " 등급부터 넣을 수 있습니다.", "§e클릭하면 넣습니다."));
+        return AbilityListMenu.icon(effect, List.of("§e클릭하면 넣습니다."));
     }
 
     @Override
