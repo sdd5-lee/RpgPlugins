@@ -258,11 +258,6 @@ public final class MythicEngine implements MobEngine, Listener {
     }
 
     @Override
-    public void walk(LivingEntity mob, Location to) {
-        MythicBukkit.inst().getVolatileCodeHandler().getAIHandler().navigateToLocation(BukkitAdapter.adapt(mob), BukkitAdapter.adapt(to), WALK_SPEED);
-    }
-
-    @Override
     public Set<String> skills() {
         return new TreeSet<>(MythicBukkit.inst().getSkillManager().getSkillNames());
     }
@@ -273,6 +268,11 @@ public final class MythicEngine implements MobEngine, Listener {
         MythicBukkit.inst().getAPIHelper().castSkill(caster, skill, caster, area.origin(), List.of(), List.of(area.origin()), 1,
                 metadata -> metadata.getVariables().putObject(AREA_VARIABLE, area));
         return true;
+    }
+
+    @Override
+    public void walk(LivingEntity mob, Location to) {
+        MythicBukkit.inst().getVolatileCodeHandler().getAIHandler().navigateToLocation(BukkitAdapter.adapt(mob), BukkitAdapter.adapt(to), WALK_SPEED);
     }
 
     private static List<MythicSpawner> findOldSpawners() {

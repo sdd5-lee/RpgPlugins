@@ -68,8 +68,8 @@ public final class RpgMob extends JavaPlugin {
     private Grounds grounds;
     private MobStats mobStats;
     private MobSpawns spawns;
-    private SpotSpawner spots;
     private Effects effects;
+    private SpotSpawner spots;
     private ExpService exp;
     private ItemNames items;
     private MobMenus menus;
@@ -103,8 +103,8 @@ public final class RpgMob extends JavaPlugin {
         exp = new ExpService(core, stats, files::table);
         mobStats = new MobStats(mobs(), this::settings);
         spawns = new MobSpawns(this, stats, mobs(), grounds, this::settings);
-        spots = new SpotSpawner(grounds, idle, spawns);
         effects = new Effects(this);
+        spots = new SpotSpawner(grounds, idle, spawns);
         Owners owners = new Owners(() -> settings().ownerSeconds(), System::nanoTime);
         KillRewards rewards = new KillRewards(core, stats, this::settings, grounds, idle, owners, exp,
                 new LootRoller(items, this::settings, getLogger()), connectParty(), connectMoney());
