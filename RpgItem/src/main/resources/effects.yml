@@ -1,0 +1,174 @@
+# 고유 효과. 전설과 신화 장비의 effects 에 이름을 적으면 붙습니다.
+# trigger: hit(기본 공격 적중), skill-hit(스킬 적중), crit(치명타), hurt(피격), kill(처치), skill-cast(스킬 사용), dodge(회피)
+#   skill-cast와 dodge는 RpgSkill이 알려 줄 때 발동합니다.
+# chance: 발동 확률(%), cooldown: 다시 발동하기까지의 시간(초)
+# self-health-below / target-health-below: 자신이나 대상의 체력이 이 % 이하일 때만
+# actions
+#   damage:   power(공격력의 %), kind(physical, magic. 적지 않으면 높은 쪽), radius(적지 않으면 대상만), center(target 또는 self)
+#             center가 target이면 대상을 빼고 주변에만 피해를 줍니다.
+#   buff:     buff(RpgStat 효과 이름), tier(1~3), seconds, target(self 또는 target)
+#   heal:     percent(자신의 최대 체력의 %)
+#   mark:     mark, seconds. RpgSkill이 읽는 표시. skill-echo(다음 스킬), skill-echo-attack(다음 공격 스킬), skill-echo-heal(다음 치유 스킬)
+#   sound:    sound, volume, pitch
+#   particle: particle, count
+
+laevateinn:
+  name: 마르지 않는 불꽃
+  description: ["스킬을 쓰면 다음 공격 스킬이 한 번 더 나갑니다. (27초마다)"]
+  trigger: skill-cast
+  cooldown: 27
+  actions:
+    - {type: mark, mark: skill-echo-attack, seconds: 10}
+    - {type: particle, particle: FLAME, count: 30}
+gram:
+  name: 용 사냥꾼의 검
+  description: ["스킬이 맞으면 대상에게 200% 피해를 주고", "균열 II를 6초 동안 겁니다. (20초마다)"]
+  trigger: skill-hit
+  cooldown: 20
+  actions:
+    - {type: damage, power: 200}
+    - {type: buff, buff: fracture, tier: 2, seconds: 6, target: target}
+tyrfing:
+  name: 뽑을 때마다 오는 저주
+  description: ["스킬을 쓰면 광폭 III이 10초 동안 걸립니다. (60초마다)"]
+  trigger: skill-cast
+  cooldown: 60
+  actions:
+    - {type: buff, buff: frenzy, tier: 3, seconds: 10, target: self}
+dainsleif:
+  name: 아물지 않는 상처
+  description: ["기본 공격이 맞으면 30% 확률로 출혈 III을 5초,", "치유감소 II를 8초 동안 겁니다."]
+  trigger: hit
+  chance: 30
+  actions:
+    - {type: buff, buff: bleed, tier: 3, seconds: 5, target: target}
+    - {type: buff, buff: wound, tier: 2, seconds: 8, target: target}
+rimmugygr:
+  name: 얼어붙은 강
+  description: ["회피하면 다음 스킬이 한 번 더 나갑니다. (15초마다)"]
+  trigger: dodge
+  cooldown: 15
+  actions:
+    - {type: mark, mark: skill-echo, seconds: 10}
+hel_axe_kill:
+  name: 저승의 부름
+  description: ["적을 처치하면 그 주변에 150% 피해를 주고", "피의갈증 II가 10초 동안 걸립니다. (8초마다)"]
+  trigger: kill
+  cooldown: 8
+  actions:
+    - {type: damage, power: 150, radius: 4}
+    - {type: buff, buff: bloodthirst, tier: 2, seconds: 10, target: self}
+    - {type: particle, particle: SOUL, count: 30}
+hel_axe_finish:
+  name: 저승의 문턱
+  description: ["체력이 30% 이하인 적을 때려도 같은 효과가 납니다. (8초마다)"]
+  trigger: hit
+  cooldown: 8
+  target-health-below: 30
+  actions:
+    - {type: damage, power: 150, radius: 4}
+    - {type: buff, buff: bloodthirst, tier: 2, seconds: 10, target: self}
+    - {type: particle, particle: SOUL, count: 30}
+ydalir:
+  name: 주목나무 골짜기
+  description: ["치명타가 나면 대상 주변에 120% 피해를 줍니다. (6초마다)"]
+  trigger: crit
+  cooldown: 6
+  actions:
+    - {type: damage, power: 120, radius: 5}
+mistilteinn:
+  name: 맹세하지 않은 가지
+  description: ["스킬이 맞으면 대상에게 허약 III과 균열 II를", "8초 동안 겁니다. (15초마다)"]
+  trigger: skill-hit
+  cooldown: 15
+  actions:
+    - {type: buff, buff: frail, tier: 3, seconds: 8, target: target}
+    - {type: buff, buff: fracture, tier: 2, seconds: 8, target: target}
+gusisnautr:
+  name: 돌아오는 화살
+  description: ["기본 공격이 맞으면 25% 확률로 화살이 돌아와", "대상에게 80% 피해를 줍니다."]
+  trigger: hit
+  chance: 25
+  actions:
+    - {type: damage, power: 80}
+gridarvol:
+  name: 불어난 강을 건너는 힘
+  description: ["체력이 50% 이하일 때 맞으면 보호막 III이 10초,", "질풍 III이 8초 동안 걸립니다. (40초마다)"]
+  trigger: hurt
+  cooldown: 40
+  self-health-below: 50
+  actions:
+    - {type: buff, buff: barrier, tier: 3, seconds: 10, target: self}
+    - {type: buff, buff: gale, tier: 3, seconds: 8, target: self}
+gambanteinn:
+  name: 마법의 가지
+  description: ["스킬을 쓰면 15% 확률로 다음 스킬이", "한 번 더 나갑니다. (10초마다)"]
+  trigger: skill-cast
+  chance: 15
+  cooldown: 10
+  actions:
+    - {type: mark, mark: skill-echo, seconds: 10}
+tamsvond:
+  name: 길들이는 지팡이
+  description: ["스킬이 맞으면 대상에게 무력 II와 혼미 II를", "8초 동안 겁니다. (12초마다)"]
+  trigger: skill-hit
+  cooldown: 12
+  actions:
+    - {type: buff, buff: feeble, tier: 2, seconds: 8, target: target}
+    - {type: buff, buff: daze, tier: 2, seconds: 8, target: target}
+seidstafr:
+  name: 볼바의 예언
+  description: ["스킬이 맞으면 대상 주변에 150% 피해를 줍니다. (8초마다)"]
+  trigger: skill-hit
+  cooldown: 8
+  actions:
+    - {type: damage, power: 150, radius: 4}
+gungnir:
+  name: 벗어나지 않는 창
+  description: ["기본 공격이 맞으면 대상에게 200% 피해를 주고", "균열 II를 6초 동안 겁니다. (10초마다)"]
+  trigger: hit
+  cooldown: 10
+  actions:
+    - {type: damage, power: 200}
+    - {type: buff, buff: fracture, tier: 2, seconds: 6, target: target}
+grasida:
+  name: 다시 벼린 저주
+  description: ["맞으면 주변에 150% 피해를 주고", "가시갑옷 III이 6초 동안 걸립니다. (12초마다)"]
+  trigger: hurt
+  cooldown: 12
+  actions:
+    - {type: damage, power: 150, radius: 3, center: self}
+    - {type: buff, buff: thorns, tier: 3, seconds: 6, target: self}
+svalinn:
+  name: 태양 앞의 방패
+  description: ["체력이 60% 이하일 때 맞으면 불굴 III과 보호막 III이", "10초 동안 걸립니다. (45초마다)"]
+  trigger: hurt
+  cooldown: 45
+  self-health-below: 60
+  actions:
+    - {type: buff, buff: fortitude, tier: 3, seconds: 10, target: self}
+    - {type: buff, buff: barrier, tier: 3, seconds: 10, target: self}
+mjolnir:
+  name: 천둥의 축성
+  description: ["기본 공격이 맞으면 30% 확률로 대상 주변에", "100% 피해를 주고 최대 체력의 2%를 회복합니다."]
+  trigger: hit
+  chance: 30
+  actions:
+    - {type: damage, power: 100, radius: 5}
+    - {type: heal, percent: 2}
+    - {type: particle, particle: ELECTRIC_SPARK, count: 40}
+freyr_antler:
+  name: 풍요의 뿔
+  description: ["스킬을 쓰면 다음 치유 스킬이 한 번 더 나갑니다. (30초마다)"]
+  trigger: skill-cast
+  cooldown: 30
+  actions:
+    - {type: mark, mark: skill-echo-heal, seconds: 10}
+geirrod_iron:
+  name: 되던진 쇳덩이
+  description: ["맞으면 총명 III이 10초 동안 걸리고", "다음 스킬이 한 번 더 나갑니다. (20초마다)"]
+  trigger: hurt
+  cooldown: 20
+  actions:
+    - {type: buff, buff: insight, tier: 3, seconds: 10, target: self}
+    - {type: mark, mark: skill-echo, seconds: 10}

@@ -1,0 +1,78 @@
+# 룬 9종. 룬마다 I부터 V까지의 아이템이 생깁니다. 아이템 이름은 uruz_1, uruz_5 처럼 뒤에 단계가 붙습니다.
+# enchants: 넣는 곳에 따라 붙는 UtilityCore 인챈트. 적지 않은 곳에는 넣을 수 없습니다.
+#   melee: 근접 무기와 지팡이, ranged: 활, armor: 방어구와 방패
+# armor-slots: 방어구 중 넣을 수 있는 부위. 적지 않으면 모두
+# 룬의 단계가 인챈트의 레벨이 됩니다. 인챈트의 최대 레벨보다 높은 룬은 넣을 수 없습니다.
+
+uruz:
+  name: "힘의 룬: 우루즈"
+  material: RED_DYE
+  glow: true
+  lore: ["들소"]
+  enchants:
+    melee: 파괴의힘
+    ranged: 상위힘
+    armor: 거인의생명력
+tiwaz:
+  name: "승리의 룬: 티와즈"
+  material: GOLD_NUGGET
+  glow: true
+  lore: ["전쟁의 신 티르"]
+  enchants:
+    melee: 상위날카로움
+    ranged: 저격수
+thurisaz:
+  name: "가시의 룬: 투리사즈"
+  material: PRISMARINE_CRYSTALS
+  glow: true
+  lore: ["거인, 가시"]
+  enchants:
+    melee: 공명
+    ranged: 폭발화살
+    armor: 철갑
+berkana:
+  name: "재생의 룬: 베르카나"
+  material: GREEN_DYE
+  glow: true
+  lore: ["자작나무"]
+  enchants:
+    melee: 흡혈
+    armor: 재생의기운
+  armor-slots: [chestplate]   # 재생의기운은 갑옷에서만 작동합니다
+isa:
+  name: "얼음의 룬: 이사"
+  material: LIGHT_BLUE_DYE
+  glow: true
+  lore: ["얼음"]
+  enchants:
+    melee: 서리일격
+hagalaz:
+  name: "재앙의 룬: 하갈라즈"
+  material: ECHO_SHARD
+  glow: true
+  lore: ["우박"]
+  enchants:
+    melee: 처형
+kenaz:
+  name: "횃불의 룬: 케나즈"
+  material: ORANGE_DYE
+  glow: true
+  lore: ["횃불"]
+  enchants:
+    melee: 학살
+raido:
+  name: "여행의 룬: 라이도"
+  material: YELLOW_DYE
+  glow: true
+  lore: ["말을 타고 가는 길"]
+  enchants:
+    melee: 광란
+    armor: 바람의걸음
+algiz:
+  name: "보호의 룬: 알기즈"
+  material: BLUE_DYE
+  glow: true
+  lore: ["지킴"]
+  enchants:
+    melee: 쇠약
+    armor: 상위보호

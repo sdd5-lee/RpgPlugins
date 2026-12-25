@@ -1,0 +1,23 @@
+# 시작 장비. 이 폴더 안의 .yml 파일은 모두 읽으므로 세계나 보스마다 파일을 나눠도 됩니다.
+#
+# 이름:
+#   name, material(바탕 아이템), grade(common, uncommon, rare, epic, legendary, mythic)
+#   slot: mainhand, offhand, helmet, chestplate, leggings, boots
+#   weapon-type: config.yml의 무기 종류. 무기에는 꼭 있어야 하고 방패에도 적습니다
+#   level: 아이템 레벨. 필요 레벨도 같고, 다르게 하려면 required-level을 적습니다
+#   stats: {attack: 6, "defense%": 5}   이름 뒤에 %를 붙이면 비율로 올립니다. 행운은 넣을 수 없습니다
+#   effects: [이름]   effects.yml의 고유 효과. 전설과 신화만
+#   lore, model(리소스팩의 아이템 모델), glow
+
+traveler_sword:      {name: 여행자의 검, material: IRON_SWORD, grade: common, slot: mainhand, weapon-type: sword, level: 1, stats: {attack: 6}}
+traveler_greatsword: {name: 여행자의 양날검, material: IRON_SWORD, grade: common, slot: mainhand, weapon-type: greatsword, level: 1, stats: {attack: 8}}
+traveler_axe:        {name: 여행자의 도끼, material: IRON_AXE, grade: common, slot: mainhand, weapon-type: axe, level: 1, stats: {attack: 9}}
+traveler_bow:        {name: 여행자의 활, material: BOW, grade: common, slot: mainhand, weapon-type: bow, level: 1, stats: {attack: 7}}
+traveler_staff:      {name: 여행자의 지팡이, material: STICK, grade: common, slot: mainhand, weapon-type: staff, level: 1, stats: {magic-attack: 6}}
+traveler_spear:      {name: 여행자의 창, material: IRON_SPEAR, grade: common, slot: mainhand, weapon-type: spear, level: 1, stats: {attack: 7}}
+traveler_shield:     {name: 여행자의 방패, material: SHIELD, grade: common, slot: offhand, weapon-type: shield, level: 1, stats: {defense: 2, magic-defense: 2}}
+traveler_mace:       {name: 여행자의 메이스, material: MACE, grade: common, slot: mainhand, weapon-type: mace, level: 1, stats: {magic-attack: 7}}
+traveler_helmet:     {name: 여행자의 투구, material: LEATHER_HELMET, grade: common, slot: helmet, level: 1, stats: {defense: 1, magic-defense: 1}}
+traveler_chestplate: {name: 여행자의 갑옷, material: LEATHER_CHESTPLATE, grade: common, slot: chestplate, level: 1, stats: {defense: 2, magic-defense: 2}}
+traveler_leggings:   {name: 여행자의 각반, material: LEATHER_LEGGINGS, grade: common, slot: leggings, level: 1, stats: {defense: 1, magic-defense: 1}}
+traveler_boots:      {name: 여행자의 신발, material: LEATHER_BOOTS, grade: common, slot: boots, level: 1, stats: {defense: 1, magic-defense: 1}}

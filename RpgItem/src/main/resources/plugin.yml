@@ -1,0 +1,35 @@
+name: RpgItem
+version: '${version}'
+main: org.rpg.rpgItem.RpgItem
+api-version: '1.21'
+depend: [RpgStat, RpgCore]
+softdepend: [EconomyCorePlugin, BankSystem, UtilityCore]
+
+commands:
+  제작:
+    description: "대장간의 제작 창을 엽니다."
+    usage: "/제작 <장소>"
+    permission: rpgitem.use
+  분해:
+    description: "장비를 돈과 재료로 바꿉니다."
+    usage: "/분해"
+    permission: rpgitem.use
+  룬:
+    description: "장비에 룬을 넣거나 룬을 합칩니다."
+    usage: "/룬"
+    permission: rpgitem.use
+  제작관리:
+    description: "제작법을 만들고 고칩니다."
+    usage: "/제작관리 <생성|수정|재료추가|가격|장소|조각교환|삭제|목록|열기|리로드>"
+    permission: rpgitem.admin
+  장비관리:
+    description: "장비, 재료, 룬을 지급하고 확인합니다."
+    usage: "/장비관리 <지급|목록|정보|재료등록|재료삭제|리로드>"
+    permission: rpgitem.admin
+permissions:
+  rpgitem.use:
+    description: "분해, 룬 창을 열 수 있는 권한입니다."
+    default: true
+  rpgitem.admin:
+    description: "RpgItem의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op

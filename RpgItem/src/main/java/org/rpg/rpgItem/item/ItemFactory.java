@@ -1,0 +1,221 @@
+package org.rpg.rpgItem.item;
+
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+import org.rpg.rpgItem.content.Content;
+import org.rpg.rpgItem.content.ItemDef;
+import org.rpg.rpgItem.content.OptionDef;
+import org.rpg.rpgItem.content.WeaponType;
+import org.rpg.rpgStat.api.RpgStatApi;
+import org.rpg.rpgStat.api.StatModifier;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
+
+/** 아이템을 만들고 읽는다. 구분은 이름이 아니라 PDC 키로 한다. */
+public final class ItemFactory {
+
+    /** RpgStat의 vanilla.rpg-item-key와 같아야 한다. */
+    private static final NamespacedKey ID = new NamespacedKey("rpgitem", "id");
+    private static final NamespacedKey OPTIONS = new NamespacedKey("rpgitem", "options");
+    private static final NamespacedKey RUNES = new NamespacedKey("rpgitem", "runes");
+    /** 설명에서 RpgItem이 쓴 줄 수. 그 아래에는 UtilityCore가 쓴 인챈트 설명이 있다. */
+    private static final NamespacedKey LORE_LINES = new NamespacedKey("rpgitem", "lore_lines");
+    private static final NamespacedKey TEXT_HASH = new NamespacedKey("rpgitem", "text_hash");
+    private static final NamespacedKey ATTACK_SPEED = new NamespacedKey("rpgitem", "attack_speed");
+
+    private static final int STACK = 64;
+    private static final double PLAYER_ATTACK_SPEED = 4;
+
+    private final Supplier<Content> content;
+
+    public ItemFactory(Supplier<Content> content) {
+        this.content = content;
+    }
+
+    // ---- 만들기 ----
+
+    /** 장비는 하나마다 옵션을 새로 뽑는다. 없는 이름이면 빈 목록. */
+    public List<ItemStack> create(String id, int amount) {
+        ItemDef def = content.get().item(id);
+        List<ItemStack> items = new ArrayList<>();
+        if (def instanceof ItemDef.Equipment equipment) {
+            for (int i = 0; i < amount; i++) items.add(roll(equipment));
+        } else if (def != null) {
+            ItemStack single = sample(def);
+            for (int left = amount; left > 0; left -= single.getMaxStackSize()) {
+                ItemStack stack = single.clone();
+                stack.setAmount(Math.min(left, single.getMaxStackSize()));
+                items.add(stack);
+            }
+        }
+        return items;
+    }
+
+    private ItemStack roll(ItemDef.Equipment def) {
+        Map<String, Double> options = OptionRoller.roll(content.get().optionsFor(def.slot(), def.grade()),
+                content.get().rule(def.grade()).options(), ThreadLocalRandom.current());
+        return build(def, new ItemData(options, List.of()));
+    }
+
+    /** 옵션을 뽑지 않은 견본. 화면에 보여 줄 때 쓴다. */
+    public ItemStack sample(ItemDef def) {
+        return build(def, new ItemData(Map.of(), List.of()));
+    }
+
+    private ItemStack build(ItemDef def, ItemData data) {
+        ItemStack item;
+        if (def instanceof ItemDef.MaterialItem material && material.custom() != null) {
+            item = material.custom().clone();
+            item.setAmount(1);
+            mark(item, def.id());
+            return item;
+        }
+        item = new ItemStack(switch (def) {
+            case ItemDef.Equipment equipment -> equipment.material();
+            case ItemDef.MaterialItem material -> material.material();
+            case ItemDef.Rune rune -> rune.material();
+        });
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(ID, PersistentDataType.STRING, def.id());
+        // 내구도가 있는 아이템은 겹칠 수 없다
+        if (item.getType().getMaxDurability() == 0) meta.setMaxStackSize(STACK);
+        if (def instanceof ItemDef.Equipment equipment) {
+            write(meta, data);
+            applyEquipment(item, meta, equipment);
+        }
+        writeText(meta, def, data);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private static void applyEquipment(ItemStack item, ItemMeta meta, ItemDef.Equipment def) {
+        meta.setMaxStackSize(1);
+        meta.setUnbreakable(true); // 강화와 수리가 없으므로 닳아서 없어지지 않게 한다
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+        WeaponType type = def.weaponType();
+        if (type == null) {
+            // 방어력 표시(HUD)가 비지 않게 바닐라 속성을 남긴다. 피해 계산에는 RpgStat이 쓰지 않는다
+            item.getType().getDefaultAttributeModifiers(def.slot().bukkit()).forEach(meta::addAttributeModifier);
+            return;
+        }
+        meta.getPersistentDataContainer().set(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING, type.kind().id());
+        if (type.attackSpeed() > 0) {
+            // 속성을 하나라도 적으면 바탕 아이템의 공격력과 공격 속도는 사라진다. 공격력은 RpgStat이 계산한다
+            meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(ATTACK_SPEED,
+                    type.attackSpeed() - PLAYER_ATTACK_SPEED, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        }
+    }
+
+    /** 게임에서 등록한 재료에 이름을 새긴다. 겉모습은 그대로 둔다. */
+    public static void mark(ItemStack item, String id) {
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(ID, PersistentDataType.STRING, id);
+        item.setItemMeta(meta);
+    }
+
+    // ---- 읽기 ----
+
+    /** RpgItem 아이템이 아니면 null. 설정에서 지운 아이템도 이름은 돌려준다. */
+    public String id(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(ID, PersistentDataType.STRING);
+    }
+
+    /** RpgItem 아이템이 아니거나 설정에 없으면 null. */
+    public ItemDef def(ItemStack item) {
+        return content.get().item(id(item));
+    }
+
+    /** RPG 장비가 아니면 null. */
+    public ItemDef.Equipment equipment(ItemStack item) {
+        return def(item) instanceof ItemDef.Equipment equipment ? equipment : null;
+    }
+
+    public ItemData data(ItemStack item) {
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
+        return ItemData.parse(pdc.get(OPTIONS, PersistentDataType.STRING), pdc.get(RUNES, PersistentDataType.STRING));
+    }
+
+    /** 기본 스탯과 랜덤 옵션. 룬의 인챈트는 UtilityCore가 따로 등록한다. */
+    public List<StatModifier> modifiers(ItemStack item, ItemDef.Equipment def) {
+        Content current = content.get();
+        ItemData data = data(item);
+        List<StatModifier> modifiers = new ArrayList<>(def.stats());
+        data.options().forEach((id, roll) -> {
+            OptionDef option = current.options().get(id);
+            if (option != null) modifiers.add(ItemText.optionModifier(current, def, option, roll));
+        });
+        return modifiers;
+    }
+
+    // ---- 고치기 ----
+
+    public void setRunes(ItemStack item, List<String> runes) {
+        ItemDef def = def(item);
+        ItemData data = new ItemData(data(item).options(), List.copyOf(runes));
+        ItemMeta meta = item.getItemMeta();
+        write(meta, data);
+        writeText(meta, def, data);
+        item.setItemMeta(meta);
+    }
+
+    /** 설명이 지금 설정과 다르면 다시 쓰고 true. */
+    public boolean refreshText(ItemStack item) {
+        ItemDef.Equipment def = equipment(item);
+        if (def == null) return false;
+        ItemMeta meta = item.getItemMeta();
+        if (!writeText(meta, def, data(item))) return false;
+        item.setItemMeta(meta);
+        return true;
+    }
+
+    private static void write(ItemMeta meta, ItemData data) {
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        pdc.set(OPTIONS, PersistentDataType.STRING, data.optionText());
+        pdc.set(RUNES, PersistentDataType.STRING, data.runeText());
+    }
+
+    private boolean writeText(ItemMeta meta, ItemDef def, ItemData data) {
+        Look look = Look.of(def);
+        String name = ItemText.name(content.get(), def);
+        List<String> lines = ItemText.lore(content.get(), def, data);
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        int hash = Objects.hash(name, lines, look);
+        Integer written = pdc.get(TEXT_HASH, PersistentDataType.INTEGER);
+        if (written != null && written == hash) return false;
+
+        List<String> old = meta.hasLore() ? meta.getLore() : List.of();
+        int own = Math.min(old.size(), pdc.getOrDefault(LORE_LINES, PersistentDataType.INTEGER, 0));
+        List<String> lore = new ArrayList<>(lines);
+        lore.addAll(old.subList(own, old.size()));
+        meta.setDisplayName(name);
+        meta.setLore(lore);
+        pdc.set(LORE_LINES, PersistentDataType.INTEGER, lines.size());
+        pdc.set(TEXT_HASH, PersistentDataType.INTEGER, hash);
+        meta.setItemModel(look.model() == null ? null : NamespacedKey.fromString(look.model()));
+        meta.setEnchantmentGlintOverride(look.glow() ? true : null);
+        return true;
+    }
+
+    private record Look(String model, boolean glow) {
+        static Look of(ItemDef def) {
+            return switch (def) {
+                case ItemDef.Equipment equipment -> new Look(equipment.model(), equipment.glow());
+                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow());
+                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow());
+            };
+        }
+    }
+}

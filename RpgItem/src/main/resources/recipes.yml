@@ -1,0 +1,257 @@
+# 제작법. /제작관리 명령어로 만들고 고치면 이 파일에 바로 저장됩니다. (저장하면 이 설명은 지워집니다)
+# itemId: rpgitem:이름, minecraft:이름, any:등급:무기종류(재료로만). 그 밖의 아이템은 base64로 저장됩니다.
+# station을 적지 않으면 config.yml의 등급별 장소를 따릅니다.
+recipes:
+  레바테인:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 검 아무거나, itemId: "any:legendary:sword", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 수르트의 불씨 심장, itemId: "rpgitem:surtr_ember", amount: 5}
+    result: {itemName: 레바테인, itemId: "rpgitem:laevateinn", amount: 1}
+  그람:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 검 아무거나, itemId: "any:legendary:sword", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 15}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 빛나는 원석, itemId: "rpgitem:glowing_gem", amount: 100}
+    result: {itemName: 그람, itemId: "rpgitem:gram", amount: 1}
+  티르빙:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 양날검 아무거나, itemId: "any:legendary:greatsword", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 삼킨 보석, itemId: "rpgitem:swallowed_jewel", amount: 30}
+      '19': {itemName: 저승의 사슬 고리, itemId: "rpgitem:hel_chain_link", amount: 20}
+    result: {itemName: 티르빙, itemId: "rpgitem:tyrfing", amount: 1}
+  다인슬레이프:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 양날검 아무거나, itemId: "any:legendary:greatsword", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 15}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 이름 없는 뼈, itemId: "rpgitem:nameless_bone", amount: 100}
+    result: {itemName: 다인슬레이프, itemId: "rpgitem:dainsleif", amount: 1}
+  림무귀그르:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 도끼 아무거나, itemId: "any:legendary:axe", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 15}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 녹지 않는 얼음, itemId: "rpgitem:unmelting_ice", amount: 100}
+    result: {itemName: 림무귀그르, itemId: "rpgitem:rimmugygr", amount: 1}
+  헬의_이름을_가진_도끼:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 도끼 아무거나, itemId: "any:legendary:axe", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 15}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 잿빛 수의, itemId: "rpgitem:grey_shroud", amount: 100}
+    result: {itemName: 헬의 이름을 가진 도끼, itemId: "rpgitem:hel_axe", amount: 1}
+  이달리르:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 활 아무거나, itemId: "any:legendary:bow", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 은빛 깃털, itemId: "rpgitem:silver_feather", amount: 100}
+      '19': {itemName: 산군 가죽, itemId: "rpgitem:tiger_hide", amount: 50}
+    result: {itemName: 이달리르, itemId: "rpgitem:ydalir", amount: 1}
+  미스텔테인:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 활 아무거나, itemId: "any:legendary:bow", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 15}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 빛바랜 꽃잎, itemId: "rpgitem:faded_petal", amount: 100}
+    result: {itemName: 미스텔테인, itemId: "rpgitem:mistilteinn", amount: 1}
+  구시스나우트:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 활 아무거나, itemId: "any:legendary:bow", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 15}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 이끼 낀 돌, itemId: "rpgitem:mossy_stone", amount: 100}
+    result: {itemName: 구시스나우트, itemId: "rpgitem:gusisnautr", amount: 1}
+  그리다르볼:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 지팡이 아무거나, itemId: "any:legendary:staff", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 15}
+      '18': {itemName: 거인의 돌 부스러기, itemId: "rpgitem:giant_rubble", amount: 100}
+    result: {itemName: 그리다르볼, itemId: "rpgitem:gridarvol", amount: 1}
+  간반테인:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 지팡이 아무거나, itemId: "any:legendary:staff", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 빛바랜 꽃잎, itemId: "rpgitem:faded_petal", amount: 50}
+      '19': {itemName: 부족의 인장, itemId: "rpgitem:tribe_seal", amount: 30}
+    result: {itemName: 간반테인, itemId: "rpgitem:gambanteinn", amount: 1}
+  탐스본드:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 지팡이 아무거나, itemId: "any:legendary:staff", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 15}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 굳은 트롤 피, itemId: "rpgitem:troll_blood", amount: 100}
+    result: {itemName: 탐스본드, itemId: "rpgitem:tamsvond", amount: 1}
+  세이드스타프:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 지팡이 아무거나, itemId: "any:legendary:staff", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 15}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 서리 뼛조각, itemId: "rpgitem:frost_bone", amount: 100}
+    result: {itemName: 세이드스타프, itemId: "rpgitem:seidstafr", amount: 1}
+  궁니르:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 창 아무거나, itemId: "any:legendary:spear", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 녹슨 칼 조각, itemId: "rpgitem:rusty_blade_shard", amount: 100}
+      '19': {itemName: 드라우그의 녹색 불꽃, itemId: "rpgitem:draugr_flame", amount: 30}
+    result: {itemName: 궁니르, itemId: "rpgitem:gungnir", amount: 1}
+  그라시다:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 창 아무거나, itemId: "any:legendary:spear", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 15}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 거친 철광석, itemId: "rpgitem:rough_iron", amount: 100}
+    result: {itemName: 그라시다, itemId: "rpgitem:grasida", amount: 1}
+  스발린:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 방패 아무거나, itemId: "any:legendary:shield", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 굳은 용암, itemId: "rpgitem:hard_lava", amount: 100}
+      '19': {itemName: 꺼지지 않는 불꽃, itemId: "rpgitem:undying_flame", amount: 30}
+    result: {itemName: 스발린, itemId: "rpgitem:svalinn", amount: 1}
+  묠니르:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 메이스 아무거나, itemId: "any:legendary:mace", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 15}
+      '18': {itemName: 돌 심장 조각, itemId: "rpgitem:stone_heart_shard", amount: 30}
+    result: {itemName: 묠니르, itemId: "rpgitem:mjolnir", amount: 1}
+  프레이르의_사슴뿔:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 메이스 아무거나, itemId: "any:legendary:mace", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 15}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 오거 힘줄, itemId: "rpgitem:ogre_sinew", amount: 100}
+    result: {itemName: 프레이르의 사슴뿔, itemId: "rpgitem:freyr_antler", amount: 1}
+  게이르로드의_쇳덩이:
+    price: 0
+    ingredients:
+      '10': {itemName: 전설 메이스 아무거나, itemId: "any:legendary:mace", amount: 1}
+      '11': {itemName: 린드부름의 허물, itemId: "rpgitem:lindworm_slough", amount: 5}
+      '12': {itemName: 볼룬드의 반지, itemId: "rpgitem:volund_ring", amount: 5}
+      '13': {itemName: 놀 왕의 광석 이빨, itemId: "rpgitem:gnoll_king_tooth", amount: 5}
+      '14': {itemName: 부러진 왕관, itemId: "rpgitem:broken_crown", amount: 5}
+      '15': {itemName: 태초의 서리, itemId: "rpgitem:primal_frost", amount: 5}
+      '16': {itemName: 가름의 끊어진 사슬, itemId: "rpgitem:garm_chain", amount: 5}
+      '17': {itemName: 흐룽그니르의 숫돌 조각, itemId: "rpgitem:hrungnir_whetstone", amount: 5}
+      '18': {itemName: 식지 않는 재, itemId: "rpgitem:warm_ash", amount: 50}
+      '19': {itemName: 돌 심장 조각, itemId: "rpgitem:stone_heart_shard", amount: 30}
+    result: {itemName: 게이르로드의 쇳덩이, itemId: "rpgitem:geirrod_iron", amount: 1}
