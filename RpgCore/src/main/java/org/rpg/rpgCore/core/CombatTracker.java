@@ -17,10 +17,11 @@ import java.util.concurrent.TimeUnit;
 /** 마지막으로 때리거나 맞은 때를 기억한다. 다시 접속해도 남은 시간은 그대로다. */
 public final class CombatTracker implements Listener {
 
-    private final long duration;
+    private long duration;
     private final Map<UUID, Long> lastFight = new HashMap<>();
 
-    public CombatTracker(int seconds) {
+    /** 마지막으로 때리거나 맞은 뒤 전투 중으로 보는 시간. */
+    public void setSeconds(int seconds) {
         this.duration = TimeUnit.SECONDS.toNanos(seconds);
     }
 

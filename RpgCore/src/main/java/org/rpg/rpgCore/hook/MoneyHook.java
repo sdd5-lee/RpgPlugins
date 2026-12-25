@@ -2,8 +2,11 @@ package org.rpg.rpgCore.hook;
 
 import org.Economy.economyCorePlugin.EconomyCorePlugin;
 import org.Economy.economyCorePlugin.EconomyManager;
+import org.bukkit.Material;
 import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.core.BuiltIns;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.Fields;
 
 /** EconomyCorePlugin이 있을 때만 불러온다. */
 public final class MoneyHook {
@@ -12,12 +15,12 @@ public final class MoneyHook {
     }
 
     public static void register(RpgCoreApi core) {
-        core.registerCondition("money", entry -> {
+        core.registerCondition(EntryType.of("money", "돈을 가지고 있음", Material.GOLD_INGOT, Fields.integer("min", "최소", 1000, 1, Integer.MAX_VALUE)), entry -> {
             long min = entry.integer("min", 1);
             return BuiltIns.condition(player -> economy().getBalance(player.getUniqueId()) >= min,
                     player -> "돈 " + min + " (지금 " + economy().getBalance(player.getUniqueId()) + ")");
         });
-        core.registerReward("money", entry -> {
+        core.registerReward(EntryType.of("money", "돈", Material.GOLD_INGOT, Fields.integer("amount", "금액", 1000, 1, Integer.MAX_VALUE)), entry -> {
             long amount = entry.integer("amount", 1);
             return (player, context) -> {
                 long before = economy().getBalance(player.getUniqueId());

@@ -1,6 +1,7 @@
 package org.rpg.rpgCore;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.ConfigurationSection;
@@ -11,17 +12,24 @@ import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.command.CoreCommand;
 import org.rpg.rpgCore.command.MailboxCommand;
+import org.rpg.rpgCore.command.SettingsCommand;
 import org.rpg.rpgCore.core.CombatTracker;
 import org.rpg.rpgCore.core.CoreService;
 import org.rpg.rpgCore.core.PlayerListener;
 import org.rpg.rpgCore.hook.MoneyHook;
 import org.rpg.rpgCore.hook.StatHook;
+import org.rpg.rpgCore.menu.ChatPrompt;
 import org.rpg.rpgCore.menu.MenuListener;
+import org.rpg.rpgCore.settings.ConfigFile;
+import org.rpg.rpgCore.settings.EntryKind;
+import org.rpg.rpgCore.settings.Fields;
+import org.rpg.rpgCore.settings.SettingsPage;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 
@@ -29,13 +37,14 @@ import java.util.logging.Level;
 public final class RpgCore extends JavaPlugin {
 
     private static final int SAVE_TICKS = 100;
+    private static final int DEFAULT_COMBAT_SECONDS = 10;
 
     private PlayerListener players;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        CombatTracker combat = new CombatTracker(Math.max(0, getConfig().getInt("combat.seconds", 10)));
+        CombatTracker combat = new CombatTracker();
         try {
             players = new PlayerListener(this, getDataFolder().toPath(), combat);
         } catch (IOException e) {
@@ -54,17 +63,33 @@ public final class RpgCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(players, this);
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
+        getServer().getPluginManager().registerEvents(new ChatPrompt(), this);
 
         Map<String, ConditionSet> conditions = new LinkedHashMap<>();
         Map<String, RewardSet> rewards = new LinkedHashMap<>();
         register("보관함", new MailboxCommand(this, service));
         register("코어관리", new CoreCommand(service, conditions, rewards));
+        register("서버설정", new SettingsCommand(this, service));
         Bukkit.getOnlinePlayers().forEach(players::join);
 
         // 다른 모듈이 조건과 보상을 모두 등록한 뒤에 읽는다
         Bukkit.getScheduler().runTask(this, () -> {
-            readSets("condition-sets", conditions, service::parseConditions);
-            readSets("reward-sets", rewards, service::parseRewards);
+            ConfigFile file = service.openConfig(getDataFolder().toPath().resolve("config.yml"), (yaml, problems) -> {
+                int seconds = Math.max(0, yaml.getInt("combat.seconds", DEFAULT_COMBAT_SECONDS));
+                Map<String, ConditionSet> nextConditions = readSets(yaml, "condition-sets", service::parseConditions, problems);
+                Map<String, RewardSet> nextRewards = readSets(yaml, "reward-sets", service::parseRewards, problems);
+                return () -> {
+                    combat.setSeconds(seconds);
+                    replace(conditions, nextConditions);
+                    replace(rewards, nextRewards);
+                };
+            });
+            file.reload().forEach(problem -> getLogger().severe("config.yml: " + problem));
+            service.registerSettings(SettingsPage.of(this, service, "공통, 보상 묶음", Material.CHEST, "rpgcore.admin", file, List.of(
+                    Fields.integer("combat.seconds", "전투 시간(초)", DEFAULT_COMBAT_SECONDS, 0, 600, "마지막으로 때리거나 맞은 뒤", "전투 중으로 보는 시간입니다."),
+                    Fields.entrySets("reward-sets", "보상 묶음", EntryKind.REWARD, "/코어관리 보상 <유저> <묶음> 으로 줍니다."),
+                    Fields.entrySets("condition-sets", "조건 묶음", EntryKind.CONDITION, "/코어관리 조건 <유저> <묶음> 으로 확인합니다.")),
+                    "전투 시간, 보상 묶음, 조건 묶음"));
         });
         Bukkit.getScheduler().runTaskTimer(this, players::saveDirty, SAVE_TICKS, SAVE_TICKS);
     }
@@ -75,16 +100,23 @@ public final class RpgCore extends JavaPlugin {
         if (players != null) players.close();
     }
 
-    private <T> void readSets(String path, Map<String, T> target, Function<List<?>, T> parser) {
-        ConfigurationSection section = getConfig().getConfigurationSection(path);
-        if (section == null) return;
+    private static <T> Map<String, T> readSets(ConfigurationSection yaml, String path, Function<List<?>, T> parser, Consumer<String> problems) {
+        Map<String, T> result = new LinkedHashMap<>();
+        ConfigurationSection section = yaml.getConfigurationSection(path);
+        if (section == null) return result;
         for (String name : section.getKeys(false)) {
             try {
-                target.put(name, parser.apply(section.getList(name)));
+                result.put(name, parser.apply(section.getList(name)));
             } catch (IllegalArgumentException e) {
-                getLogger().severe("config.yml의 " + path + "." + name + "을(를) 쓸 수 없습니다. " + e.getMessage());
+                problems.accept(path + "의 " + name + "을(를) 쓸 수 없습니다. " + e.getMessage());
             }
         }
+        return result;
+    }
+
+    private static <T> void replace(Map<String, T> target, Map<String, T> next) {
+        target.clear();
+        target.putAll(next);
     }
 
     private void register(String name, TabExecutor executor) {
