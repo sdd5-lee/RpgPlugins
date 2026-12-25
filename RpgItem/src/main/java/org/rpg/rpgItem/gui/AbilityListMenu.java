@@ -39,7 +39,7 @@ final class AbilityListMenu extends EquipmentMenu {
         lines.add("");
         lines.addAll(extra);
         boolean command = effect.actions().stream().anyMatch(EffectDef.RunCommand.class::isInstance);
-        Material material = command ? Material.COMMAND_BLOCK : effect.minGrade().hasUniqueEffect() ? Material.ENCHANTED_BOOK : Material.BOOK;
+        Material material = command ? Material.COMMAND_BLOCK : Material.ENCHANTED_BOOK;
         return button(material, "§6" + effect.name(), lines);
     }
 

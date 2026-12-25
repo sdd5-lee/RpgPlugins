@@ -1,7 +1,6 @@
 package org.rpg.rpgItem.edit;
 
 import org.bukkit.configuration.ConfigurationSection;
-import org.rpg.rpgItem.api.Grade;
 import org.rpg.rpgItem.content.ItemDef;
 import org.rpg.rpgItem.content.Trigger;
 
@@ -31,7 +30,6 @@ public record AbilityEditor(EquipmentEditor equipment) {
         Map<String, Object> own = new LinkedHashMap<>();
         own.put("id", effectId);
         own.put("name", "특별한 힘");
-        own.put("min-grade", Grade.COMMON.id());
         own.put("trigger", (Trigger.RIGHT_CLICK.worksIn(def.slot()) ? Trigger.RIGHT_CLICK : Trigger.HURT).id());
         own.put("cooldown", NEW_COMMAND_COOLDOWN);
         own.put("actions", List.of(command(command)));

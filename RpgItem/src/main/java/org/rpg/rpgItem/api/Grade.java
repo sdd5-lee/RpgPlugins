@@ -4,11 +4,6 @@ package org.rpg.rpgItem.api;
 public enum Grade {
     COMMON, UNCOMMON, RARE, EPIC, LEGENDARY, MYTHIC;
 
-    /** 고유 효과를 가질 수 있는 등급인지. */
-    public boolean hasUniqueEffect() {
-        return this == LEGENDARY || this == MYTHIC;
-    }
-
     public String id() {
         return name().toLowerCase(java.util.Locale.ROOT);
     }

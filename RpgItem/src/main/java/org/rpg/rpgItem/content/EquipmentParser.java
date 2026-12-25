@@ -30,19 +30,14 @@ public record EquipmentParser(Map<String, WeaponType> weaponTypes, Map<String, E
         }
         int level = Math.max(1, section.getInt("level", 1));
         return new ItemDef.Equipment(id, Yaml.text(section, "name", id), Yaml.itemMaterial(section), grade, slot, type, level,
-                Math.max(1, section.getInt("required-level", level)), stats, effects(section, grade, slot), Yaml.lines(section, "lore"),
+                Math.max(1, section.getInt("required-level", level)), stats, effects(section, slot), Yaml.lines(section, "lore"),
                 Yaml.model(section), section.getBoolean("glow"));
     }
 
-    private List<EffectDef> effects(ConfigurationSection section, Grade grade, EquipSlot slot) {
+    private List<EffectDef> effects(ConfigurationSection section, EquipSlot slot) {
         List<EffectDef> parsed = new ArrayList<>();
         for (Object raw : section.getList("effects", List.of())) {
             EffectDef effect = effect(raw);
-            if (grade.compareTo(effect.minGrade()) < 0) {
-                throw new IllegalArgumentException(effect.minGrade().hasUniqueEffect()
-                        ? "고유 효과는 전설과 신화에만 넣을 수 있습니다: " + effect.id()
-                        : "등급이 낮아서 넣을 수 없는 능력입니다: " + effect.id());
-            }
             if (!effect.trigger().worksIn(slot)) {
                 throw new IllegalArgumentException("우클릭은 손에 드는 장비에만, 좌클릭과 버리기 키는 주로 쓰는 손의 무기에만 쓸 수 있습니다: " + effect.id());
             }

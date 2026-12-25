@@ -2,7 +2,6 @@ package org.rpg.rpgItem.content;
 
 import org.bukkit.Particle;
 import org.bukkit.configuration.ConfigurationSection;
-import org.rpg.rpgItem.api.Grade;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,11 +27,10 @@ public record EffectParser(Map<String, String> buffNames, double commandMinCoold
         double cooldown = Yaml.atLeastZero(section, "cooldown", 0);
         if (actions.stream().anyMatch(EffectDef.RunCommand.class::isInstance)) cooldown = Math.max(cooldown, commandMinCooldown);
         EffectDef effect = new EffectDef(id, Yaml.text(section, "name", id),
-                section.contains("min-grade") ? Yaml.grade(section, "min-grade") : Grade.LEGENDARY, Yaml.lines(section, "description"),
-                trigger, section.getDouble("chance", 100), cooldown,
+                Yaml.lines(section, "description"), trigger, section.getDouble("chance", 100), cooldown,
                 section.getDouble("self-health-below", 100), section.getDouble("target-health-below", 100), List.copyOf(actions));
         if (!effect.description().isEmpty()) return effect;
-        return new EffectDef(id, effect.name(), effect.minGrade(), EffectText.describe(effect, buffNames), trigger, effect.chance(),
+        return new EffectDef(id, effect.name(), EffectText.describe(effect, buffNames), trigger, effect.chance(),
                 cooldown, effect.selfHealthBelow(), effect.targetHealthBelow(), effect.actions());
     }
 

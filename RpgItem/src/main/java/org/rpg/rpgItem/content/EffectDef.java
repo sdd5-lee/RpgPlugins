@@ -1,21 +1,19 @@
 package org.rpg.rpgItem.content;
 
 import org.bukkit.Particle;
-import org.rpg.rpgItem.api.Grade;
 import org.rpg.rpgStat.api.DamageKind;
 
 import java.util.List;
 
 /**
- * 장비에 넣는 능력. "언제"와 "무엇을"의 조합이다.
+ * 장비에 넣는 능력. 등급과 상관없이 넣을 수 있다. "언제"와 "무엇을"의 조합이다.
  *
- * @param minGrade          넣을 수 있는 가장 낮은 등급. 전설부터인 것이 고유 효과다
  * @param chance            발동 확률(%)
  * @param cooldownSeconds   다시 발동하기까지의 시간
  * @param selfHealthBelow   자신의 체력이 이 % 아래일 때만. 제한이 없으면 100
  * @param targetHealthBelow 대상의 체력이 이 % 아래일 때만. 제한이 없으면 100
  */
-public record EffectDef(String id, String name, Grade minGrade, List<String> description, Trigger trigger, double chance,
+public record EffectDef(String id, String name, List<String> description, Trigger trigger, double chance,
                         double cooldownSeconds, double selfHealthBelow, double targetHealthBelow, List<Action> actions) {
 
     /** 대상이 없으면 할 일이 없거나 명령어의 자리를 채울 수 없는지. */
