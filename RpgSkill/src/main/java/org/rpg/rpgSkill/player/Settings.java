@@ -13,7 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.logging.Logger;
+import java.util.function.Consumer;
 
 /** config.yml */
 public final class Settings {
@@ -37,7 +37,7 @@ public final class Settings {
     private final List<Area> respecAreas = new ArrayList<>();
     private final List<String> weaponPatterns;
 
-    public Settings(ConfigurationSection config, Logger logger) {
+    public Settings(ConfigurationSection config, Consumer<String> problems) {
         pointsPerLevel = Math.max(0, config.getInt("points-per-level", 2));
         defaultMaxLevel = Math.max(1, config.getInt("default-max-level", 20));
         Map<Integer, Double> tiers = new HashMap<>();
@@ -51,7 +51,7 @@ public final class Settings {
             double[] from = point(raw.get("from"));
             double[] to = point(raw.get("to"));
             if (raw.get("world") == null || from == null || to == null) {
-                logger.warning("respec-areas의 구역을 읽지 못해 건너뜁니다: " + raw);
+                problems.accept("respec-areas의 구역을 읽지 못해 건너뜁니다: " + raw);
                 continue;
             }
             respecAreas.add(new Area(raw.get("world").toString(), from, to));

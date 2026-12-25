@@ -97,7 +97,7 @@ public class ElementListMenu extends PagedMenu<ElementListMenu.Element> {
     }
 
     protected final void change(Player player, ListChange change) {
-        SettingsMenu.guard(editing, player, () -> change(change));
+        editing.run(player, () -> change(change));
         show(player);
     }
 

@@ -9,6 +9,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.function.IntSupplier;
 
 /** 스탯 초기화권과 조절권. 이름이 아니라 PDC 키로 구분한다. */
 public final class StatItems {
@@ -40,9 +41,9 @@ public final class StatItems {
     }
 
     private final NamespacedKey key;
-    private final int adjustAmount;
+    private final IntSupplier adjustAmount;
 
-    public StatItems(JavaPlugin plugin, int adjustAmount) {
+    public StatItems(JavaPlugin plugin, IntSupplier adjustAmount) {
         this.key = new NamespacedKey(plugin, "ticket");
         this.adjustAmount = adjustAmount;
     }
@@ -51,7 +52,7 @@ public final class StatItems {
         ItemStack item = new ItemStack(Material.PAPER, amount);
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(type.itemName);
-        meta.setLore(type.lore.stream().map(line -> line.formatted(adjustAmount)).toList());
+        meta.setLore(type.lore.stream().map(line -> line.formatted(adjustAmount.getAsInt())).toList());
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, type.name());
         item.setItemMeta(meta);

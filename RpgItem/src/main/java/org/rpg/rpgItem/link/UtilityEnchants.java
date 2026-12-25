@@ -5,6 +5,9 @@ import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /** UtilityCore의 클래스를 쓰므로 그 플러그인이 있을 때만 만든다. */
 public final class UtilityEnchants implements Enchants {
 
@@ -12,6 +15,15 @@ public final class UtilityEnchants implements Enchants {
 
     public UtilityEnchants(Plugin utilityCore) {
         this.manager = ((UtilityCore) utilityCore).getEnchantManager();
+    }
+
+    @Override
+    public Map<String, String> all() {
+        Map<String, String> result = new LinkedHashMap<>();
+        for (EnchantManager.EnchantInfo enchant : manager.getAllEnchants()) {
+            result.put(enchant.name, enchant.name + " §7" + enchant.category + ", 최대 " + enchant.maxLevel + "레벨. " + enchant.description);
+        }
+        return result;
     }
 
     @Override

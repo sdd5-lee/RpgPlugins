@@ -48,9 +48,11 @@ public final class UtilityCore extends JavaPlugin {
         this.anvilListener = new EnchantAnvilListener(enchantManager, this);
         Objects.requireNonNull(getCommand("인챈트")).setExecutor(new EnchantCommand(enchantManager,anvilListener));
 
-        UtilityCommand utilityCmd = new UtilityCommand(this);
+        UtilitySettings settings = new UtilitySettings(this, enchantManager);
+        UtilityCommand utilityCmd = new UtilityCommand(this, settings);
         Objects.requireNonNull(getCommand("보호권지급")).setExecutor(utilityCmd);
         Objects.requireNonNull(getCommand("스폰설정")).setExecutor(utilityCmd);
+        Objects.requireNonNull(getCommand("고정부활설정")).setExecutor(utilityCmd);
         Objects.requireNonNull(getCommand("귀환권지급")).setExecutor(utilityCmd);
 
         RandomBoxManager randomBoxManager = new RandomBoxManager(this);
@@ -70,7 +72,7 @@ public final class UtilityCore extends JavaPlugin {
         } else {
             getLogger().warning("RpgStat이 없어서 공격력, 체력, 공명 같은 전투 인챈트가 작동하지 않습니다.");
         }
-        getServer().getPluginManager().registerEvents(new UtilityEventListener(this, canTravel), this);
+        getServer().getPluginManager().registerEvents(new UtilityEventListener(this, settings, canTravel), this);
         getServer().getPluginManager().registerEvents(anvilListener, this);
         getServer().getScheduler().runTaskTimer(this, new PassiveEnchantTask(enchantManager, this), 20L, 20L);
 
@@ -100,6 +102,11 @@ public final class UtilityCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new CommandBlockListener(commandBlockManager), this);
         Objects.requireNonNull(getCommand("탐지기지급")).setExecutor(utilityCmd);
         getServer().getPluginManager().registerEvents(new org.Economy.utilityCore.Listener.OreScannerListener(), this);
+
+        // RpgCore 클래스를 쓰므로 플러그인이 있을 때만 불러온다
+        if (getServer().getPluginManager().isPluginEnabled("RpgCore")) {
+            new SettingsHook(this, randomBoxManager, rewardTableManager, itemBookManager, itemBookSettingsManager).register(settings);
+        }
     }
 
 

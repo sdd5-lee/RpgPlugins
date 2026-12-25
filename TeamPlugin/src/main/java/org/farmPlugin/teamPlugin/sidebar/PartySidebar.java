@@ -63,12 +63,16 @@ public final class PartySidebar {
     }
 
     private final PartyService service;
-    private final boolean enabled;
+    private boolean enabled;
     private final Map<UUID, Board> boards = new HashMap<>();
 
-    public PartySidebar(PartyService service, boolean enabled) {
+    public PartySidebar(PartyService service) {
         this.service = service;
+    }
+
+    public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+        if (!enabled) clear();
     }
 
     public void update() {

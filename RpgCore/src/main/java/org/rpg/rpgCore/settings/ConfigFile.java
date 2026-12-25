@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * 게임 안에서 고칠 수 있는 설정 파일. 파일에 적힌 설명(#)은 그대로 남는다.
@@ -60,6 +62,22 @@ public final class ConfigFile implements Node {
             throw new IllegalArgumentException(file.getFileName() + "의 형식이 잘못되어 읽을 수 없습니다. 파일을 먼저 고쳐 주세요.", e);
         }
         return yaml;
+    }
+
+    /** 플러그인이 켜질 때 읽어 적용한다. 잘못된 값은 로그에 남긴다. 파일이 깨졌으면 비어 있는 것으로 보고 적용한다. */
+    public void load(Logger logger) {
+        List<String> found;
+        try {
+            found = reload();
+        } catch (IllegalArgumentException e) {
+            logger.log(Level.SEVERE, e.getMessage(), e.getCause());
+            found = new ArrayList<>();
+            current = new YamlConfiguration();
+            Runnable apply = reader.read(current, found::add);
+            problems = List.copyOf(found);
+            apply.run();
+        }
+        for (String problem : found) logger.warning(file.getFileName() + ": " + problem);
     }
 
     /**

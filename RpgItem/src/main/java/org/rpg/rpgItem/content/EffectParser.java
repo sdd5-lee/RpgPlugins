@@ -38,7 +38,7 @@ public record EffectParser(Map<String, String> buffNames, double commandMinCoold
         String type = String.valueOf(raw.get("type"));
         return switch (type) {
             case "damage" -> new EffectDef.Damage(positive(raw, "power"),
-                    raw.get("kind") == null ? null : Yaml.damageKind(string(raw, "kind")), number(raw, "radius", 0).doubleValue(),
+                    raw.get("kind") == null || "".equals(raw.get("kind")) ? null : Yaml.damageKind(string(raw, "kind")), number(raw, "radius", 0).doubleValue(),
                     !"self".equals(raw.get("center")));
             case "buff" -> new EffectDef.Buff(buff(string(raw, "buff")), Math.clamp(number(raw, "tier", 1).intValue(), 1, 3),
                     number(raw, "seconds", 0).doubleValue(), "target".equals(raw.get("target")));

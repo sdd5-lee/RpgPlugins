@@ -4,6 +4,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgCore.file.FileSaver;
 import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.content.Forge;
 import org.rpg.rpgItem.content.ItemDef;
@@ -19,7 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /** recipes.yml. 게임에서 고칠 때마다 저장한다. */
@@ -31,46 +32,54 @@ public final class RecipeBook {
     private final Path file;
     private final FileSaver saver;
     private final ItemFactory items;
-    private final Logger logger;
 
     private Content content;
     /** 읽지 못한 레시피도 그대로 들어 있어서, 저장해도 사라지지 않는다. */
     private YamlConfiguration yaml = new YamlConfiguration();
     private Map<String, Recipe> recipes = new LinkedHashMap<>();
 
-    public RecipeBook(Path file, FileSaver saver, ItemFactory items, Logger logger) {
+    public RecipeBook(Path file, FileSaver saver, ItemFactory items) {
         this.file = file;
         this.saver = saver;
         this.items = items;
-        this.logger = logger;
     }
 
-    /** 파일이 깨졌으면 예외를 던지고 지금 내용을 그대로 둔다. */
-    public void load(Content newContent) throws IOException, InvalidConfigurationException {
+    /** 파일만 읽는다. 다음에 {@link #use}를 불러야 바뀐다. 파일이 깨졌으면 예외를 던지고 지금 내용을 그대로 둔다. */
+    public void load() throws IOException, InvalidConfigurationException {
         YamlConfiguration next = new YamlConfiguration();
         next.loadFromString(saver.read(file));
         yaml = next;
-        use(newContent);
     }
 
-    /** 파일은 그대로 두고, 장비가 바뀐 새 내용으로 레시피를 다시 확인한다. */
+    /** 바뀐 장비와 재료로 레시피를 다시 확인한다. 쓸 수 없는 레시피는 숨기지만 파일에는 남겨 둔다. */
     public void use(Content newContent) {
         content = newContent;
+        recipes = parseAll(newContent, problem -> { });
+    }
+
+    /** 이 내용을 쓰면 숨겨지는 레시피와 이유. */
+    public Set<String> problems(Content candidate) {
+        Set<String> found = new LinkedHashSet<>();
+        parseAll(candidate, found::add);
+        return found;
+    }
+
+    private Map<String, Recipe> parseAll(Content content, Consumer<String> problems) {
         Map<String, Recipe> parsed = new LinkedHashMap<>();
         ConfigurationSection section = yaml.getConfigurationSection("recipes");
         if (section != null) {
             for (String name : section.getKeys(false)) {
                 try {
-                    parsed.put(name, parse(name, section.getConfigurationSection(name)));
+                    parsed.put(name, parse(content, name, section.getConfigurationSection(name)));
                 } catch (IllegalArgumentException e) {
-                    logger.warning("[recipes.yml] " + name + ": " + e.getMessage() + ". 이 레시피는 숨깁니다. 파일에는 남아 있습니다.");
+                    problems.accept("제작법 " + name + ": " + e.getMessage());
                 }
             }
         }
-        recipes = parsed;
+        return parsed;
     }
 
-    private Recipe parse(String name, ConfigurationSection section) {
+    private static Recipe parse(Content content, String name, ConfigurationSection section) {
         if (section == null) throw new IllegalArgumentException("값이 비어 있습니다");
         Set<String> stations = new LinkedHashSet<>(section.getStringList("station"));
         for (String station : stations) {
@@ -83,16 +92,16 @@ public final class RecipeBook {
                 ConfigurationSection raw = list.getConfigurationSection(key);
                 int amount = raw == null ? 0 : raw.getInt("amount", 1);
                 if (amount < 1) throw new IllegalArgumentException("재료 " + key + "의 개수가 잘못되었습니다");
-                ingredients.add(new Recipe.Ingredient(readItem(raw), amount));
+                ingredients.add(new Recipe.Ingredient(readItem(content, raw), amount));
             }
         }
         ConfigurationSection result = section.getConfigurationSection("result");
         if (result == null) throw new IllegalArgumentException("result가 없습니다");
-        return checked(new Recipe(name, stations, section.getLong("price"), ingredients, readItem(result), result.getInt("amount", 1)));
+        return checked(content, new Recipe(name, stations, section.getLong("price"), ingredients, readItem(content, result), result.getInt("amount", 1)));
     }
 
     /** itemId가 있으면 base64보다 먼저 쓴다. */
-    private ItemRef readItem(ConfigurationSection section) {
+    private static ItemRef readItem(Content content, ConfigurationSection section) {
         String id = section.getString("itemId");
         if (id != null) return ItemRef.parse(id, content);
         String base64 = section.getString("base64");
@@ -101,7 +110,7 @@ public final class RecipeBook {
     }
 
     /** 보스 조각은 보스에게서만 나와야 한다(P3). */
-    private Recipe checked(Recipe recipe) {
+    private static Recipe checked(Content content, Recipe recipe) {
         if (recipe.result() instanceof ItemRef.Registered(String id)) {
             ItemDef def = content.item(id);
             if (def == null) throw new IllegalArgumentException("없는 아이템입니다: " + id);
@@ -163,7 +172,7 @@ public final class RecipeBook {
      * @throws IllegalArgumentException 만들 수 없는 결과면
      */
     public void put(Recipe recipe) {
-        checked(recipe);
+        checked(content, recipe);
         String path = "recipes." + recipe.name();
         yaml.set(path, null);
         if (!recipe.stations().isEmpty()) yaml.set(path + ".station", new ArrayList<>(recipe.stations()));

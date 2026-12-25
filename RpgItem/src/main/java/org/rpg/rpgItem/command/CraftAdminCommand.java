@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgItem.RpgItem;
@@ -15,7 +14,6 @@ import org.rpg.rpgItem.craft.ItemRef;
 import org.rpg.rpgItem.craft.Recipe;
 import org.rpg.rpgItem.gui.Menus;
 
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,7 +25,6 @@ public record CraftAdminCommand(RpgItem plugin, Menus menus) implements TabExecu
 
     private static final String PREFIX = "§a[제작관리] ";
     private static final int MAX_AMOUNT = 9999;
-    private static final long MAX_PRICE = 1_000_000_000_000L;
     private static final String AUTO = "자동";
     private static final List<String> SUBCOMMANDS = List.of("생성", "수정", "재료추가", "가격", "장소", "조각교환", "삭제", "목록", "열기", "리로드");
 
@@ -45,7 +42,10 @@ public record CraftAdminCommand(RpgItem plugin, Menus menus) implements TabExecu
     private boolean run(CommandSender sender, String[] args) {
         if (args.length == 0) return false;
         switch (args[0]) {
-            case "목록" -> list(sender);
+            case "목록" -> {
+                if (sender instanceof Player player) menus.recipeList(player);
+                else list(sender);
+            }
             case "리로드" -> reload(plugin, sender);
             case "생성" -> {
                 if (args.length != 2) return false;
@@ -67,7 +67,7 @@ public record CraftAdminCommand(RpgItem plugin, Menus menus) implements TabExecu
             }
             case "가격" -> {
                 if (args.length != 3) return false;
-                long price = Completions.number(args[2], 0, MAX_PRICE);
+                long price = Completions.number(args[2], 0, Recipe.MAX_PRICE);
                 menus.book().put(recipe(args[1]).withPrice(price));
                 sender.sendMessage(PREFIX + args[1] + "의 제작비를 " + price + "원으로 정했습니다.");
             }
@@ -111,10 +111,10 @@ public record CraftAdminCommand(RpgItem plugin, Menus menus) implements TabExecu
         Content content = menus.content().get();
         if (!(content.item(equipmentId) instanceof ItemDef.Equipment)) throw new IllegalArgumentException("없는 장비입니다: " + equipmentId);
         if (!(content.item(shardId) instanceof ItemDef.MaterialItem material) || !material.bossShard()) {
-            throw new IllegalArgumentException("materials.yml에 boss-shard: true로 적은 보스 조각이 아닙니다: " + shardId);
+            throw new IllegalArgumentException("보스 조각으로 켜 둔 재료가 아닙니다. /장비관리 설정 의 재료에서 켤 수 있습니다: " + shardId);
         }
         Set<String> stations = content.forges().values().stream().filter(Forge::exchange).map(Forge::name).collect(Collectors.toSet());
-        if (stations.isEmpty()) throw new IllegalArgumentException("config.yml의 exchange-forges에 조각을 교환하는 곳이 없습니다");
+        if (stations.isEmpty()) throw new IllegalArgumentException("조각을 교환하는 곳이 없습니다. /장비관리 설정 에서 정해 주세요.");
         int amount = content.shardExchangeAmount();
         menus.book().create(new Recipe("조각교환-" + equipmentId, stations, 0,
                 List.of(new Recipe.Ingredient(new ItemRef.Registered(shardId), amount)), new ItemRef.Registered(equipmentId), 1));
@@ -134,7 +134,7 @@ public record CraftAdminCommand(RpgItem plugin, Menus menus) implements TabExecu
         try {
             int problems = plugin.reload();
             sender.sendMessage("§a[장비] 설정을 다시 읽었습니다." + (problems == 0 ? "" : " §c잘못된 항목 " + problems + "개는 뺐습니다. 콘솔을 확인하세요."));
-        } catch (IOException | InvalidConfigurationException e) {
+        } catch (IllegalArgumentException e) {
             sender.sendMessage("§c[장비] 읽지 못해 이전 설정을 계속 씁니다: " + e.getMessage());
         }
     }
@@ -170,7 +170,8 @@ public record CraftAdminCommand(RpgItem plugin, Menus menus) implements TabExecu
         sender.sendMessage("§f/제작관리 가격 <이름> <돈>");
         sender.sendMessage("§f/제작관리 장소 <이름> <장소...|자동>");
         sender.sendMessage("§f/제작관리 조각교환 <장비> <조각>");
-        sender.sendMessage("§f/제작관리 삭제 <이름>, 목록, 리로드");
+        sender.sendMessage("§f/제작관리 목록 §7고르고, 새로 만들고, 지우는 창");
+        sender.sendMessage("§f/제작관리 삭제 <이름>, 리로드");
         sender.sendMessage("§f/제작관리 열기 <유저> <장소|분해|룬> §7NPC가 창을 열어 줄 때");
     }
 

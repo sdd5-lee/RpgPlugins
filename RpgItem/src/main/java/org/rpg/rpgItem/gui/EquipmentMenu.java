@@ -4,11 +4,13 @@ import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.rpg.rpgCore.menu.ChatPrompt;
 import org.rpg.rpgCore.menu.Menu;
 import org.rpg.rpgItem.content.EffectText;
 import org.rpg.rpgItem.content.ItemDef;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
@@ -49,11 +51,7 @@ abstract class EquipmentMenu extends Menu {
         if (slot == BACK_SLOT) {
             back(player);
         } else if (def != null) {
-            try {
-                onClick(player, def, slot, click);
-            } catch (IllegalArgumentException e) {
-                player.sendMessage("§c[장비관리] " + e.getMessage());
-            }
+            menus.editing().run(player, () -> onClick(player, def, slot, click));
         }
     }
 
@@ -67,13 +65,9 @@ abstract class EquipmentMenu extends Menu {
         else open(player);
     }
 
-    /** 바꾸고 다시 그린다. 규칙에 맞지 않으면 이유를 알린다. */
+    /** 바꾸고 다시 그린다. 권한이 없어졌거나 규칙에 맞지 않으면 이유를 알린다. */
     final void attempt(Player player, Runnable change) {
-        try {
-            change.run();
-        } catch (IllegalArgumentException e) {
-            player.sendMessage("§c[장비관리] " + e.getMessage());
-        }
+        menus.editing().run(player, change);
         show(player);
     }
 
@@ -91,14 +85,10 @@ abstract class EquipmentMenu extends Menu {
 
     /** 채팅으로 물어보고 answer가 돌려준 창을 연다. */
     final void askThen(Player player, String question, Function<String, EquipmentMenu> answer) {
-        menus.prompt().ask(player, question, text -> {
-            EquipmentMenu next = this;
-            try {
-                next = answer.apply(text);
-            } catch (IllegalArgumentException e) {
-                player.sendMessage("§c[장비관리] " + e.getMessage());
-            }
-            next.show(player);
+        ChatPrompt.ask(plugin(), player, question, text -> {
+            AtomicReference<EquipmentMenu> next = new AtomicReference<>(this);
+            menus.editing().run(player, () -> next.set(answer.apply(text)));
+            next.get().show(player);
         }, () -> show(player));
     }
 

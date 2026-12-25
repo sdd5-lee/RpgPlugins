@@ -55,6 +55,11 @@ public final class SkillBooks implements ItemSource, Listener {
         return name.equals(skillOf(item));
     }
 
+    @Override
+    public String nameOf(ItemStack item) {
+        return skillOf(item);
+    }
+
     private String skillOf(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         return item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);

@@ -65,8 +65,9 @@ public class RandomBoxListener implements Listener {
 
         String boxName = title.replace("§0[랜덤상자 수정] ", "");
         Inventory inv = event.getInventory();
-        boxManager.saveBox(boxName, inv.getContents());
-        event.getPlayer().sendMessage("§a[랜덤상자] " + boxName + " 상자의 구성품 변경사항이 저장되었습니다.");
+        event.getPlayer().sendMessage(boxManager.saveBox(boxName, inv.getContents())
+                ? "§a[랜덤상자] " + boxName + " 상자의 구성품 변경사항이 저장되었습니다."
+                : "§c[랜덤상자] " + boxName + " 상자가 그사이 지워져 저장하지 않았습니다.");
     }
 
     // ==========================================

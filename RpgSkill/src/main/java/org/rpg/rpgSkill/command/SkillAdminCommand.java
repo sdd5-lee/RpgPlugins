@@ -10,23 +10,29 @@ import org.rpg.rpgSkill.skill.SkillDefinition;
 import org.rpg.rpgSkill.skill.SkillRegistry;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /** /스킬관리 */
 public final class SkillAdminCommand implements TabExecutor {
 
-    private static final List<String> ACTIONS = List.of("목록", "정보", "지급", "회수", "레벨", "초기화", "재사용", "시전", "책", "다시읽기");
+    private static final List<String> ACTIONS = List.of("목록", "정보", "지급", "회수", "레벨", "초기화", "재사용", "시전", "책", "설정", "다시읽기");
     private static final List<String> NEEDS_SKILL = List.of("지급", "회수", "레벨", "시전", "책");
     private static final int LIST_LIMIT = 30;
 
     private final SkillService service;
     private final Supplier<String> reload;
+    private final Consumer<Player> settings;
 
-    /** @param reload 설정을 다시 읽고 결과 문구를 돌려준다 */
-    public SkillAdminCommand(SkillService service, Supplier<String> reload) {
+    /**
+     * @param reload   설정을 다시 읽고 결과 문구를 돌려준다
+     * @param settings 설정 창을 연다
+     */
+    public SkillAdminCommand(SkillService service, Supplier<String> reload, Consumer<Player> settings) {
         this.service = service;
         this.reload = reload;
+        this.settings = settings;
     }
 
     @Override
@@ -35,6 +41,10 @@ public final class SkillAdminCommand implements TabExecutor {
         switch (action) {
             case "목록" -> list(sender, args.length > 1 ? args[1] : "");
             case "다시읽기" -> sender.sendMessage("§e[스킬] §f" + reload.get());
+            case "설정" -> {
+                if (sender instanceof Player player) settings.accept(player);
+                else sender.sendMessage("§c[스킬] 게임 안에서만 쓸 수 있습니다.");
+            }
             case "정보", "지급", "회수", "레벨", "초기화", "재사용", "시전", "책" -> onPlayer(sender, action, args);
             default -> help(sender);
         }
@@ -43,6 +53,7 @@ public final class SkillAdminCommand implements TabExecutor {
 
     private static void help(CommandSender sender) {
         sender.sendMessage("§e[스킬 관리]");
+        sender.sendMessage("§f/스킬관리 설정 §7- 스킬의 수치, 조건, 설명을 고치거나 새로 만듭니다.");
         sender.sendMessage("§f/스킬관리 목록 [검색], 다시읽기");
         sender.sendMessage("§f/스킬관리 정보, 초기화, 재사용 <유저>");
         sender.sendMessage("§f/스킬관리 지급, 회수 <유저> <스킬>");
@@ -130,7 +141,7 @@ public final class SkillAdminCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         Stream<String> options = switch (args.length) {
             case 1 -> ACTIONS.stream();
-            case 2 -> args[0].equals("목록") || args[0].equals("다시읽기") ? Stream.<String>empty()
+            case 2 -> List.of("목록", "설정", "다시읽기").contains(args[0]) ? Stream.<String>empty()
                     : Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> NEEDS_SKILL.contains(args[0]) ? service.registry().all().stream().map(SkillRegistry::commandName) : Stream.<String>empty();
             default -> Stream.<String>empty();

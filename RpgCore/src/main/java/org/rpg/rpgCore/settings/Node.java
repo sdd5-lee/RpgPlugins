@@ -23,6 +23,11 @@ public interface Node {
                 (parent, child) -> Sections.replace(parent, path, child.getKeys(false).isEmpty() ? null : child));
     }
 
+    /** 목록의 한 칸. 그사이 순서가 바뀌거나 지워졌으면 {@link #get}이 null이다. */
+    default Node element(String list, int index) {
+        return new ElementNode(this, list, index, Sections.list(get(), list).get(index));
+    }
+
     /** 이름을 붙여 여러 개 넣는 항목 하나. 지워졌으면 {@link #get}이 null이다. */
     default Node entry(String id) {
         return new MappedNode(this, parent -> parent.isConfigurationSection(id) ? Sections.copy(parent.getConfigurationSection(id)) : null,

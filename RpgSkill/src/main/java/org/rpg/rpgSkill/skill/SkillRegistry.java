@@ -2,14 +2,11 @@ package org.rpg.rpgSkill.skill;
 
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.Stat;
 import org.rpg.rpgStat.api.StatModifier;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,14 +18,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** skills 폴더의 모든 yml을 읽는다. 잘못된 스킬은 그 스킬만 빼고 이유를 로그에 남긴다. */
+/** skills 폴더의 모든 스킬. 잘못된 스킬은 그 스킬만 뺀다. */
 public final class SkillRegistry {
 
-    private static final Pattern ID = Pattern.compile("[a-z0-9_-]+");
+    /** 대상까지의 거리를 적지 않았을 때(칸). */
+    public static final double DEFAULT_RANGE = 5;
+    private static final Pattern ID = Pattern.compile("[\\p{Ll}\\p{Lo}\\p{N}_-]+");
 
     private final Map<String, SkillDefinition> skills;
 
@@ -59,36 +58,36 @@ public final class SkillRegistry {
         return skill.name().replace(" ", "");
     }
 
-    public static SkillRegistry load(Path folder, int defaultMaxLevel, LevelValue defaultTier, Logger logger) throws IOException {
-        List<Path> files;
+    public static List<Path> files(Path folder) throws IOException {
         try (Stream<Path> walk = Files.walk(folder)) {
-            files = walk.filter(path -> path.getFileName().toString().endsWith(".yml")).sorted().toList();
+            return walk.filter(path -> path.getFileName().toString().endsWith(".yml")).sorted().toList();
         }
+    }
+
+    /**
+     * @param files    파일 이름과 내용
+     * @param problems 건너뛴 스킬이 있는 파일의 이름과 이유를 받는다
+     */
+    public static SkillRegistry read(Map<String, ConfigurationSection> files, int defaultMaxLevel, LevelValue defaultTier,
+                                     BiConsumer<String, String> problems) {
         Map<String, SkillDefinition> skills = new LinkedHashMap<>();
-        for (Path file : files) {
-            YamlConfiguration yaml = new YamlConfiguration();
-            try {
-                yaml.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
-            } catch (InvalidConfigurationException e) {
-                logger.warning("스킬 파일을 읽지 못해 건너뜁니다: " + folder.relativize(file) + " - " + e.getMessage());
-                continue;
-            }
+        files.forEach((file, yaml) -> {
             for (String id : yaml.getKeys(false)) {
                 try {
                     ConfigurationSection section = yaml.getConfigurationSection(id);
                     if (section == null) throw new IllegalArgumentException("내용이 없습니다");
-                    if (skills.containsKey(id)) throw new IllegalArgumentException("같은 id가 이미 있습니다");
+                    if (skills.containsKey(id)) throw new IllegalArgumentException("같은 이름의 스킬이 이미 있습니다");
                     skills.put(id, parse(id, section, defaultMaxLevel, defaultTier));
                 } catch (IllegalArgumentException e) {
-                    logger.warning("스킬을 건너뜁니다: " + folder.relativize(file) + "의 " + id + " - " + e.getMessage());
+                    problems.accept(file, "스킬을 건너뜁니다: " + file + "의 " + id + " - " + e.getMessage());
                 }
             }
-        }
+        });
         return new SkillRegistry(skills);
     }
 
     private static SkillDefinition parse(String id, ConfigurationSection section, int defaultMaxLevel, LevelValue defaultTier) {
-        if (!ID.matcher(id).matches()) throw new IllegalArgumentException("id에는 소문자, 숫자, -, _만 쓸 수 있습니다");
+        if (!ID.matcher(id).matches()) throw new IllegalArgumentException("이름에는 한글, 소문자, 숫자, -, _만 쓸 수 있습니다");
         SkillCategory category = require(SkillCategory.find(section.getString("category")), "category는 class, common, hidden 중 하나여야 합니다");
         SkillType type = require(SkillType.find(section.getString("type")), "type은 attack, buff, passive 중 하나여야 합니다");
         String iconName = section.getString("icon", "BOOK");
@@ -108,16 +107,14 @@ public final class SkillRegistry {
             for (String key : rawValues.getKeys(false)) values.put(key, LevelValue.parse(rawValues, key, maxLevel));
         }
 
-        String mythic = section.getString("mythic");
+        String mythic = section.getString("mythic", "").isBlank() ? null : section.getString("mythic");
         List<PassiveEffect> effects = new ArrayList<>();
         for (Map<?, ?> raw : section.getMapList("effects")) effects.add(parseEffect(raw, values.keySet(), mythic));
 
         LevelValue cooldown = LevelValue.fixed(0);
-        if (type == SkillType.PASSIVE) {
-            if (effects.isEmpty()) throw new IllegalArgumentException("패시브에는 effects가 필요합니다");
-        } else {
+        if (type != SkillType.PASSIVE) {
             if (mythic == null) throw new IllegalArgumentException("mythic에 MythicMobs 스킬 이름을 적어야 합니다");
-            if (!effects.isEmpty()) throw new IllegalArgumentException("effects는 패시브에만 쓸 수 있습니다");
+            if (!effects.isEmpty()) throw new IllegalArgumentException("패시브 효과(effects)는 패시브에만 쓸 수 있습니다. 먼저 모두 지워 주세요");
             cooldown = LevelValue.parse(section, "cooldown", maxLevel);
         }
 
@@ -125,10 +122,12 @@ public final class SkillRegistry {
         ConfigurationSection rawTarget = section.getConfigurationSection("target");
         if (rawTarget != null) {
             String side = rawTarget.getString("type", "");
-            if (!side.equals("enemy") && !side.equals("ally")) throw new IllegalArgumentException("target.type은 enemy나 ally여야 합니다");
-            double range = rawTarget.getDouble("range");
+            if (!side.equals("enemy") && !side.equals("ally") && !side.equals("none")) {
+                throw new IllegalArgumentException("target.type은 enemy, ally, none 중 하나여야 합니다");
+            }
+            double range = rawTarget.getDouble("range", DEFAULT_RANGE);
             if (range <= 0) throw new IllegalArgumentException("target.range는 0보다 커야 합니다");
-            target = new SkillDefinition.TargetRule(side.equals("ally"), range, rawTarget.getBoolean("self", true));
+            if (!side.equals("none")) target = new SkillDefinition.TargetRule(side.equals("ally"), range, rawTarget.getBoolean("self", true));
         }
 
         String acquire = section.getString("acquire", category == SkillCategory.CLASS ? "auto" : "grant");
@@ -169,9 +168,13 @@ public final class SkillRegistry {
     /** 숫자이거나 values에 있는 이름이어야 한다. 적지 않았으면 null. */
     private static String reference(Map<?, ?> raw, String key, Set<String> values) {
         Object value = raw.get(key);
-        if (value == null) return null;
+        if (value == null || value.toString().isBlank()) return null;
         if (!(value instanceof Number) && !values.contains(value.toString())) {
-            throw new IllegalArgumentException("values에 없는 수치입니다: " + value);
+            try {
+                Double.parseDouble(value.toString()); // 게임 안에서 채팅으로 적은 숫자
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("수치에 없는 이름입니다: " + value, e);
+            }
         }
         return value.toString();
     }

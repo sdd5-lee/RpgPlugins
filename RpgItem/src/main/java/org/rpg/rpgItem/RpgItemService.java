@@ -15,7 +15,9 @@ import org.rpg.rpgItem.item.ItemFactory;
 import org.rpg.rpgStat.api.RpgStatApi;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -48,6 +50,13 @@ record RpgItemService(Supplier<Content> content, ItemFactory items, EquipmentTra
     public String getWeaponType(ItemStack item) {
         ItemDef.Equipment def = items.equipment(item);
         return def == null || def.weaponType() == null ? null : def.weaponType().id();
+    }
+
+    @Override
+    public Map<String, String> getWeaponTypes() {
+        Map<String, String> result = new LinkedHashMap<>();
+        content.get().weaponTypes().values().forEach(type -> result.put(type.id(), type.name()));
+        return result;
     }
 
     @Override

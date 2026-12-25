@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** {@code {world, from: [x, y, z], to: [x, y, z]}} 구역의 목록. 모서리는 직접 가서 정한다. */
 final class AreaListMenu extends ElementListMenu {
@@ -21,7 +22,7 @@ final class AreaListMenu extends ElementListMenu {
     private static final int HEIGHT_LIMIT = 2048;
 
     private static final ElementType TYPE = new ElementType("구역", Material.FILLED_MAP,
-            area -> area.getString("world") + " (" + point(area, "from") + ") ~ (" + point(area, "to") + ")", area -> List.of(), draft -> {
+            AreaListMenu::describe, area -> List.of(), draft -> {
     });
 
     /** 창에서는 좌표를 하나씩 고친다. */
@@ -30,6 +31,10 @@ final class AreaListMenu extends ElementListMenu {
 
     AreaListMenu(Editing editing, String title, Node node, String path, Runnable back) {
         super(editing, title, node, path, TYPE, back);
+    }
+
+    static String describe(ConfigurationSection area) {
+        return area.getString("world") + " (" + point(area, "from") + ") ~ (" + point(area, "to") + ")";
     }
 
     private static String point(ConfigurationSection area, String key) {
@@ -44,17 +49,35 @@ final class AreaListMenu extends ElementListMenu {
         }, cancel);
     }
 
-    @Override
-    protected void add(Player player) {
-        Runnable cancel = () -> show(player);
-        corner(this, player, "첫 번째 모서리", first -> corner(this, player, "두 번째 모서리", second -> change(player, all -> {
+    /** 두 모서리에 차례로 가게 한다. 높이는 월드 전체로 한다. */
+    private static void measure(Menu menu, Player player, Consumer<Supplier<Map<String, Object>>> measured, Runnable cancel) {
+        corner(menu, player, "첫 번째 모서리", first -> corner(menu, player, "두 번째 모서리", second -> measured.accept(() -> {
             if (!first.getWorld().equals(second.getWorld())) throw new IllegalArgumentException("두 모서리는 같은 월드에 있어야 합니다.");
             Map<String, Object> area = new LinkedHashMap<>();
             area.put("world", first.getWorld().getName());
             area.put("from", List.of(first.getBlockX(), first.getWorld().getMinHeight(), first.getBlockZ()));
             area.put("to", List.of(second.getBlockX(), first.getWorld().getMaxHeight(), second.getBlockZ()));
-            all.add(area);
+            return area;
         }), cancel), cancel);
+    }
+
+    /** 구역이 하나뿐인 항목에서 쓴다. */
+    static void openOne(SettingsMenu parent, Player player, String path, String name) {
+        Runnable back = parent.returnTo(player);
+        if (!parent.node().get().isConfigurationSection(path)) {
+            measure(parent, player, area -> parent.change(player, section -> Sections.replace(section, path, Sections.fromMap(area.get()))), back);
+            return;
+        }
+        Node split = new MappedNode(parent.node().entry(path), AreaListMenu::split, AreaListMenu::join);
+        new SettingsMenu(parent.editing(), "§8" + name, split, FIELDS, back)
+                .withAction(button(Material.LAVA_BUCKET, "§c구역 지우기", List.of("§7다른 월드로 옮길 때도 지우고 다시 정합니다.")),
+                        viewer -> parent.change(viewer, section -> section.set(path, null)))
+                .open(player);
+    }
+
+    @Override
+    protected void add(Player player) {
+        measure(this, player, area -> change(player, all -> all.add(area.get())), () -> show(player));
     }
 
     @Override

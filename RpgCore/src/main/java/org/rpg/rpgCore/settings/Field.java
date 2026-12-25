@@ -20,4 +20,8 @@ public abstract class Field {
     /** 새 항목을 만들 때 기본값을 넣는다. */
     protected void fill(ConfigurationSection draft) {
     }
+
+    /** {@link Fields#kind}로 종류가 바뀐 뒤, 꼭 있어야 하는 값이 없거나 맞지 않으면 채운다. */
+    protected void complete(ConfigurationSection section) {
+    }
 }

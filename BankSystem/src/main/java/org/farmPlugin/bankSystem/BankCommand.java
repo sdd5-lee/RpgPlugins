@@ -5,7 +5,6 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -214,7 +213,8 @@ public class BankCommand implements CommandExecutor, TabCompleter {
 
         bankManager.addMoney(uuid, -amount);
 
-        ItemStack cheque = amountCheck(amount);
+        ChequeSettings settings = bankManager.getChequeSettings();
+        ItemStack cheque = new ItemStack(settings.material(amount));
         ItemMeta meta = cheque.getItemMeta();
 
         if (meta != null) {
@@ -223,19 +223,14 @@ public class BankCommand implements CommandExecutor, TabCompleter {
 
             String formattedAmount = formatMoneyShort(amount);
 
-            if (bankManager.getSettings() != null){
-                String nameFormat = bankManager.getSettings().getString("cheque-text.name", "&a[수표] &f{amount}&f원");
-                nameFormat = nameFormat.replace("{amount}", formattedAmount);
-                meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', nameFormat));
+            meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', settings.name().replace("{amount}", formattedAmount)));
 
-                List<String> loreFormat = bankManager.getSettings().getStringList("cheque-text.lore");
-                List<String> coloredLore = new ArrayList<>();
-                for (String line : loreFormat) {
-                    line = line.replace("{player}", player.getName()).replace("{amount}", formattedAmount);
-                    coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
-                }
-                meta.setLore(coloredLore);
+            List<String> coloredLore = new ArrayList<>();
+            for (String line : settings.lore()) {
+                line = line.replace("{player}", player.getName()).replace("{amount}", formattedAmount);
+                coloredLore.add(ChatColor.translateAlternateColorCodes('&', line));
             }
+            meta.setLore(coloredLore);
             cheque.setItemMeta(meta);
         }
 
@@ -272,32 +267,5 @@ public class BankCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§c[관리자] §e/돈 [닉네임] §f- 다른 유저 잔고 확인");
         }
         sender.sendMessage("§c===============================");
-    }
-
-    private ItemStack amountCheck(Long amount){
-        FileConfiguration settings = bankManager.getSettings();
-        if (settings == null) return new ItemStack(Material.PAPER);
-        long t1Min = settings.getLong("cheque-items.tier1.min-amount", 100000);
-        long t2Min = settings.getLong("cheque-items.tier2.min-amount", 10000);
-        long t3Min = settings.getLong("cheque-items.tier3.min-amount", 1000);
-        long t4Min = settings.getLong("cheque-items.tier4.min-amount", 100);
-
-        String mat1 = settings.getString("cheque-items.tier1.material", "PAPER");
-        String mat2 = settings.getString("cheque-items.tier2.material", "DIAMOND");
-        String mat3 = settings.getString("cheque-items.tier3.material", "IRON_INGOT");
-        String mat4 = settings.getString("cheque-items.tier4.material", "COPPER_INGOT");
-        String matDef = settings.getString("cheque-items.default.material", "STONE");
-
-        if (amount >= t1Min) return getMaterialSafely(mat1, Material.PAPER);
-        if (amount >= t2Min) return getMaterialSafely(mat2, Material.DIAMOND);
-        if (amount >= t3Min) return getMaterialSafely(mat3, Material.IRON_INGOT);
-        if (amount >= t4Min) return getMaterialSafely(mat4, Material.COPPER_INGOT);
-
-        return getMaterialSafely(matDef, Material.STONE);
-    }
-
-    private ItemStack getMaterialSafely(String matName, Material fallback) {
-        Material mat = Material.matchMaterial(matName);
-        return new ItemStack(mat != null ? mat : fallback);
     }
 }

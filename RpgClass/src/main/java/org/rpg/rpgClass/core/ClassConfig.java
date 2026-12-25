@@ -96,15 +96,13 @@ public final class ClassConfig {
         if (level < 1) throw new IllegalArgumentException("level에는 1 이상의 숫자가 필요합니다");
         String broadcast = section.getString("broadcast");
         return new StageRule(stage, level, section.getBoolean("ascend"), section.getBoolean("auto"),
-                broadcast == null ? null : ChatColor.translateAlternateColorCodes('&', broadcast), List.copyOf(section.getMapList("conditions")));
+                broadcast == null || broadcast.isBlank() ? null : ChatColor.translateAlternateColorCodes('&', broadcast), List.copyOf(section.getMapList("conditions")));
     }
 
     private ClassDefinition definition(String id, ConfigurationSection section) {
         if (section == null) throw new IllegalArgumentException("형식이 잘못되었습니다");
         List<String> titles = section.getStringList("titles");
-        if (titles.size() != maxStage()) {
-            throw new IllegalArgumentException("titles에는 단계 수만큼 이름이 필요합니다 (" + maxStage() + "개, 지금 " + titles.size() + "개)");
-        }
+        if (titles.isEmpty()) throw new IllegalArgumentException("titles에는 이름이 하나 이상 필요합니다");
         String iconName = section.getString("icon", "");
         Material icon = Material.matchMaterial(iconName);
         if (icon == null || !icon.isItem() || icon.isAir()) throw new IllegalArgumentException("icon에 쓸 수 없는 아이템입니다: " + iconName);

@@ -15,12 +15,6 @@ public final class Yaml {
     private Yaml() {
     }
 
-    static ConfigurationSection section(ConfigurationSection parent, String key) {
-        ConfigurationSection section = parent.getConfigurationSection(key);
-        if (section == null) throw new IllegalArgumentException(key + " 항목이 없습니다");
-        return section;
-    }
-
     static double number(ConfigurationSection section, String key, double minimum) {
         if (!(section.get(key) instanceof Number number)) throw new IllegalArgumentException(key + "에는 숫자가 필요합니다");
         double value = number.doubleValue();

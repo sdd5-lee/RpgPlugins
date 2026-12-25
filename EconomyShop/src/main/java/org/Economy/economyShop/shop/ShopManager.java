@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.Collections;
+import java.util.function.Consumer;
 
 public class ShopManager {
 
@@ -515,6 +516,53 @@ public class ShopManager {
                 syncItemData(shopId, entry.getKey(), d, inv);
             }
         }
+    }
+
+    private static final int ROW = 9;
+    private static final int MAX_SIZE = 54;
+
+    /** 제목, 크기, 틀처럼 상점 자체의 값. 고쳐도 상점은 바뀌지 않는다. 없는 상점이면 null. */
+    public ConfigurationSection getLook(String shopId) {
+        ConfigurationSection shop = config.getConfigurationSection("shops." + shopId);
+        if (shop == null) return null;
+        ConfigurationSection look = new YamlConfiguration();
+        look.set("title", shop.getString("title", "상점"));
+        look.set("size", shop.getInt("size", MAX_SIZE));
+        look.set("frame", shop.getString("frame", "line"));
+        look.set("frameMaterial", shop.getString("frameMaterial", "GRAY_STAINED_GLASS_PANE"));
+        return look;
+    }
+
+    /**
+     * 상점 자체의 값을 바꾼다. 열려 있던 상점 창은 닫힌다.
+     *
+     * @throws IllegalArgumentException 없는 상점이거나 쓸 수 없는 값이면. 이때는 아무것도 바뀌지 않는다
+     */
+    public void changeLook(String shopId, Consumer<ConfigurationSection> edit) {
+        ConfigurationSection look = getLook(shopId);
+        if (look == null) throw new IllegalArgumentException("존재하지 않는 상점입니다: " + shopId);
+        edit.accept(look);
+
+        int size = look.getInt("size");
+        if (size < ROW || size > MAX_SIZE || size % ROW != 0) {
+            throw new IllegalArgumentException("상점 크기는 9부터 54까지 9의 배수여야 합니다.");
+        }
+        // 읽을 수 없어서 창에 보이지 않는 상품도 파일에는 남아 있으므로 파일에서 찾는다
+        ConfigurationSection items = config.getConfigurationSection("shops." + shopId + ".items");
+        if (items != null) {
+            for (String slot : items.getKeys(false)) {
+                int index = Integer.parseInt(slot);
+                if (index < size) continue;
+                String name = items.getString(slot + ".itemName", "이름없음");
+                boolean hidden = !getSlotDataMap(shopId).containsKey(index);
+                throw new IllegalArgumentException("줄어들 칸에 상품이 있습니다: " + name + " (" + slot + "번 칸). "
+                        + (hidden ? "읽을 수 없는 상품이라 창에는 보이지 않습니다. 서버를 끄고 shop.yml에서 지워 주세요." : "먼저 옮기거나 지워 주세요."));
+            }
+        }
+        look.set("title", look.getString("title", "상점").replace("&", "§"));
+        look.getValues(false).forEach((key, value) -> config.set("shops." + shopId + "." + key, value));
+        saveConfig();
+        loadShops();
     }
 
     public boolean changeShopFrame(String shopId, String newFrameType) {

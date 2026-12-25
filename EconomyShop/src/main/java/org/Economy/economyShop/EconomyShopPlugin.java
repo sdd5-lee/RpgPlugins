@@ -6,13 +6,19 @@ import org.Economy.economyShop.shop.ShopManager;
 import org.Economy.economyShop.shop.ShopSettingsListener;
 import org.Economy.economyShop.shop.ShopSettingsManager;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.function.Consumer;
 
 public class EconomyShopPlugin extends JavaPlugin {
 
     private static EconomyShopPlugin instance;
     private ShopManager shopManager;
     private ShopSettingsManager shopSettingsManager;
+
+    /** RpgCore가 없으면 null. */
+    private Consumer<Player> shopList;
 
     @Override
     public void onEnable() {
@@ -27,6 +33,11 @@ public class EconomyShopPlugin extends JavaPlugin {
 
         Bukkit.getPluginManager().registerEvents(new ShopListener(this), this);
         Bukkit.getPluginManager().registerEvents(new ShopSettingsListener(this), this);
+
+        // RpgCore 클래스를 쓰므로 플러그인이 있을 때만 불러온다
+        if (Bukkit.getPluginManager().isPluginEnabled("RpgCore")) {
+            shopList = SettingsHook.register(this, shopManager, shopSettingsManager);
+        }
 
         // ==========================================
         // 🚀 자동 저장 타이머 (5분 = 6000틱 마다 실행, 안전망 - 거래는 이미 즉시 저장됨)
@@ -54,6 +65,14 @@ public class EconomyShopPlugin extends JavaPlugin {
     }
 
     public static EconomyShopPlugin getInstance() { return instance; }
+
+    /** 상점을 만들고 고치는 창을 연다. 창을 쓸 수 없으면 false. */
+    public boolean openShopList(Player player) {
+        if (shopList == null) return false;
+        shopList.accept(player);
+        return true;
+    }
+
     public ShopManager getShopManager() { return shopManager; }
     public ShopSettingsManager getShopSettingsManager() { return shopSettingsManager; }
 }

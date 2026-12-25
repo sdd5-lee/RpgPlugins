@@ -1,20 +1,19 @@
 package org.rpg.rpgMob.content;
 
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
-import org.bukkit.configuration.file.YamlConfiguration;
+import org.rpg.rpgCore.settings.ConfigFile;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
-import java.util.function.UnaryOperator;
-import java.util.logging.Logger;
 
 /** 이름마다 항목이 하나씩 있는 YAML 파일들. 게임 안에서 고치면 검사한 뒤 바로 저장한다. */
 public final class DefinitionStore<T> {
@@ -25,144 +24,178 @@ public final class DefinitionStore<T> {
         T parse(String id, ConfigurationSection section);
     }
 
-    private final FileSaver saver;
-    private final Logger logger;
-    private final Parser<T> parser;
-    private Map<Path, YamlConfiguration> files = Map.of();
-    private Map<String, Path> homes = Map.of();
-    private Map<String, T> values = Map.of();
+    static final String KEPT = " (전에 읽은 내용을 그대로 씁니다)";
 
-    public DefinitionStore(FileSaver saver, Logger logger, Parser<T> parser) {
-        this.saver = saver;
-        this.logger = logger;
-        this.parser = parser;
+    /** @param homes 이름마다 적혀 있는 파일. 잘못 적혀서 빠진 항목도 들어 있다 */
+    private record Contents<T>(Map<String, T> values, Map<String, String> homes) {
     }
+
+    private final BiFunction<Path, ConfigFile.Reader, ConfigFile> opener;
+    private final Parser<T> parser;
+    private final Runnable onChange;
+    private final Map<String, ConfigFile> files = new LinkedHashMap<>();
+    private Contents<T> contents = new Contents<>(Map.of(), Map.of());
+    /** 여러 파일을 읽는 중이면 true. 모두 읽은 뒤에 한 번만 적용한다. */
+    private boolean reading;
 
     /**
-     * 모든 파일을 다시 읽는다. 잘못된 항목은 로그에 남기고 뺀다.
-     *
-     * @throws IOException 읽을 수 없는 파일이 하나라도 있으면. 이때는 전에 읽은 내용을 그대로 둔다
+     * @param opener   설정 파일을 여는 방법
+     * @param onChange 게임 안에서 고친 뒤에 할 일
      */
-    public void load(List<Path> paths) throws IOException {
-        Map<Path, YamlConfiguration> nextFiles = new LinkedHashMap<>();
-        Map<String, Path> nextHomes = new LinkedHashMap<>();
-        Map<String, T> nextValues = new LinkedHashMap<>();
-        for (Path path : paths) {
-            YamlConfiguration yaml = parseText(path, saver.read(path));
-            nextFiles.put(path, yaml);
-            for (String id : yaml.getKeys(false)) {
-                String where = path.getFileName() + "의 " + id;
-                if (nextHomes.containsKey(id)) {
-                    logger.warning(where + ": 같은 이름이 다른 파일에 있어 쓰지 않습니다.");
-                    continue;
-                }
-                nextHomes.put(id, path);
+    public DefinitionStore(BiFunction<Path, ConfigFile.Reader, ConfigFile> opener, Parser<T> parser, Runnable onChange) {
+        this.opener = opener;
+        this.parser = parser;
+        this.onChange = onChange;
+    }
+
+    // ==========================================
+    // 읽기
+    // ==========================================
+
+    /**
+     * 모든 파일을 다시 읽는다. 형식이 깨진 파일은 전에 읽은 내용을 그대로 쓴다.
+     *
+     * @return 잘못 적힌 곳. 그 항목만 빠진다
+     */
+    public List<String> load(List<Path> paths) {
+        Set<String> problems = new LinkedHashSet<>();
+        reading = true;
+        try {
+            Map<String, ConfigFile> next = new LinkedHashMap<>();
+            for (Path path : paths) next.put(name(path), files.getOrDefault(name(path), open(path)));
+            files.clear();
+            files.putAll(next);
+            for (ConfigFile file : files.values()) {
                 try {
-                    nextValues.put(id, parse(id, yaml));
+                    file.reload();
                 } catch (IllegalArgumentException e) {
-                    logger.warning(where + ": " + e.getMessage());
+                    problems.add(e.getMessage() + KEPT);
                 }
             }
+        } finally {
+            reading = false;
         }
-        files = nextFiles;
-        homes = nextHomes;
-        values = nextValues;
+        contents = parse(sources(), (file, problem) -> problems.add(problem));
+        return List.copyOf(problems);
     }
 
-    private static YamlConfiguration parseText(Path path, String text) throws IOException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        try {
-            yaml.loadFromString(text);
-        } catch (InvalidConfigurationException e) {
-            throw new IOException("YAML 형식이 잘못되었습니다: " + path, e);
-        }
-        return yaml;
+    /** 항목을 읽는 데 쓰는 다른 설정이 바뀌었을 때 다시 읽는다. */
+    public void refresh() {
+        contents = parse(sources(), (file, problem) -> { });
     }
 
-    private T parse(String id, YamlConfiguration yaml) {
-        ConfigurationSection section = yaml.getConfigurationSection(id);
-        if (section == null) throw new IllegalArgumentException("항목의 형식이 잘못되었습니다");
-        return parser.parse(id, section);
+    private static String name(Path path) {
+        return path.getFileName().toString();
     }
+
+    private ConfigFile open(Path path) {
+        String name = name(path);
+        return opener.apply(path, (yaml, problems) -> {
+            Map<String, ConfigurationSection> sources = sources();
+            sources.put(name, yaml);
+            Contents<T> next = parse(sources, (file, problem) -> {
+                if (file.equals(name)) problems.accept(problem);
+            });
+            return () -> {
+                if (reading) return;
+                contents = next;
+                onChange.run();
+            };
+        });
+    }
+
+    private Map<String, ConfigurationSection> sources() {
+        Map<String, ConfigurationSection> sources = new LinkedHashMap<>();
+        files.forEach((name, file) -> sources.put(name, file.get()));
+        return sources;
+    }
+
+    private Contents<T> parse(Map<String, ConfigurationSection> sources, BiConsumer<String, String> problems) {
+        Map<String, T> values = new LinkedHashMap<>();
+        Map<String, String> homes = new LinkedHashMap<>();
+        sources.forEach((file, yaml) -> {
+            for (String id : yaml.getKeys(false)) {
+                String where = file + "의 " + id + ": ";
+                if (homes.putIfAbsent(id, file) != null) {
+                    problems.accept(file, where + "같은 이름이 다른 파일에 있어 쓰지 않습니다.");
+                    continue;
+                }
+                try {
+                    ConfigurationSection section = yaml.getConfigurationSection(id);
+                    if (section == null) throw new IllegalArgumentException("항목의 형식이 잘못되었습니다");
+                    values.put(id, parser.parse(id, section));
+                } catch (IllegalArgumentException e) {
+                    problems.accept(file, where + e.getMessage());
+                }
+            }
+        });
+        return new Contents<>(values, homes);
+    }
+
+    // ==========================================
+    // 찾기
+    // ==========================================
 
     /** 없으면 null. */
     public T get(String id) {
-        return values.get(id);
+        return contents.values().get(id);
     }
 
     /** @throws IllegalArgumentException 없는 이름이면 */
     public T require(String id) {
-        T value = values.get(id);
+        T value = get(id);
         if (value == null) throw new IllegalArgumentException("없는 이름입니다: " + id);
         return value;
     }
 
     public Collection<T> all() {
-        return Collections.unmodifiableCollection(values.values());
+        return Collections.unmodifiableCollection(contents.values().values());
     }
 
     public Set<String> ids() {
-        return Collections.unmodifiableSet(values.keySet());
+        return Collections.unmodifiableSet(contents.values().keySet());
+    }
+
+    /** 파일 이름과 내용. 설정 창에서 쓴다. */
+    public Map<String, ConfigFile> files() {
+        return Collections.unmodifiableMap(files);
     }
 
     // ==========================================
     // 게임 안에서 고치기
     // ==========================================
 
-    /** 바꾼 결과가 잘못되면 IllegalArgumentException을 던지고 아무것도 바꾸지 않는다. */
-    public T edit(String id, Consumer<ConfigurationSection> change) {
+    /** 이 항목이 적힌 파일. */
+    public ConfigFile home(String id) {
         require(id);
-        return change(id, homes.get(id), yaml -> {
-            change.accept(yaml.getConfigurationSection(id));
-            return yaml;
-        });
+        return files.get(contents.homes().get(id));
     }
 
-    public void setDrops(String id, List<Drop> drops) {
-        edit(id, section -> section.set("drops", drops.stream().map(Drop::toMap).toList()));
+    /** 바꾼 결과가 잘못되면 IllegalArgumentException을 던지고 아무것도 바꾸지 않는다. */
+    public T edit(String id, Consumer<ConfigurationSection> change) {
+        home(id).change(yaml -> {
+            ConfigurationSection section = yaml.getConfigurationSection(id);
+            if (section == null) throw new IllegalArgumentException("파일에서 지워진 항목입니다: " + id);
+            change.accept(section);
+        });
+        return require(id);
     }
 
     /** @param path 새 항목을 적을 파일. 없으면 만든다 */
-    public T add(String id, Path path, Consumer<ConfigurationSection> fill) {
+    public void add(String id, Path path, Consumer<ConfigurationSection> fill) {
         // 잘못 적혀 있어서 빠진 항목도 덮어쓰지 않는다
-        if (homes.containsKey(id)) throw new IllegalArgumentException("이미 있는 이름입니다: " + id);
-        return change(id, path, yaml -> {
+        if (contents.homes().containsKey(id)) throw new IllegalArgumentException("이미 있는 이름입니다: " + id);
+        ConfigFile file = files.get(name(path));
+        if (file == null) file = open(path);
+        ConfigFile home = file;
+        home.change(yaml -> {
+            if (yaml.contains(id)) throw new IllegalArgumentException("이미 있는 이름입니다: " + id);
             fill.accept(yaml.createSection(id));
-            return yaml;
         });
-    }
-
-    private T change(String id, Path path, UnaryOperator<YamlConfiguration> change) {
-        YamlConfiguration copy = change.apply(copyOf(path));
-        T value = parse(id, copy);
-        store(path, copy);
-        homes.put(id, path);
-        values.put(id, value);
-        return value;
+        files.put(name(path), home);
     }
 
     public void remove(String id) {
-        require(id);
-        Path path = homes.get(id);
-        YamlConfiguration copy = copyOf(path);
-        copy.set(id, null);
-        store(path, copy);
-        homes.remove(id);
-        values.remove(id);
-    }
-
-    private YamlConfiguration copyOf(Path path) {
-        YamlConfiguration current = files.get(path);
-        if (current == null) return new YamlConfiguration();
-        try {
-            return parseText(path, current.saveToString());
-        } catch (IOException e) {
-            throw new IllegalStateException(e); // 방금 우리가 만든 글자라서 읽지 못할 수 없다
-        }
-    }
-
-    private void store(Path path, YamlConfiguration yaml) {
-        files.put(path, yaml);
-        saver.write(path, yaml.saveToString());
+        home(id).change(yaml -> yaml.set(id, null));
     }
 }

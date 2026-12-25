@@ -1,4 +1,4 @@
-# RpgSkill 설정. 바꾼 뒤 서버를 재시작하면 적용됩니다.
+# RpgSkill 설정. 게임 안에서 /스킬관리 설정으로 고칠 수 있습니다. 파일을 직접 고쳤으면 /스킬관리 다시읽기를 하세요.
 # 스킬은 skills 폴더에, 스킬의 효과는 MythicMobs의 packs/RpgSkill 폴더에 있습니다.
 
 points-per-level: 2      # 레벨이 오를 때마다 받는 스킬 포인트

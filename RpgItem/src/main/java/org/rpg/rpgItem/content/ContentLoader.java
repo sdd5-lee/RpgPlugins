@@ -1,15 +1,10 @@
 package org.rpg.rpgItem.content;
 
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.rpg.rpgItem.api.Grade;
 import org.rpg.rpgStat.api.StatModifier;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -18,23 +13,28 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.logging.Logger;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
-/**
- * 설정 파일을 읽는다. 파일 자체가 깨졌으면 예외를 던지고,
- * 항목 하나가 잘못됐으면 그 항목만 빼고 이유를 로그에 남긴다.
- */
+/** 설정 파일의 내용을 장비, 재료, 룬으로 바꾼다. 항목 하나가 잘못됐으면 그 항목만 빼고 이유를 남긴다. */
 public final class ContentLoader {
 
     private static final List<String> ROMAN = List.of("I", "II", "III", "IV", "V");
     private static final Pattern ID = Pattern.compile("[a-z0-9_-]+");
 
-    private final Path folder;
-    private final Logger logger;
+    /**
+     * 읽을 내용.
+     *
+     * @param equipment       equipment 폴더의 파일마다 내용
+     * @param customMaterials 게임에서 등록한 재료
+     * @param customEquipment 게임에서 만들거나 고친 장비. equipment 폴더의 같은 이름보다 먼저 쓴다
+     */
+    public record Sources(ConfigurationSection config, ConfigurationSection options, ConfigurationSection effects,
+                          ConfigurationSection materials, ConfigurationSection runes, Map<String, ? extends ConfigurationSection> equipment,
+                          Collection<ItemDef.MaterialItem> customMaterials, ConfigurationSection customEquipment) {
+    }
+
     private final Map<String, String> buffNames;
-    private int problems;
+    private final Set<String> problems = new LinkedHashSet<>();
 
     private final Map<Grade, GradeRule> grades = new EnumMap<>(Grade.class);
     private final Map<String, WeaponType> weaponTypes = new LinkedHashMap<>();
@@ -47,9 +47,7 @@ public final class ContentLoader {
     private final Map<String, ConfigurationSection> fileEquipment = new LinkedHashMap<>();
 
     /** @param buffNames RpgStat 효과의 이름과 표시 이름 */
-    public ContentLoader(Path folder, Logger logger, Map<String, String> buffNames) {
-        this.folder = folder;
-        this.logger = logger;
+    public ContentLoader(Map<String, String> buffNames) {
         this.buffNames = buffNames;
     }
 
@@ -58,43 +56,37 @@ public final class ContentLoader {
         return ID.matcher(id).matches();
     }
 
-    /** 잘못된 항목의 수. */
-    public int problems() {
+    /** 잘못된 곳. */
+    public Set<String> problems() {
         return problems;
     }
 
-    /**
-     * @param customMaterials 게임에서 등록한 재료
-     * @param customEquipment 게임에서 만들거나 고친 장비. equipment 폴더의 같은 이름보다 먼저 쓴다
-     */
-    public Content load(Collection<ItemDef.MaterialItem> customMaterials, ConfigurationSection customEquipment) throws IOException, InvalidConfigurationException {
-        YamlConfiguration config = read(folder.resolve("config.yml"));
+    public Content load(Sources sources) {
+        ConfigurationSection config = sources.config();
         for (String name : config.getStringList("forges")) forges.put(name, new Forge(name, false));
         for (String name : config.getStringList("exchange-forges")) forges.put(name, new Forge(name, true));
         loadGrades(config);
-        each(config, "config.yml", "weapon-types", (id, section) -> weaponTypes.put(id, new WeaponType(id,
+        each(Yaml.copy(config.getConfigurationSection("weapon-types")), "config.yml", (id, section) -> weaponTypes.put(id, new WeaponType(id,
                 Yaml.text(section, "name", id), Yaml.damageKind(section.getString("damage-kind", "physical")),
                 Yaml.atLeastZero(section, "attack-speed", 0), section.getBoolean("ranged"))));
 
-        each(read(folder.resolve("options.yml")), "options.yml", null, (id, section) -> options.put(id, option(id, section)));
+        each(sources.options(), "options.yml", (id, section) -> options.put(id, option(id, section)));
         EffectParser effectParser = new EffectParser(buffNames, Math.max(0, config.getDouble("command-min-cooldown", 1)));
-        each(read(folder.resolve("effects.yml")), "effects.yml", null, (id, section) -> {
+        each(sources.effects(), "effects.yml", (id, section) -> {
             effects.put(id, effectParser.parse(id, section));
             effectSources.put(id, section);
         });
 
-        customMaterials.forEach(material -> items.put(material.id(), material));
-        each(read(folder.resolve("materials.yml")), "materials.yml", null, (id, section) -> addItem(material(id, section)));
-        each(read(folder.resolve("runes.yml")), "runes.yml", null, this::addRunes);
+        sources.customMaterials().forEach(material -> items.put(material.id(), material));
+        each(sources.materials(), "materials.yml", (id, section) -> addItem(material(id, section)));
+        each(sources.runes(), "runes.yml", this::addRunes);
         EquipmentParser equipmentParser = new EquipmentParser(weaponTypes, effects, effectParser);
-        each(customEquipment, "custom-equipment.yml", null, (id, section) -> addEquipment(equipmentParser.parse(id, section), section));
+        each(sources.customEquipment(), "custom-equipment.yml", (id, section) -> addEquipment(equipmentParser.parse(id, section), section));
         Set<String> edited = Set.copyOf(equipmentSources.keySet());
-        for (Path file : equipmentFiles()) {
-            each(read(file), folder.relativize(file).toString(), null, (id, section) -> {
-                if (fileEquipment.putIfAbsent(id, section) != null) throw new IllegalArgumentException("이름이 다른 장비와 겹칩니다");
-                if (!edited.contains(id)) addEquipment(equipmentParser.parse(id, section), section);
-            });
-        }
+        sources.equipment().forEach((file, content) -> each(content, file, (id, section) -> {
+            if (fileEquipment.putIfAbsent(id, section) != null) throw new IllegalArgumentException("이름이 다른 장비와 겹칩니다");
+            if (!edited.contains(id)) addEquipment(equipmentParser.parse(id, section), section);
+        }));
 
         return new Content(Map.copyOf(grades), weaponTypes, forges, options, effects, items,
                 Math.clamp(config.getDouble("option-roll-min", 0.5), 0, 1),
@@ -105,34 +97,13 @@ public final class ContentLoader {
                 new EditSource(equipmentSources, effectSources, fileEquipment, equipmentParser));
     }
 
-    // ---- 파일 ----
-
-    private static YamlConfiguration read(Path file) throws IOException, InvalidConfigurationException {
-        YamlConfiguration yaml = new YamlConfiguration();
-        try {
-            yaml.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
-        } catch (InvalidConfigurationException e) {
-            throw new InvalidConfigurationException(file.getFileName() + ": " + e.getMessage(), e);
-        }
-        return yaml;
-    }
-
-    private List<Path> equipmentFiles() throws IOException {
-        try (Stream<Path> files = Files.walk(folder.resolve("equipment"))) {
-            return files.filter(file -> Files.isRegularFile(file) && file.toString().endsWith(".yml")).sorted().toList();
-        }
-    }
+    // ---- 항목마다 ----
 
     private interface Reader {
         void read(String id, ConfigurationSection section);
     }
 
-    private void each(ConfigurationSection root, String file, String path, Reader reader) {
-        ConfigurationSection parent = path == null ? root : root.getConfigurationSection(path);
-        if (parent == null) {
-            problem(file, path, "항목이 없습니다");
-            return;
-        }
+    private void each(ConfigurationSection parent, String file, Reader reader) {
         for (String id : parent.getKeys(false)) {
             try {
                 ConfigurationSection section = parent.getConfigurationSection(id);
@@ -146,8 +117,7 @@ public final class ContentLoader {
     }
 
     private void problem(String file, String id, String reason) {
-        problems++;
-        logger.warning("[" + file + "] " + id + ": " + reason + ". 이 항목은 쓰지 않습니다.");
+        problems.add(file + "의 " + id + ": " + reason);
     }
 
     private void addItem(ItemDef item) {
@@ -179,7 +149,7 @@ public final class ContentLoader {
         }
     }
 
-    // ---- 항목 ----
+    // ---- 다른 파일 ----
 
     private static OptionDef option(String id, ConfigurationSection section) {
         double weight = section.getDouble("weight", 1);
@@ -201,7 +171,7 @@ public final class ContentLoader {
         Map<RuneTarget, String> enchants = new EnumMap<>(RuneTarget.class);
         for (RuneTarget target : RuneTarget.values()) {
             String enchant = section.getString("enchants." + target.id());
-            if (enchant != null) enchants.put(target, enchant);
+            if (enchant != null && !enchant.isBlank()) enchants.put(target, enchant);
         }
         if (enchants.isEmpty()) throw new IllegalArgumentException("enchants가 비어 있습니다");
         List<Grade> tierGrades = List.of(Grade.COMMON, Grade.UNCOMMON, Grade.RARE, Grade.EPIC, Grade.LEGENDARY);

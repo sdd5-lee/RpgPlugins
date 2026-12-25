@@ -24,7 +24,7 @@ public final class PartyService {
     private record Recruit(String targetId, int wanted, String note) {
     }
 
-    private final PartySettings settings;
+    private PartySettings settings;
     private final LongSupplier clock;
     private final PartyListener listener;
 
@@ -35,7 +35,10 @@ public final class PartyService {
     /** 파티 id -> 신청한 사람 */
     private final Map<UUID, Map<UUID, Pending>> requests = new HashMap<>();
     private final Map<UUID, Recruit> recruits = new LinkedHashMap<>();
-    private final Map<String, FinderTarget> targets = new LinkedHashMap<>();
+    /** 설정 파일에 적힌 모집 목적. */
+    private List<FinderTarget> configuredTargets = List.of();
+    /** 다른 모듈이 더한 모집 목적. 설정을 다시 읽어도 남는다. */
+    private final Map<String, FinderTarget> addedTargets = new LinkedHashMap<>();
     private boolean dirty;
 
     public PartyService(PartySettings settings, LongSupplier clock, PartyListener listener) {
@@ -182,19 +185,33 @@ public final class PartyService {
         return party.leader;
     }
 
+    /** 바뀐 설정을 적용한다. 지금 파티는 그대로 두고, 더는 맞지 않는 모집만 내린다. */
+    public void configure(PartySettings next, List<FinderTarget> targets) {
+        settings = next;
+        configuredTargets = List.copyOf(targets);
+        recruits.values().removeIf(recruit -> target(recruit.targetId) == null || recruit.wanted > settings.maxSize());
+    }
+
     // ---- 파티 찾기 ----
 
     public void addTarget(FinderTarget target) {
-        targets.put(target.id(), target);
+        addedTargets.put(target.id(), target);
     }
 
     public Collection<FinderTarget> targets() {
-        return List.copyOf(targets.values());
+        Map<String, FinderTarget> result = new LinkedHashMap<>();
+        configuredTargets.forEach(target -> result.put(target.id(), target));
+        result.putAll(addedTargets);
+        return List.copyOf(result.values());
+    }
+
+    private FinderTarget target(String id) {
+        return targets().stream().filter(target -> target.id().equals(id)).findFirst().orElse(null);
     }
 
     /** 파티가 없으면 만든다. 이미 올린 모집이 있으면 바꾼다. */
     public void recruit(UUID leader, String leaderName, String targetName, int wanted, String note) throws PartyException {
-        FinderTarget target = targets.values().stream()
+        FinderTarget target = targets().stream()
                 .filter(each -> each.commandName().equalsIgnoreCase(targetName) || each.id().equalsIgnoreCase(targetName))
                 .findFirst().orElseThrow(() -> new PartyException("없는 모집 목적입니다: " + targetName));
         if (wanted < target.minSize() || wanted > settings.maxSize()) {
@@ -227,7 +244,7 @@ public final class PartyService {
             Party party = parties.get(id);
             Party.Member leader = party.members.get(party.leader);
             if (party.lockReason != null || !leader.online()) return;
-            result.add(new Listing(targets.get(recruit.targetId), recruit.wanted, recruit.note, leader.name,
+            result.add(new Listing(target(recruit.targetId), recruit.wanted, recruit.note, leader.name,
                     party.members.values().stream().map(member -> member.name).toList()));
         });
         return result;

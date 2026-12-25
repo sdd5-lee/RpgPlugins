@@ -18,4 +18,9 @@ public record RpgItemSource(ItemFactory items) implements ItemSource {
     public boolean matches(String name, ItemStack item) {
         return name.equals(items.id(item));
     }
+
+    @Override
+    public String nameOf(ItemStack item) {
+        return items.id(item);
+    }
 }

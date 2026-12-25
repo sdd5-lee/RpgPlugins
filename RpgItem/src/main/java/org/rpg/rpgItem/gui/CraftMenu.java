@@ -29,14 +29,14 @@ final class CraftMenu extends Menu {
     private final Menus menus;
     private final Forge forge;
     private final Recipe recipe;
-    private final int page;
+    private final Runnable back;
 
-    CraftMenu(Menus menus, Forge forge, Recipe recipe, int page) {
+    CraftMenu(Menus menus, Forge forge, Recipe recipe, Runnable back) {
         super(menus.plugin(), 6, "§8제작");
         this.menus = menus;
         this.forge = forge;
         this.recipe = recipe;
-        this.page = page;
+        this.back = back;
     }
 
     @Override
@@ -66,7 +66,7 @@ final class CraftMenu extends Menu {
     @Override
     protected void onClick(Player player, int slot, ClickType click) {
         if (slot == BACK_SLOT) {
-            new ForgeMenu(menus, forge, page).open(player);
+            back.run();
         } else if (slot == CRAFT_SLOT) {
             Map<Integer, ItemStack> used = menus.crafts().usedEquipment(player, recipe);
             if (used.isEmpty()) {

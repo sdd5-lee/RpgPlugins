@@ -12,7 +12,6 @@ import org.rpg.rpgMob.content.Drop;
 import org.rpg.rpgMob.content.MobDef;
 import org.rpg.rpgMob.content.Role;
 import org.rpg.rpgMob.content.Yaml;
-import org.rpg.rpgMob.gui.DropMenu;
 import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DetailStat;
 
@@ -71,29 +70,33 @@ public record MobAdminCommand(RpgMob plugin) implements TabExecutor {
                 int min = Args.whole(args[3], 1, MAX_LEVEL);
                 int max = Args.whole(args[4], min, MAX_LEVEL);
                 if (!plugin.spawns().engine().exists(args[1])) throw new IllegalArgumentException("MythicMobs에 없는 몬스터입니다: " + args[1]);
-                plugin.addMob(args[1], section -> {
+                plugin.files().addMob(args[1], section -> {
                     section.set("role", role.id());
                     section.set("level", List.of(min, max));
                 });
                 sender.sendMessage(PREFIX + args[1] + "을(를) 등록했습니다. 새로 나오는 몬스터부터 적용됩니다. §7드롭: /몬스터관리 드롭 " + args[1]);
             }
             case "설정" -> {
+                if (args.length == 1) {
+                    plugin.menus().openSettings(Args.self(sender));
+                    return true;
+                }
+                if (args.length == 2) {
+                    plugin.menus().openMob(Args.self(sender), args[1]);
+                    return true;
+                }
                 if (args.length != 4) return false;
                 String value = args[3];
                 plugin.mobs().edit(args[1], section -> set(section, args[2], value));
-                plugin.spawns().refreshAll();
                 sender.sendMessage(PREFIX + args[1] + "의 " + args[2] + "을(를) " + value + "(으)로 바꿨습니다.");
             }
             case "드롭" -> {
                 if (args.length != 2) return false;
-                plugin.mobs().require(args[1]);
-                Player player = Args.self(sender);
-                new DropMenu<>(plugin, plugin.mobs(), args[1], MobDef::drops, plugin.items()).open(player);
+                plugin.menus().openMobDrops(Args.self(sender), args[1]);
             }
             case "삭제" -> {
                 if (args.length != 2) return false;
                 plugin.mobs().remove(args[1]);
-                plugin.spawns().refreshAll();
                 sender.sendMessage(PREFIX + args[1] + "의 등록을 지웠습니다. MythicMobs의 몬스터는 그대로입니다.");
             }
             case "경험치" -> {
@@ -161,6 +164,7 @@ public record MobAdminCommand(RpgMob plugin) implements TabExecutor {
     private static void help(CommandSender sender) {
         sender.sendMessage(PREFIX + "명령어");
         sender.sendMessage("§f/몬스터관리 목록, 확인, 리로드");
+        sender.sendMessage("§f/몬스터관리 설정 [몬스터] §7창에서 고치기");
         sender.sendMessage("§f/몬스터관리 정보 <몬스터> [레벨]");
         sender.sendMessage("§f/몬스터관리 소환 <몬스터> [레벨] [마리]");
         sender.sendMessage("§f/몬스터관리 추가 <MythicMobs 이름> <역할> <최소 레벨> <최대 레벨>");
