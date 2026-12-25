@@ -1,0 +1,92 @@
+# 미드가르드의 도감. 게임 안에서 /퀘스트관리 로도 고칠 수 있습니다.
+#   group: codex-groups.yml의 묶음
+#   kind: monster, boss, story
+#   open: 여는 방법. mob(몬스터 처치), boss(보스 처치), place(장소 발견), npc(인물과 대화), condition(조건만)
+#         적지 않으면 monster는 mob, boss는 boss
+#   target: 잡거나, 찾아가거나, 만날 것의 이름. 적지 않으면 항목 이름과 같습니다
+#   conditions: 함께 만족해야 하는 RpgCore의 조건
+#   clue, clue-place: 그 장소에 도착하면 먼저 보여 줄 단서
+#   hidden: true면 발견할 때까지 보이지 않고, 채운 정도를 셀 때 빠집니다
+
+hungry_wolf:
+  group: midgard
+  kind: monster
+  name: 굶주린 늑대
+  text:
+    - "겨울이 길어지면 산에서 마을 가까이 내려온다."
+    - "늑대 스콜은 해를, 하티는 달을 쫓아 하늘을 달린다고 한다."
+
+forest_bandit:
+  group: midgard
+  kind: monster
+  name: 숲 도적
+  text:
+    - "숲길에서 여행자의 짐을 노린다."
+    - "옛 북유럽에서는 법의 보호를 잃고 쫓겨난 자를 숲의 사람이라 불렀다."
+
+bandit_hunter:
+  group: midgard
+  kind: monster
+  name: 도적 사냥꾼
+  text:
+    - "사냥하던 활을 사람에게 겨누기 시작한 도적이다."
+
+moss_troll:
+  group: midgard
+  kind: monster
+  name: 이끼 트롤
+  text:
+    - "오래 앉아 있어서 등에 이끼가 자랐다."
+    - "옛이야기의 트롤은 산과 숲에 살며 사람을 피한다."
+
+risen_warrior:
+  group: midgard
+  kind: monster
+  name: 되살아난 전사
+  text:
+    - "옛 전장에 묻힌 전사다. 무엇이 깨웠는지는 아직 아무도 모른다."
+
+draugr_sentinel:
+  group: midgard
+  kind: monster
+  name: 드라우그 파수병
+  text:
+    - "돌무덤으로 가는 길을 지킨다."
+    - "드라우그는 몸을 마음대로 부풀릴 수 있었다고 한다."
+
+lindwurm:
+  group: midgard
+  kind: boss
+  name: 린드부름
+  clue-place: lindwurm_valley
+  clue: "북유럽 옛이야기의 린드부름은 허물을 벗을 때마다 약해지고, 마지막 허물을 벗으면 사람이 된다."
+  text:
+    - "앞산 너머 북쪽 골짜기에 사는, 허물을 벗는 큰 뱀이다."
+
+ymir_eyebrows:
+  group: midgard
+  kind: story
+  name: 위미르의 눈썹
+  open: place
+  target: start_village
+  text:
+    - "신들은 거인 위미르의 몸으로 세상을 만들고, 눈썹으로 울타리를 둘러 사람이 사는 미드가르드를 지켰다."
+
+ask_and_embla:
+  group: midgard
+  kind: story
+  name: 아스크와 엠블라
+  open: place
+  target: big_tree
+  text:
+    - "오딘과 형제들이 바닷가의 나무 두 그루에 숨과 생각을 넣어 첫 사람을 만들었다."
+
+barrow_draugr:
+  group: midgard
+  kind: story
+  name: 돌무덤의 드라우그
+  open: place
+  target: barrow
+  text:
+    - "죽어서도 무덤의 보물을 지키는 자들을 드라우그라 불렀다."
+    - "산 사람보다 힘이 세고 몸이 무거웠다고 한다."

@@ -1,0 +1,37 @@
+# RpgQuest 설정. 게임 안에서 /퀘스트관리 → 기본 설정으로도 고칠 수 있습니다.
+# 퀘스트는 quests, 도감은 codex 폴더에 있고, 나머지는 파일 이름과 같습니다.
+# 보상은 RpgCore의 형식입니다. 스탯 포인트와 행운은 한 번만 받는 곳에만 쓸 수 있습니다.
+
+dialog:
+  line-ticks: 50    # 대사 한 줄이 나온 뒤 다음 줄까지의 시간. 20이 1초. 인물을 다시 클릭하면 바로 넘어갑니다
+  range: 8          # 대화를 시작한 곳에서 이보다 멀어지면 대화가 끊깁니다(블록)
+
+codex:
+  show-text: true   # 새 도감 항목의 이야기를 채팅에도 보여 줍니다
+  # 모든 묶음을 합쳐서 채운 만큼 주는 보상
+  all-stages:
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 5}
+        - {type: luck, amount: 2}
+
+# 불씨 하나를 처음 껐을 때마다
+ember-rewards:
+  - {type: stat-points, amount: 5}
+
+# 마지막 보스를 쓰러뜨렸을 때. 파티가 끈 불씨를 합쳐서 모든 종류를 껐으면 hero, 아니면 rebirth
+endings:
+  rebirth:
+    title: "&c세계가 불탔다"
+    lines:
+      - "&7불길이 아홉 세계를 삼키고, 거인도 스스로 무너졌다."
+      - "&7재 위에서 시간이 거꾸로 흐르기 시작한다."
+      - "&f메인 퀘스트, 불씨, 고른 종족이 처음으로 돌아갔습니다. 레벨과 장비, 도감과 연 세계는 그대로입니다."
+    rewards: []
+  hero:
+    title: "&6세계를 구했다"
+    lines:
+      - "&7여덟 불씨가 모두 꺼지자, 불의 검도 빛을 잃었다."
+      - "&f당신은 세계의 영웅이 되어 미드가르드로 돌아갑니다."
+    rewards:
+      - {type: stat-points, amount: 5}

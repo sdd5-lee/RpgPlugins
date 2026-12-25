@@ -1,0 +1,70 @@
+# 헬의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+nameless_dead:
+  group: helheim
+  kind: monster
+  name: 이름 잃은 망자
+
+palace_servant:
+  group: helheim
+  kind: monster
+  name: 궁전 시종 망령
+
+curse_reader:
+  group: helheim
+  kind: monster
+  name: 저주를 읽는 망자
+
+oathbreaker:
+  group: helheim
+  kind: monster
+  name: 맹세를 깬 전사
+
+hel_sentry:
+  group: helheim
+  kind: monster
+  name: 저승 파수병
+
+hel_hound:
+  group: helheim
+  kind: monster
+  name: 저승 사냥개
+
+garm:
+  group: helheim
+  kind: boss
+  name: 가름
+  clue-place: gnipahellir
+  clue: "그니파헬리르 앞에서 가름이 크게 짖고, 사슬이 끊어지면 라그나로크가 온다."
+
+hunger_dish:
+  group: helheim
+  kind: story
+  name: 굶주림이라는 접시
+  open: place
+  target: hunger_hall
+  text:
+    - "헬의 궁전은 엘류드니르, 접시는 굶주림, 칼은 배고픔, 문턱은 걸려 넘어지는 곳이라 불린다."
+
+half_goddess:
+  group: helheim
+  kind: story
+  name: 반쪽의 여신
+  open: npc
+  target: hel
+  text:
+    - "로키의 딸 헬은 몸의 절반이 검푸르다."
+    - "오딘이 아홉 세계에서 병과 나이로 죽은 이들을 맡겼다."
+
+one_who_did_not_weep:
+  group: helheim
+  kind: story
+  name: 울지 않은 한 사람
+  open: npc
+  target: hel
+  # 라그나로크 이벤트를 여는 마지막 메인 퀘스트의 이름을 ragnarok으로 합니다
+  conditions:
+    - {type: claimed, source: "quest:ragnarok"}
+  text:
+    - "온 세상이 울어 주면 발두르를 돌려보내겠다고 했지만, 동굴의 여자 거인 하나가 울지 않았다."

@@ -1,0 +1,67 @@
+# 요툰헤임의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+giant_wolf:
+  group: jotunheim
+  kind: monster
+  name: 거대 늑대
+
+mountain_tiger:
+  group: jotunheim
+  kind: monster
+  name: 산군
+
+rock_giant_warrior:
+  group: jotunheim
+  kind: monster
+  name: 바위 거인 전사
+
+rock_giant_thrower:
+  group: jotunheim
+  kind: monster
+  name: 바위 던지는 거인
+
+giant_bear:
+  group: jotunheim
+  kind: monster
+  name: 거대 곰
+
+stoneheart_giant:
+  group: jotunheim
+  kind: monster
+  name: 돌심장 거인
+
+hrungnir:
+  group: jotunheim
+  kind: boss
+  name: 흐룽그니르
+  clue-place: duel_ring
+  clue: "흐룽그니르는 토르가 땅 밑에서 온다는 말에 속아 돌 방패를 발밑에 깔았다. 그 심장은 모서리가 셋인 돌이었다."
+
+utgard_trick:
+  group: jotunheim
+  kind: story
+  name: 우트가르드의 눈속임
+  open: place
+  target: utgard
+  text:
+    - "토르가 들지 못한 고양이는 세계를 감은 뱀이었고, 씨름에서 진 할머니는 늙음 그 자체였다."
+
+thor_bridal_dress:
+  group: jotunheim
+  kind: story
+  name: 토르의 신부 옷
+  open: npc
+  target: thor
+  text:
+    - "거인 트림이 묠니르를 훔치고 프레이야를 달라고 하자, 토르가 신부 옷을 입고 가서 되찾았다."
+
+whetstone_in_forehead:
+  group: jotunheim
+  kind: story
+  name: 이마에 박힌 숫돌
+  open: boss
+  target: hrungnir
+  text:
+    - "흐룽그니르의 숫돌 조각이 토르의 이마에 박혔다."
+    - "그로아가 주문으로 빼 주다가 기쁜 소식에 주문을 잊었다."

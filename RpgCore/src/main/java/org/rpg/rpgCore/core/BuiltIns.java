@@ -11,12 +11,20 @@ import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.ItemSource;
 import org.rpg.rpgCore.api.Reward;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.Field;
+import org.rpg.rpgCore.settings.Fields;
 
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** 다른 플러그인이 없어도 쓸 수 있는 조건, 보상, 아이템. */
 public final class BuiltIns {
+
+    /** 콘솔에서 실행할 명령어를 게임 안에서 넣고 고칠 수 있는 권한. */
+    private static final String COMMAND_PERMISSION = "rpgcore.admin.command";
+    private static final Field ITEM = Fields.item("item", "아이템", "minecraft:bread");
+    private static final Field AMOUNT = Fields.integer("amount", "개수", 1, 1, 100_000);
 
     private BuiltIns() {
     }
@@ -36,32 +44,41 @@ public final class BuiltIns {
                 return item.getType().getKey().getKey().equals(name)
                         && (!item.hasItemMeta() || item.getItemMeta().getPersistentDataContainer().isEmpty());
             }
+
+            /** 이름이나 인챈트를 붙인 아이템은 이름만으로 다시 만들 수 없다. */
+            @Override
+            public String nameOf(ItemStack item) {
+                return item.isSimilar(new ItemStack(item.getType())) ? item.getType().getKey().getKey() : null;
+            }
         });
 
-        core.registerCondition("item", entry -> {
+        core.registerCondition(EntryType.of("item", "아이템을 가지고 있음", Material.CHEST, ITEM, AMOUNT), entry -> {
             String id = entry.text("item");
             int amount = entry.has("amount") ? entry.amount("amount", 1) : 1;
             core.createItems(id, 1); // 없는 아이템이면 여기서 거절한다
             return condition(player -> core.countItems(player, id) >= amount,
                     player -> id + " " + amount + "개 (지금 " + core.countItems(player, id) + "개)");
         });
-        core.registerCondition("claimed", entry -> {
+        core.registerCondition(EntryType.of("claimed", "보상을 받은 적 있음", Material.FILLED_MAP,
+                Fields.text("source", "출처", null, "그 출처의 보상을 받았는지 봅니다.", "예: boss:volund:first")), entry -> {
             String source = entry.text("source");
             return condition(player -> core.hasClaimed(player, source), player -> source + " 보상을 받음");
         });
-        core.registerCondition("permission", entry -> {
+        core.registerCondition(EntryType.of("permission", "권한이 있음", Material.IRON_DOOR,
+                Fields.text("permission", "권한", null, "예: rpgitem.forge.미드가르드")), entry -> {
             String permission = entry.text("permission");
             return condition(player -> player.hasPermission(permission), player -> permission + " 권한");
         });
-        core.registerCondition("not-in-combat", entry -> condition(player -> !core.isInCombat(player), player -> "전투 중이 아님"));
+        core.registerCondition(EntryType.of("not-in-combat", "전투 중이 아님", Material.WHITE_BANNER), entry -> condition(player -> !core.isInCombat(player), player -> "전투 중이 아님"));
 
-        core.registerReward("item", entry -> {
+        core.registerReward(EntryType.of("item", "아이템", Material.CHEST, ITEM, AMOUNT), entry -> {
             String id = entry.text("item");
             int amount = entry.has("amount") ? entry.amount("amount", 1) : 1;
             core.createItems(id, 1);
             return (player, context) -> core.createItems(id, amount).forEach(context::addItem);
         });
-        core.registerReward("command", entry -> {
+        core.registerReward(EntryType.of("command", "명령어 실행", Material.COMMAND_BLOCK,
+                Fields.text("command", "명령어", null, "콘솔에서 실행합니다.", "{player}는 유저 이름, {uuid}는 UUID로 바뀝니다.")).withPermission(COMMAND_PERMISSION), entry -> {
             String text = entry.text("command");
             String command = text.startsWith("/") ? text.substring(1) : text;
             return (player, context) -> {
@@ -69,7 +86,8 @@ public final class BuiltIns {
                 if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), filled)) throw new IllegalStateException("없는 명령어입니다: " + filled);
             };
         });
-        core.registerReward("message", entry -> {
+        core.registerReward(EntryType.of("message", "안내 문구", Material.PAPER,
+                Fields.text("text", "문구", null, "{player}는 유저 이름으로 바뀝니다.")), entry -> {
             String text = ChatColor.translateAlternateColorCodes('&', entry.text("text"));
             return (Reward) (player, context) -> player.sendMessage(text.replace("{player}", player.getName()));
         });

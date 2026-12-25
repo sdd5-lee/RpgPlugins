@@ -13,10 +13,20 @@ commands:
     description: "보상, 조건, 보관함을 확인하고 관리합니다."
     usage: "/코어관리 도움말"
     permission: rpgcore.admin
+  서버설정:
+    description: "플러그인들의 설정을 게임 안에서 고칩니다."
+    usage: "/서버설정 [플러그인]"
+    permission: rpgcore.settings
 permissions:
   rpgcore.mailbox:
     description: "보관함을 열 수 있는 권한입니다."
     default: true
   rpgcore.admin:
     description: "RpgCore의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
+  rpgcore.admin.command:
+    description: "보상에 콘솔 명령어를 넣고 고칠 수 있는 권한입니다."
+    default: op
+  rpgcore.settings:
+    description: "/서버설정을 열 수 있는 권한입니다. 모듈마다 그 모듈의 관리자 권한이 따로 필요합니다."
     default: op

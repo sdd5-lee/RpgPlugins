@@ -1,0 +1,49 @@
+# 발견할 수 있는 장소. 퀘스트의 목표와 도감에 씁니다.
+# 위치는 맵을 만든 뒤 게임 안에서 /퀘스트관리 → 장소에서 서 있는 곳으로 정합니다.
+#   at: {world: world, x: 0, y: 64, z: 0, radius: 10}
+
+# 미드가르드
+start_village: {name: 시작마을}
+big_tree: {name: 시작마을의 큰 나무}
+barrow: {name: 돌무덤}
+lindwurm_valley: {name: 린드부름의 골짜기}
+
+# 알브헤임
+light_harbor: {name: 빛의 나루}
+volund_island: {name: 볼룬드의 섬}
+
+# 니다벨리르
+underground_city: {name: 드워프 지하도시}
+smith_street: {name: 대장간 거리}
+hidden_writing: {name: 버려진 갱도의 숨은 글}
+gnoll_throne: {name: 놀 왕의 왕좌}
+fafnir_den: {name: 파프니르의 보물굴}
+
+# 바나헤임
+war_ruins: {name: 전쟁의 폐허}
+goblin_throne: {name: 고블린 왕의 자리}
+orc_throne: {name: 오크 왕의 자리}
+troll_throne: {name: 트롤 왕의 자리}
+ogre_throne: {name: 오거 왕의 자리}
+
+# 니플헤임
+elivagar_bank: {name: 엘리바가르 강가}
+exposed_root: {name: 드러난 뿌리}
+giant_tomb: {name: 얼음에 묻힌 거인의 무덤}
+
+# 헬
+hunger_hall: {name: 굶주림의 식당}
+gnipahellir: {name: 그니파헬리르 동굴}
+
+# 요툰헤임
+utgard: {name: 우트가르드의 빈 성}
+duel_ring: {name: 돌 울타리 결투장}
+
+# 무스펠헤임
+ash_camp: {name: 재의 야영지}
+fire_gate: {name: 불의 문}
+volcano: {name: 수르트의 화산}
+
+# 아스가르드
+asgard_wall: {name: 아스가르드의 성벽}
+valhalla_gate: {name: 발할라의 문}

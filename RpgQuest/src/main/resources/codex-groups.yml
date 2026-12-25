@@ -1,0 +1,120 @@
+# 도감의 묶음. 항목은 codex 폴더에 있습니다.
+#   world: 세계 완성을 셀 때 이 묶음의 몬스터와 보스를 보는 세계
+#   stages: 채운 만큼 한 번씩 주는 보상. 숨은 항목은 세지 않습니다
+
+midgard:
+  name: 미드가르드
+  icon: GRASS_BLOCK
+  world: midgard
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+alfheim:
+  name: 알브헤임
+  icon: PINK_PETALS
+  world: alfheim
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+nidavellir:
+  name: 니다벨리르
+  icon: RAW_IRON
+  world: nidavellir
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+vanaheim:
+  name: 바나헤임
+  icon: OAK_BOAT
+  world: vanaheim
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+niflheim:
+  name: 니플헤임
+  icon: BLUE_ICE
+  world: niflheim
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+helheim:
+  name: 헬
+  icon: SOUL_LANTERN
+  world: helheim
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+jotunheim:
+  name: 요툰헤임
+  icon: SNOW_BLOCK
+  world: jotunheim
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+muspelheim:
+  name: 무스펠헤임
+  icon: MAGMA_BLOCK
+  world: muspelheim
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}
+
+asgard:
+  name: 아스가르드
+  icon: GOLD_BLOCK
+  world: asgard
+  stages:
+    - percent: 50
+      rewards:
+        - {type: stat-points, amount: 2}
+    - percent: 100
+      rewards:
+        - {type: stat-points, amount: 3}
+        - {type: luck, amount: 2}

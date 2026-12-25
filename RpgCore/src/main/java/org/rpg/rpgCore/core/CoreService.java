@@ -14,14 +14,20 @@ import org.rpg.rpgCore.api.ItemSource;
 import org.rpg.rpgCore.api.Reward;
 import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgCore.file.FileSaver;
+import org.rpg.rpgCore.settings.ConfigFile;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.SettingsPage;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -38,6 +44,8 @@ public final class CoreService implements RpgCoreApi {
     private final PlayerStore store;
     private final CombatTracker combat;
     private final Registry registry = new Registry();
+    private final FileSaver configs;
+    private final Map<String, SettingsPage> pages = new TreeMap<>();
     private final Map<UUID, PlayerData> players = new HashMap<>();
     /** 저장이 끝나기를 기다리는 일. 요청한 순서대로다. */
     private final List<Pending> pending = new ArrayList<>();
@@ -63,11 +71,12 @@ public final class CoreService implements RpgCoreApi {
         }
     }
 
-    CoreService(Plugin plugin, PlayerStore store, CombatTracker combat, OfflineChangeListener offlineChange) {
+    CoreService(Plugin plugin, PlayerStore store, CombatTracker combat, FileSaver configs, OfflineChangeListener offlineChange) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
         this.store = store;
         this.combat = combat;
+        this.configs = configs;
         this.offlineChange = offlineChange;
         BuiltIns.register(this);
     }
@@ -168,8 +177,13 @@ public final class CoreService implements RpgCoreApi {
     // ==========================================
 
     @Override
-    public void registerCondition(String type, Function<Entry, Condition> factory) {
+    public void registerCondition(EntryType type, Function<Entry, Condition> factory) {
         registry.condition(type, factory);
+    }
+
+    @Override
+    public Collection<EntryType> conditionTypes() {
+        return registry.conditionTypes();
     }
 
     @Override
@@ -178,8 +192,13 @@ public final class CoreService implements RpgCoreApi {
     }
 
     @Override
-    public void registerReward(String type, Function<Entry, Reward> factory) {
+    public void registerReward(EntryType type, Function<Entry, Reward> factory) {
         registry.reward(type, factory);
+    }
+
+    @Override
+    public Collection<EntryType> rewardTypes() {
+        return registry.rewardTypes();
     }
 
     @Override
@@ -277,8 +296,18 @@ public final class CoreService implements RpgCoreApi {
     }
 
     @Override
+    public String findItemId(ItemStack item) {
+        return registry.findId(item);
+    }
+
+    @Override
     public int countItems(Player player, String id) {
         return registry.count(player, id);
+    }
+
+    @Override
+    public boolean takeItems(Player player, String id, int amount) {
+        return registry.take(player, id, amount);
     }
 
     @Override
@@ -404,6 +433,32 @@ public final class CoreService implements RpgCoreApi {
             if (left < amount) result.add(mail);
         }
         return result;
+    }
+
+    // ==========================================
+    // 게임 안에서 설정 고치기
+    // ==========================================
+
+    @Override
+    public ConfigFile openConfig(Path file, ConfigFile.Reader reader) {
+        return new ConfigFile(file, configs, reader);
+    }
+
+    @Override
+    public void registerSettings(SettingsPage page) {
+        pages.put(page.id(), page);
+    }
+
+    public Collection<SettingsPage> settingsPages() {
+        return Collections.unmodifiableCollection(pages.values());
+    }
+
+    @Override
+    public void openSettings(Player player, String id) {
+        SettingsPage page = pages.get(id);
+        if (page == null) player.sendMessage("§c[설정] 설정 창이 없는 플러그인입니다: " + id);
+        else if (!player.hasPermission(page.permission())) player.sendMessage("§c[설정] 열 권한이 없습니다.");
+        else page.opener().open(player, null);
     }
 
     // ==========================================

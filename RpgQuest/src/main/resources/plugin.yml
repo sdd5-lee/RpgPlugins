@@ -1,0 +1,30 @@
+name: RpgQuest
+version: '${version}'
+main: org.rpg.rpgQuest.RpgQuest
+api-version: '1.21'
+depend: [RpgStat, RpgCore]
+softdepend: [RpgMob, RpgItem, RpgClass, RpgSkill, FancyNpcs]
+
+commands:
+  퀘스트:
+    description: "진행 중인 퀘스트와 받을 수 있는 퀘스트를 봅니다."
+    usage: "/퀘스트"
+    permission: rpgquest.use
+  신화도감:
+    description: "발견한 몬스터와 신화 이야기를 봅니다."
+    usage: "/신화도감"
+    permission: rpgquest.use
+  퀘스트관리:
+    description: "퀘스트, 인물, 장소, 세계, 도감을 만들고 고칩니다."
+    usage: "/퀘스트관리 도움말"
+    permission: rpgquest.admin
+permissions:
+  rpgquest.use:
+    description: "퀘스트와 신화 도감을 볼 수 있는 권한입니다."
+    default: true
+  rpgquest.admin:
+    description: "RpgQuest의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
+  rpgquest.bypass:
+    description: "아직 열리지 않은 세계에도 들어갈 수 있는 권한입니다."
+    default: op
