@@ -1,0 +1,81 @@
+# 직업. 바꾼 뒤 /직업관리 다시읽기 를 쓰면 적용됩니다.
+#
+# 이름(warrior)은 스킬 파일의 {type: class, class: warrior}와 같아야 합니다. 9개까지 넣을 수 있습니다.
+#   titles: 1단계부터의 이름. 개수가 config.yml의 단계 수와 같아야 합니다. 첫 이름이 직업 이름입니다
+#   stat: 특화 스탯. strength(힘), dexterity(민첩), vitality(체력), wisdom(지혜), endurance(인내)
+#   bonus: 특화 스탯 1포인트당 오르는 세부 스탯. 단위가 %인 스탯은 %로 적습니다
+#   weapon-types: RpgItem의 무기 종류
+#   vanilla-weapons: RpgItem 장비가 아닌 무기. 앞에 *를 붙이면 뒷부분만 봅니다
+#   first-rewards: 이 직업을 처음 골랐을 때 한 번만 주는 RpgCore 보상. 없어도 됩니다
+#   damage, weapon-name, description: 화면에 보여 줄 글
+
+warrior:
+  titles: [전사, 울프헤딘, 베르세르크, 에인헤랴르]
+  icon: IRON_SWORD
+  description:
+    - "가까이에서 가장 강하게 때린다"
+  damage: 물리
+  stat: strength
+  bonus: {max-health: 1}
+  weapon-name: 검, 양날검, 도끼
+  weapon-types: [sword, greatsword, axe]
+  vanilla-weapons: ["*_SWORD", "*_AXE"]
+  first-rewards:
+    - {type: item, item: "rpgitem:traveler_sword"}
+
+archer:
+  titles: [궁수, 설원 사냥꾼, 스카디의 추적자, 울르의 명궁]
+  icon: BOW
+  description:
+    - "멀리서 빠르게 때리고 치명타가 잦다"
+  damage: 물리
+  stat: dexterity
+  bonus: {attack: 0.25}
+  weapon-name: 활
+  weapon-types: [bow]
+  vanilla-weapons: [BOW, CROSSBOW]
+  first-rewards:
+    - {type: item, item: "rpgitem:traveler_bow"}
+
+mage:
+  titles: [마법사, 룬술사, 세이드술사, 미미르의 현자]
+  icon: BLAZE_ROD
+  description:
+    - "넓은 범위를 공격하고 스킬을 자주 쓴다"
+  damage: 마법
+  stat: wisdom
+  bonus: {move-speed: 0.025, crit-chance: 0.05}
+  weapon-name: 지팡이
+  weapon-types: [staff]
+  first-rewards:
+    - {type: item, item: "rpgitem:traveler_staff"}
+
+guardian:
+  titles: [수호자, 방패지기, 비프로스트의 파수꾼, 헤임달의 방패]
+  icon: SHIELD
+  description:
+    - "보스를 붙잡고 동료를 보호한다"
+  damage: 물리
+  stat: endurance
+  bonus: {attack: 0.25}
+  weapon-name: 창과 방패
+  weapon-types: [spear]
+  vanilla-weapons: ["*_SPEAR", TRIDENT]
+  first-rewards:
+    - {type: item, item: "rpgitem:traveler_spear"}
+    - {type: item, item: "rpgitem:traveler_shield"}
+
+priest:
+  titles: [사제, 고디, 에이르의 손길, 발두르의 빛]
+  icon: MACE
+  description:
+    - "동료를 회복하고 버프를 건다"
+    - "회복량은 자신의 최대 체력에 비례한다"
+  damage: 마법
+  stat: vitality
+  bonus: {magic-attack: 0.25}
+  weapon-name: 메이스
+  weapon-types: [mace]
+  vanilla-weapons: [MACE]
+  first-rewards:
+    - {type: item, item: "rpgitem:traveler_mace"}
