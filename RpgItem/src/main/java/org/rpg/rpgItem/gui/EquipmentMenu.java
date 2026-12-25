@@ -16,7 +16,6 @@ import java.util.function.Function;
 /** 장비 하나를 고치는 창들의 바탕. 바꿀 때마다 바로 저장하고 적용한다. */
 abstract class EquipmentMenu extends Menu {
 
-    static final String CONSOLE_PERMISSION = "rpgitem.admin.console";
     static final int BACK_SLOT = 45;
     static final String STEP_HELP = "§7왼쪽 + · 오른쪽 - · 쉬프트 10배";
     static final String TYPE_HELP = "§7Q: 숫자를 직접 입력";
@@ -47,8 +46,15 @@ abstract class EquipmentMenu extends Menu {
     @Override
     protected final void onClick(Player player, int slot, ClickType click) {
         ItemDef.Equipment def = def();
-        if (slot == BACK_SLOT) back(player);
-        else if (def != null) onClick(player, def, slot, click);
+        if (slot == BACK_SLOT) {
+            back(player);
+        } else if (def != null) {
+            try {
+                onClick(player, def, slot, click);
+            } catch (IllegalArgumentException e) {
+                player.sendMessage("§c[장비관리] " + e.getMessage());
+            }
+        }
     }
 
     final ItemDef.Equipment def() {

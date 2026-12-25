@@ -1,6 +1,8 @@
 package org.rpg.rpgItem.edit;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.ItemDef;
 import org.rpg.rpgItem.content.Trigger;
 
@@ -16,7 +18,18 @@ import java.util.function.Consumer;
  */
 public record AbilityEditor(EquipmentEditor equipment) {
 
+    private static final String COMMAND_PERMISSION = "rpgitem.admin.command";
     private static final double NEW_COMMAND_COOLDOWN = 5;
+
+    /**
+     * 명령어는 콘솔이나 장비를 쓴 유저의 권한으로 실행된다. 유저 권한이어도 OP가 든 장비에 넣으면 OP의 권한을 얻게 되므로,
+     * 장비를 고치는 권한만으로는 명령어를 넣거나 고칠 수 없게 한다. 채팅으로 답하는 사이에 권한이 바뀔 수 있어서 바꾸기 직전에도 확인한다.
+     */
+    public static void requireCommandPermission(Player player) {
+        if (!player.hasPermission(COMMAND_PERMISSION)) {
+            throw new IllegalArgumentException("명령어가 든 능력을 넣거나 고치려면 " + COMMAND_PERMISSION + " 권한이 필요합니다.");
+        }
+    }
 
     /** effects.yml의 능력을 넣는다. */
     public void add(String equipmentId, String effectId) {
@@ -68,8 +81,15 @@ public record AbilityEditor(EquipmentEditor equipment) {
         });
     }
 
-    /** 능력이 하는 일 하나의 값을 바꾼다. */
-    public void changeAction(String equipmentId, String effectId, int index, String key, Object value) {
+    /**
+     * 능력이 하는 일 하나의 값을 바꾼다.
+     *
+     * @param expected 창에서 고른 것. 채팅으로 답하는 사이에 순서가 바뀌었으면 엉뚱한 것을 고치지 않고 거절한다
+     */
+    public void changeAction(String equipmentId, String effectId, int index, EffectDef.Action expected, String key, Object value) {
+        List<EffectDef.Action> now = equipment.get(equipmentId).effects().stream()
+                .filter(effect -> effect.id().equals(effectId)).findFirst().map(EffectDef::actions).orElse(List.of());
+        if (index >= now.size() || !now.get(index).equals(expected)) throw new IllegalArgumentException("그사이 능력이 바뀌었습니다. 다시 해 주세요.");
         changeActions(equipmentId, effectId, actions -> {
             Map<Object, Object> action = new LinkedHashMap<>((Map<?, ?>) actions.get(index));
             action.put(key, value);

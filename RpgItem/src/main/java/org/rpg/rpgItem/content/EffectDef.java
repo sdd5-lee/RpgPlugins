@@ -27,6 +27,10 @@ public record EffectDef(String id, String name, List<String> description, Trigge
         });
     }
 
+    public boolean hasCommand() {
+        return actions.stream().anyMatch(RunCommand.class::isInstance);
+    }
+
     public sealed interface Action {
     }
 

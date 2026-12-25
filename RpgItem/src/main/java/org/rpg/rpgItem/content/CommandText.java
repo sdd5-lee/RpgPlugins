@@ -1,5 +1,6 @@
 package org.rpg.rpgItem.content;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -33,7 +34,7 @@ public final class CommandText {
     }
 
     /**
-     * 대상이 몬스터면 이름 대신 UUID를 넣는다. 이름표로 지은 이름에는 띄어쓰기가 있어서 다른 명령어가 될 수 있다.
+     * 대상이 접속한 유저가 아니면 이름 대신 UUID를 넣는다. 몬스터의 이름표나 NPC의 이름에는 띄어쓰기가 있어서 다른 명령어가 될 수 있다.
      *
      * @param target 없으면 null
      */
@@ -46,6 +47,6 @@ public final class CommandText {
                 .replace("{y}", String.valueOf(at.getBlockY()))
                 .replace("{z}", String.valueOf(at.getBlockZ()));
         if (target == null) return filled;
-        return filled.replace(TARGET, target instanceof Player ? target.getName() : target.getUniqueId().toString());
+        return filled.replace(TARGET, Bukkit.getPlayer(target.getUniqueId()) != null ? target.getName() : target.getUniqueId().toString());
     }
 }
