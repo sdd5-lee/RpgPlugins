@@ -2,11 +2,13 @@ package org.rpg.rpgCore.core;
 
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Hanging;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -30,6 +32,7 @@ import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 
 /** 모든 월드에 똑같이 적용하는 규칙. 죽어도 아이템을 지키고, 맵의 블록을 바꾸지 못하게 한다. */
 public final class WorldRules implements Listener {
@@ -66,8 +69,12 @@ public final class WorldRules implements Listener {
 
     /** @param who 바꾸려는 것. 유저가 아니거나 없으면 언제나 막는다 */
     private void protect(Cancellable event, Entity who) {
+        if (isProtected(who)) event.setCancelled(true);
+    }
+
+    private boolean isProtected(Entity who) {
         boolean builder = who instanceof Player player && player.getGameMode() == GameMode.CREATIVE && player.hasPermission(BUILD_PERMISSION);
-        if (protectBlocks && !builder) event.setCancelled(true);
+        return protectBlocks && !builder;
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -127,6 +134,29 @@ public final class WorldRules implements Listener {
         if (event.getAction() != Action.PHYSICAL || event.getClickedBlock() == null) return;
         Material type = event.getClickedBlock().getType();
         if (type == Material.FARMLAND || type == Material.TURTLE_EGG) protect(event, event.getPlayer());
+    }
+
+    /**
+     * 손에 든 것을 넣거나 모양을 바꾸는 우클릭. 항아리는 들고 있던 무기도 받는데, 부술 수 없으니 다시 꺼낼 수 없다.
+     * 블록만 막아서 무기의 우클릭 능력은 그대로 나간다. 명령어 블록과 뽑기 상자가 먼저 보도록 나중에 막는다.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
+        if (changesOnUse(event.getClickedBlock().getType()) && isProtected(event.getPlayer())) event.setUseInteractedBlock(Event.Result.DENY);
+    }
+
+    private static boolean changesOnUse(Material type) {
+        return switch (type) {
+            case DECORATED_POT, CHISELED_BOOKSHELF, JUKEBOX, COMPOSTER, CAKE -> true;
+            default -> Tag.WOODEN_SHELVES.isTagged(type) || Tag.FLOWER_POTS.isTagged(type) || Tag.CAMPFIRES.isTagged(type)
+                    || Tag.CAULDRONS.isTagged(type) || Tag.CANDLES.isTagged(type) || Tag.CANDLE_CAKES.isTagged(type);
+        };
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onTakeBook(PlayerTakeLecternBookEvent event) {
+        protect(event, event.getPlayer());
     }
 
     /** 폭발의 피해는 그대로 두고 블록만 지킨다. */
