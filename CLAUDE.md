@@ -12,7 +12,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 | 모듈 | 의존 | 역할 |
 |---|---|---|
 | EconomyCorePlugin | - | `IEconomyProvider` 인터페이스, 타이머, PlaceholderAPI |
-| BankSystem | EconomyCorePlugin | 돈, 수표, 주식, 공격권. 실제 잔액을 가짐 |
+| BankSystem | EconomyCorePlugin | 돈, 수표. 실제 잔액을 가짐 |
 | EconomyShop | EconomyCorePlugin | GUI 상점 |
 | TeamPlugin | - | 팀, 팀데스매치. 파티로 개조할 후보 |
 | UtilityCore | BankSystem, Jobs | 커스텀 인챈트, 랜덤상자, 도감, 보상테이블, 명령어블럭, 귀환권 |
