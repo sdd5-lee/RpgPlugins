@@ -1,0 +1,84 @@
+# 공용 스킬의 효과. 바꾼 뒤 /mm reload
+
+RPG_roll:
+  Skills:
+  - rpgdodge{time=0.5;sound=entity.breeze.jump}
+  - rpgdash{distance=4;particle=CLOUD}
+
+RPG_first_aid:
+  Skills:
+  - rpgchannel{time=2;skill=RPG_first_aid_end;particle=HAPPY_VILLAGER}
+
+RPG_first_aid_end:
+  Skills:
+  - rpgheal{amount=heal;particle=HEART;sound=entity.player.levelup}
+
+RPG_sprint:
+  Skills:
+  - rpgbuff{id=gale;time=8;break=attack;particle=CLOUD;sound=entity.breeze.inhale}
+
+RPG_mark:
+  Skills:
+  - rpgbuff{id=mark;time=8;to=target;tier=1;particle=CRIT;sound=entity.experience_orb.pickup}
+
+RPG_high_jump:
+  Skills:
+  - rpgdash{up=5;nofall=6;particle=CLOUD;sound=entity.breeze.jump}
+
+RPG_grapple:
+  Skills:
+  - rpghook{range=12;particle=CRIT;sound=entity.fishing_bobber.throw}
+
+RPG_catch_breath:
+  Skills:
+  - rpgbuff{id=regeneration;time=10;particle=HAPPY_VILLAGER;sound=entity.breeze.inhale}
+
+RPG_stone_throw:
+  Skills:
+  - rpghit{shape=aim;range=20;buff=silence:2:1;beam=true;damage=damage;particle=CRIT;sound=entity.snowball.throw}
+
+RPG_powder_keg:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=15;radius=4;damage=damage;particle=EXPLOSION;sound=entity.generic.explode}
+
+RPG_dwarven_bulwark:
+  Skills:
+  - rpgbuff{id=barrier;time=8;particle=ENCHANT;sound=block.anvil.land}
+
+RPG_break_free:
+  Skills:
+  - rpgcleanse{ids=sluggish+root+silence;particle=CLOUD;sound=block.chain.break}
+
+RPG_mud_splash:
+  Skills:
+  - rpgbuff{id=sluggish;time=6;to=cone;range=5;angle=90;particle=LARGE_SMOKE;sound=block.mud.break}
+
+RPG_campfire:
+  Skills:
+  - rpgeffect{at=origin;particle=FLAME;sound=item.flintandsteel.use}
+  - rpgheal{to=players;at=origin;radius=5;amount=heal;hits=20;interval=20;particle=HAPPY_VILLAGER}
+
+RPG_play_dead:
+  Skills:
+  - rpgchannel{time=3;hurt=false;skill=RPG_play_dead_end}
+
+RPG_play_dead_end:
+  Skills:
+  - rpgescape{radius=24}
+  - rpgeffect{particle=SMOKE}
+
+RPG_hel_touch:
+  Skills:
+  - rpghit{shape=aim;range=5;drain=30;damage=damage;particle=SOUL;sound=particle.soul_escape}
+
+RPG_war_horn:
+  Skills:
+  - rpgbuff{id=bulwark;time=10;to=allies;radius=10;particle=ENCHANT;sound=event.raid.horn}
+
+RPG_mountain_echo:
+  Skills:
+  - rpghit{shape=circle;radius=5;knockback=3;damage=damage;particle=EXPLOSION;sound=entity.ravager.roar}
+
+RPG_burning_spirit:
+  Skills:
+  - rpgbuff{id=frenzy;time=10;particle=FLAME;sound=entity.ravager.roar}

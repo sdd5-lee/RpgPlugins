@@ -1,0 +1,461 @@
+# 전사 스킬. 형식은 계획서 16-6의 5번에 있습니다. 바꾼 뒤 /스킬관리 다시읽기
+
+slam:
+  name: 내려찍기
+  category: class
+  type: attack
+  icon: IRON_AXE
+  description:
+    - "무기를 크게 내려쳐 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 1}
+  source: "전사 1차 · 전사"
+  kind: physical
+  cooldown: 5
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 230, per-level: 6.9}
+  mythic: RPG_slam
+
+whirl:
+  name: 회전베기
+  category: class
+  type: attack
+  icon: IRON_SWORD
+  description:
+    - "한 바퀴 돌며 반경 4칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 1}
+  source: "전사 1차 · 전사"
+  kind: physical
+  cooldown: 7
+  values:
+    damage: {start: 170, per-level: 5.1}
+  mythic: RPG_whirl
+
+charge:
+  name: 돌진
+  category: class
+  type: attack
+  icon: LEATHER_BOOTS
+  description:
+    - "앞으로 8칸 달리며 부딪힌 적 3명까지 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 1}
+  source: "전사 1차 · 전사"
+  kind: physical
+  cooldown: 10
+  values:
+    damage: {start: 260, per-level: 7.8}
+  mythic: RPG_charge
+
+war-cry:
+  name: 전투 함성
+  category: class
+  type: buff
+  icon: GOAT_HORN
+  description:
+    - "괴력 20초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 1}
+  source: "전사 1차 · 전사"
+  cooldown: 40
+  mythic: RPG_war_cry
+
+glare:
+  name: 위협의 눈빛
+  category: class
+  type: buff
+  icon: ENDER_EYE
+  description:
+    - "적 한 명에게 무력 8초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 1}
+  source: "전사 1차 · 전사"
+  cooldown: 20
+  target: {type: enemy, range: 12}
+  mythic: RPG_glare
+
+weapon-mastery:
+  name: 무기 숙련
+  category: class
+  type: passive
+  icon: GRINDSTONE
+  description:
+    - "공격력 +{value}%"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 1}
+  source: "전사 1차 · 전사"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: attack, value: value, add: percent}
+
+wolf-fang:
+  name: 늑대의 송곳니
+  category: class
+  type: attack
+  icon: BONE
+  description:
+    - "{damage}% 피해를 주고 출혈 5초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  kind: physical
+  cooldown: 8
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 260, per-level: 7.8}
+  mythic: RPG_wolf_fang
+
+pack-hunt:
+  name: 무리 사냥
+  category: class
+  type: attack
+  icon: WOLF_ARMOR
+  description:
+    - "가까운 적 4명에게 차례로 뛰어들어 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  kind: physical
+  cooldown: 12
+  values:
+    damage: {start: 320, per-level: 9.6}
+  mythic: RPG_pack_hunt
+
+howling-blow:
+  name: 울부짖는 일격
+  category: class
+  type: attack
+  icon: GOAT_HORN
+  description:
+    - "앞쪽 부채꼴 6칸에 {damage}% 피해, 둔화 4초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  kind: physical
+  cooldown: 12
+  values:
+    damage: {start: 220, per-level: 6.6}
+  mythic: RPG_howling_blow
+
+earth-split:
+  name: 대지 가르기
+  category: class
+  type: attack
+  icon: STONE_PICKAXE
+  description:
+    - "앞으로 10칸 뻗는 충격파로 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  kind: physical
+  cooldown: 10
+  values:
+    damage: {start: 240, per-level: 7.2}
+  mythic: RPG_earth_split
+
+wolf-pelt:
+  name: 늑대 가죽
+  category: class
+  type: buff
+  icon: LEATHER
+  description:
+    - "질풍 20초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  cooldown: 45
+  mythic: RPG_wolf_pelt
+
+blood-scent:
+  name: 피 냄새
+  category: class
+  type: buff
+  icon: REDSTONE
+  description:
+    - "피의갈증 12초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  cooldown: 45
+  mythic: RPG_blood_scent
+
+hunting-instinct:
+  name: 사냥 본능
+  category: class
+  type: passive
+  icon: WOLF_SPAWN_EGG
+  description:
+    - "체력이 절반 아래인 적에게 주는 피해 +{value}%"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  values:
+    value: {start: 2, end: 10}
+  effects:
+    - {type: damage, when: target-low, value: value, limit: 50}
+
+tough-hide:
+  name: 질긴 가죽
+  category: class
+  type: passive
+  icon: LEATHER_CHESTPLATE
+  description:
+    - "최대 체력 +{value}%"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 2}
+  source: "전사 2차 · 울프헤딘"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: max-health, value: value, add: percent}
+
+blood-leap:
+  name: 피의 도약
+  category: class
+  type: attack
+  icon: RABBIT_FOOT
+  description:
+    - "정한 자리로 뛰어내려 반경 5칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  kind: physical
+  cooldown: 14
+  values:
+    damage: {start: 340, per-level: 10.2}
+  mythic: RPG_blood_leap
+
+mad-flurry:
+  name: 광기의 난무
+  category: class
+  type: attack
+  icon: DIAMOND_SWORD
+  description:
+    - "한 명을 다섯 번 베어 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  kind: physical
+  cooldown: 10
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 440, per-level: 13.2}
+  mythic: RPG_mad_flurry
+
+bone-breaker:
+  name: 뼈 부수기
+  category: class
+  type: attack
+  icon: MACE
+  description:
+    - "{damage}% 피해를 주고 균열 8초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  kind: physical
+  cooldown: 14
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 450, per-level: 13.5}
+  mythic: RPG_bone_breaker
+
+red-whirlwind:
+  name: 붉은 회오리
+  category: class
+  type: attack
+  icon: REDSTONE_BLOCK
+  description:
+    - "4초 동안 돌며 움직인다"
+    - "반경 4칸에 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  kind: physical
+  cooldown: 18
+  values:
+    damage: {start: 420, per-level: 12.6}
+  mythic: RPG_red_whirlwind
+
+axe-storm:
+  name: 도끼 폭풍
+  category: class
+  type: attack
+  icon: DIAMOND_AXE
+  description:
+    - "무기를 던져 반경 7칸을 휩쓸고 되돌려 받는다"
+    - "{damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  kind: physical
+  cooldown: 20
+  values:
+    damage: {start: 460, per-level: 13.8}
+  mythic: RPG_axe_storm
+
+berserker-rage:
+  name: 광전사의 분노
+  category: class
+  type: buff
+  icon: BLAZE_POWDER
+  description:
+    - "광폭 12초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  cooldown: 60
+  mythic: RPG_berserker_rage
+
+forget-pain:
+  name: 고통 망각
+  category: class
+  type: buff
+  icon: GOLDEN_APPLE
+  description:
+    - "불굴 8초"
+    - "걸려 있던 둔화와 속박이 풀린다"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  cooldown: 60
+  mythic: RPG_forget_pain
+
+open-wound:
+  name: 아물지 않는 상처
+  category: class
+  type: buff
+  icon: IRON_NUGGET
+  description:
+    - "적 한 명에게 치유감소 10초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  cooldown: 30
+  target: {type: enemy, range: 12}
+  mythic: RPG_open_wound
+
+cliff-edge:
+  name: 벼랑 끝
+  category: class
+  type: passive
+  icon: POINTED_DRIPSTONE
+  description:
+    - "자신의 체력이 절반 아래면 주는 피해 +{value}%"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  values:
+    value: {start: 3, end: 15}
+  effects:
+    - {type: damage, when: self-low, value: value, limit: 50}
+
+blood-price:
+  name: 피의 대가
+  category: class
+  type: passive
+  icon: BEETROOT_SOUP
+  description:
+    - "적을 쓰러뜨리면 최대 체력의 {value}% 회복"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 3}
+  source: "전사 3차 · 베르세르크"
+  values:
+    value: {start: 1, end: 4}
+  effects:
+    - {type: trigger, when: kill}
+  mythic: RPG_blood_price
+
+valhalla-march:
+  name: 발할라의 행진
+  category: class
+  type: attack
+  icon: NETHERITE_SWORD
+  description:
+    - "전사들의 환영과 함께 폭 7칸, 길이 16칸을 휩쓸어 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 4}
+  source: "전사 4차 · 에인헤랴르"
+  kind: physical
+  cooldown: 45
+  values:
+    damage: {start: 1110, per-level: 33.3}
+  mythic: RPG_valhalla_march
+
+chosen-strike:
+  name: 선택받은 자의 일격
+  category: class
+  type: attack
+  icon: TRIDENT
+  description:
+    - "적 5명에게 하늘에서 창을 떨어뜨려 {damage}% 피해"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 4}
+  source: "전사 4차 · 에인헤랴르"
+  kind: physical
+  cooldown: 30
+  target: {type: enemy, range: 16}
+  values:
+    damage: {start: 920, per-level: 27.6}
+  mythic: RPG_chosen_strike
+
+einherjar-oath:
+  name: 에인헤랴르의 맹세
+  category: class
+  type: buff
+  icon: TOTEM_OF_UNDYING
+  description:
+    - "광폭과 보호막 15초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 4}
+  source: "전사 4차 · 에인헤랴르"
+  cooldown: 90
+  mythic: RPG_einherjar_oath
+
+rise-again:
+  name: 다시 일어서는 자
+  category: class
+  type: passive
+  icon: TOTEM_OF_UNDYING
+  description:
+    - "쓰러질 피해를 받으면 체력 1로 버티고 2초 동안 불굴"
+    - "재사용 {value}초"
+  conditions:
+    - {type: class, class: warrior}
+    - {type: class-stage, min: 4}
+  source: "전사 4차 · 에인헤랴르"
+  values:
+    value: {start: 300, end: 180}
+  effects:
+    - {type: survive, cooldown: value}
+    - {type: trigger, when: survived}
+  mythic: RPG_rise_again

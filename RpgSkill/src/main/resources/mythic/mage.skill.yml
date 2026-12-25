@@ -1,0 +1,90 @@
+# 마법사 스킬의 효과. 바꾼 뒤 /mm reload
+
+RPG_rune_arrow:
+  Skills:
+  - rpghit{shape=aim;range=22;beam=true;damage=damage;particle=ENCHANT;sound=entity.illusioner.cast_spell}
+
+RPG_lightning:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=22;radius=4;damage=damage;particle=ELECTRIC_SPARK;sound=entity.lightning_bolt.impact}
+
+RPG_frost_ring:
+  Skills:
+  - rpghit{shape=circle;radius=5;buff=sluggish:4;damage=damage;particle=SNOWFLAKE;sound=block.glass.break}
+
+RPG_blink:
+  Skills:
+  - rpgblink{distance=8;particle=PORTAL;sound=entity.enderman.teleport}
+
+RPG_concentration:
+  Skills:
+  - rpgbuff{id=insight;time=20;particle=ENCHANT;sound=block.amethyst_block.chime}
+
+RPG_hagalaz:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=22;radius=5;damage=damage;particle=SNOWFLAKE;sound=block.glass.break}
+
+RPG_thurisaz:
+  Skills:
+  - rpghit{shape=aim;range=20;radius=8;max=4;buff=bleed:5;damage=damage;particle=CRIT;sound=block.sweet_berry_bush.pick_berries}
+
+RPG_kenaz:
+  Skills:
+  - rpghit{shape=cone;range=8;angle=80;damage=damage;particle=FLAME;sound=entity.blaze.shoot}
+
+RPG_isa:
+  Skills:
+  - rpghit{shape=aim;range=22;buff=root;beam=true;damage=damage;particle=SNOWFLAKE;sound=block.glass.break}
+
+RPG_algiz:
+  Skills:
+  - rpgbuff{id=barrier;time=10;particle=ENCHANT;sound=block.amethyst_block.chime}
+
+RPG_blurring_rune:
+  Skills:
+  - rpgbuff{id=daze;time=8;to=enemies;at=aim;range=20;radius=6;particle=WITCH;sound=entity.evoker.cast_spell}
+
+RPG_thread_of_fate:
+  Skills:
+  - rpghit{shape=aim;range=22;radius=9;max=5;beam=true;damage=damage;particle=END_ROD;sound=entity.evoker.cast_spell}
+
+RPG_curse_mist:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=22;radius=6;buff=poison:5;damage=damage;particle=WITCH;sound=entity.evoker.cast_spell}
+
+RPG_warped_earth:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=22;radius=6;pull=6;buff=sluggish:5;damage=damage;particle=PORTAL;sound=entity.warden.sonic_boom}
+
+RPG_raven_flock:
+  Skills:
+  - rpghit{shape=aim;range=22;radius=9;max=6;hits=3;interval=5;damage=damage;particle=SMOKE;sound=entity.phantom.flap}
+
+RPG_soul_rend:
+  Skills:
+  - rpghit{shape=aim;range=22;crit=full;beam=true;damage=damage;particle=SOUL_FIRE_FLAME;sound=particle.soul_escape}
+
+RPG_foresight:
+  Skills:
+  - rpgbuff{id=gale;time=10;particle=ENCHANT;sound=block.amethyst_block.chime}
+  - rpgdodge{count=1;time=10}
+
+RPG_weave_fate:
+  Skills:
+  - rpgbuff{id=might+insight;time=15;to=allies;radius=12;particle=END_ROD;sound=block.beacon.activate}
+
+RPG_broken_fate:
+  Skills:
+  - rpgbuff{id=fracture;time=8;to=enemies;at=aim;range=22;radius=6;particle=WITCH;sound=entity.evoker.cast_spell}
+
+RPG_well_of_wisdom:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=25;radius=8;hits=10;interval=10;damage=damage;particle=SPLASH;sound=item.trident.riptide_3}
+
+RPG_nine_runes:
+  Skills:
+  - rpghit{shape=circle;radius=10;hits=9;interval=4;damage=damage;particle=ENCHANT;sound=entity.lightning_bolt.impact}
+
+RPG_price_of_an_eye:
+  Skills:
+  - rpgbuff{id=frenzy+insight;time=15;particle=TOTEM_OF_UNDYING;sound=block.beacon.activate}

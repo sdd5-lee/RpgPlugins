@@ -1,0 +1,96 @@
+# 궁수 스킬의 효과. 바꾼 뒤 /mm reload
+
+RPG_rapid_shot:
+  Skills:
+  - rpghit{shape=aim;range=25;hits=4;interval=3;beam=true;damage=damage;particle=CRIT;sound=entity.arrow.shoot}
+
+RPG_piercing_arrow:
+  Skills:
+  - rpghit{shape=line;range=20;radius=0.8;damage=damage;particle=CRIT;sound=entity.arrow.shoot}
+
+RPG_weak_spot:
+  Skills:
+  - rpgeffect{particle=CRIT;sound=item.crossbow.loading_end}
+  - rpghit{shape=aim;range=30;delay=20;beam=true;sound=entity.arrow.shoot;damage=damage;particle=CRIT}
+
+RPG_backstep:
+  Skills:
+  - rpgdash{distance=-7;particle=CLOUD;sound=entity.breeze.jump}
+  - rpgbuff{id=gale;time=4;particle=CLOUD}
+
+RPG_trap:
+  Skills:
+  - rpgtrap{radius=1.5;life=20;max=1;buff=root;particle=CRIT;sound=block.tripwire.attach}
+
+RPG_frost_arrow:
+  Skills:
+  - rpghit{shape=aim;range=25;buff=sluggish:6;beam=true;damage=damage;particle=SNOWFLAKE;sound=entity.arrow.shoot}
+
+RPG_blizzard_shot:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=25;radius=5;buff=sluggish:3;damage=damage;particle=SNOWFLAKE;sound=block.glass.break}
+
+RPG_split_arrow:
+  Skills:
+  - rpghit{shape=aim;range=25;radius=8;max=3;beam=true;damage=damage;particle=CRIT;sound=entity.arrow.shoot}
+
+RPG_vital_pierce:
+  Skills:
+  - rpghit{shape=aim;range=25;pierce=20;beam=true;damage=damage;particle=CRIT;sound=entity.arrow.shoot}
+
+RPG_hunters_breath:
+  Skills:
+  - rpgbuff{id=gale;time=20;particle=CLOUD;sound=entity.breeze.inhale}
+
+RPG_snow_cloak:
+  Skills:
+  - rpgbuff{id=fortitude;time=6;particle=SNOWFLAKE;sound=block.glass.break}
+  - rpgescape{radius=24}
+
+RPG_skadi_lance:
+  Skills:
+  - rpghit{shape=aim;range=28;knockback=4;beam=true;damage=damage;particle=SNOWFLAKE;sound=item.trident.throw}
+
+RPG_seeking_arrow:
+  Skills:
+  - rpghit{shape=aim;range=28;radius=9;max=5;beam=true;damage=damage;particle=END_ROD;sound=entity.arrow.shoot}
+
+RPG_viper_arrow:
+  Skills:
+  - rpghit{shape=aim;range=25;buff=poison:5;beam=true;damage=damage;particle=WITCH;sound=entity.arrow.shoot}
+
+RPG_wolf_drive:
+  Skills:
+  - rpghit{shape=aim;range=25;hits=3;interval=8;ramp=0.3;beam=true;sound=entity.arrow.shoot;damage=damage;particle=CRIT}
+
+RPG_ice_rain:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=28;radius=7;hits=6;interval=10;damage=damage;particle=SNOWFLAKE;sound=block.glass.break}
+
+RPG_tracking_mark:
+  Skills:
+  - rpgbuff{id=fracture;time=10;to=target;glow=10;particle=GLOW;sound=entity.experience_orb.pickup}
+
+RPG_winter_focus:
+  Skills:
+  - rpgbuff{id=might;time=20;particle=SNOWFLAKE;sound=block.glass.break}
+
+RPG_hunting_trail:
+  Skills:
+  - rpgbuff{id=gale;time=15;to=allies;radius=12;particle=CLOUD;sound=event.raid.horn}
+
+RPG_hunting_rhythm:
+  Skills:
+  - rpgstats{stat=attack-speed;amount=value;time=3}
+
+RPG_ull_judgement:
+  Skills:
+  - rpghit{shape=aim;range=35;crit=always;beam=true;damage=damage;particle=END_ROD;sound=entity.arrow.shoot}
+
+RPG_sky_of_arrows:
+  Skills:
+  - rpghit{shape=aim;range=30;radius=10;max=8;hits=3;interval=5;beam=true;damage=damage;particle=CRIT;sound=entity.arrow.shoot}
+
+RPG_yew_oath:
+  Skills:
+  - rpgbuff{id=frenzy+gale;time=15;particle=TOTEM_OF_UNDYING;sound=block.beacon.activate}

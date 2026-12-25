@@ -1,0 +1,469 @@
+# 궁수 스킬. 형식은 계획서 16-6의 5번에 있습니다. 바꾼 뒤 /스킬관리 다시읽기
+
+rapid-shot:
+  name: 연속 사격
+  category: class
+  type: attack
+  icon: ARROW
+  description:
+    - "한 명에게 화살 네 발을 쏘아 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 1}
+  source: "궁수 1차 · 궁수"
+  kind: physical
+  cooldown: 5
+  target: {type: enemy, range: 25}
+  values:
+    damage: {start: 230, per-level: 6.9}
+  mythic: RPG_rapid_shot
+
+piercing-arrow:
+  name: 관통 화살
+  category: class
+  type: attack
+  icon: SPECTRAL_ARROW
+  description:
+    - "20칸을 꿰뚫는 화살로 일직선에 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 1}
+  source: "궁수 1차 · 궁수"
+  kind: physical
+  cooldown: 8
+  values:
+    damage: {start: 190, per-level: 5.7}
+  mythic: RPG_piercing_arrow
+
+weak-spot:
+  name: 약점 사격
+  category: class
+  type: attack
+  icon: TARGET
+  description:
+    - "1초 겨눈 뒤 {damage}% 피해"
+    - "멈추지 않고 걸으면서 겨눌 수 있다"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 1}
+  source: "궁수 1차 · 궁수"
+  kind: physical
+  cooldown: 10
+  target: {type: enemy, range: 30}
+  values:
+    damage: {start: 350, per-level: 10.5}
+  mythic: RPG_weak_spot
+
+backstep:
+  name: 뒤로 뛰기
+  category: class
+  type: buff
+  icon: FEATHER
+  description:
+    - "뒤로 7칸 물러나고 질풍 4초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 1}
+  source: "궁수 1차 · 궁수"
+  cooldown: 12
+  mythic: RPG_backstep
+
+trap:
+  name: 덫
+  category: class
+  type: buff
+  icon: TRIPWIRE_HOOK
+  description:
+    - "덫을 놓는다"
+    - "처음 밟은 적 한 명에게 속박"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 1}
+  source: "궁수 1차 · 궁수"
+  cooldown: 18
+  mythic: RPG_trap
+
+bow-mastery:
+  name: 활 숙련
+  category: class
+  type: passive
+  icon: BOW
+  description:
+    - "공격력 +{value}%"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 1}
+  source: "궁수 1차 · 궁수"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: attack, value: value, add: percent}
+
+frost-arrow:
+  name: 얼음 화살
+  category: class
+  type: attack
+  icon: ICE
+  description:
+    - "{damage}% 피해를 주고 둔화 6초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  kind: physical
+  cooldown: 8
+  target: {type: enemy, range: 25}
+  values:
+    damage: {start: 260, per-level: 7.8}
+  mythic: RPG_frost_arrow
+
+blizzard-shot:
+  name: 눈보라 사격
+  category: class
+  type: attack
+  icon: POWDER_SNOW_BUCKET
+  description:
+    - "정한 자리 반경 5칸에 {damage}% 피해, 둔화 3초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  kind: physical
+  cooldown: 14
+  values:
+    damage: {start: 240, per-level: 7.2}
+  mythic: RPG_blizzard_shot
+
+split-arrow:
+  name: 갈라지는 화살
+  category: class
+  type: attack
+  icon: TIPPED_ARROW
+  description:
+    - "가까운 적 3명에게 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  kind: physical
+  cooldown: 9
+  target: {type: enemy, range: 25}
+  values:
+    damage: {start: 260, per-level: 7.8}
+  mythic: RPG_split_arrow
+
+vital-pierce:
+  name: 급소 꿰뚫기
+  category: class
+  type: attack
+  icon: IRON_SWORD
+  description:
+    - "{damage}% 피해"
+    - "방어 관통이 20%p 높게 계산된다"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  kind: physical
+  cooldown: 12
+  target: {type: enemy, range: 25}
+  values:
+    damage: {start: 400, per-level: 12}
+  mythic: RPG_vital_pierce
+
+hunters-breath:
+  name: 사냥꾼의 호흡
+  category: class
+  type: buff
+  icon: WIND_CHARGE
+  description:
+    - "질풍 20초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  cooldown: 40
+  mythic: RPG_hunters_breath
+
+snow-cloak:
+  name: 눈 덮인 망토
+  category: class
+  type: buff
+  icon: WHITE_WOOL
+  description:
+    - "불굴 6초"
+    - "적이 노리던 대상에서 벗어난다"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  cooldown: 45
+  mythic: RPG_snow_cloak
+
+far-sight:
+  name: 멀리 보는 눈
+  category: class
+  type: passive
+  icon: SPYGLASS
+  description:
+    - "10칸 넘게 떨어진 적에게 주는 피해 +{value}%"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  values:
+    value: {start: 2, end: 10}
+  effects:
+    - {type: damage, when: far, value: value, limit: 10}
+
+snow-steps:
+  name: 눈 위의 발걸음
+  category: class
+  type: passive
+  icon: LEATHER_BOOTS
+  description:
+    - "이동 속도 +{value}%"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 2}
+  source: "궁수 2차 · 설원 사냥꾼"
+  values:
+    value: {start: 1, end: 6}
+  effects:
+    - {type: stat, stat: move-speed, value: value}
+
+skadi-lance:
+  name: 스카디의 창화살
+  category: class
+  type: attack
+  icon: TRIDENT
+  description:
+    - "창만 한 화살로 {damage}% 피해, 뒤로 밀어낸다"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  kind: physical
+  cooldown: 12
+  target: {type: enemy, range: 28}
+  values:
+    damage: {start: 500, per-level: 15}
+  mythic: RPG_skadi_lance
+
+seeking-arrow:
+  name: 뒤쫓는 화살
+  category: class
+  type: attack
+  icon: ENDER_EYE
+  description:
+    - "적 5명을 따라가는 화살을 쏘아 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  kind: physical
+  cooldown: 14
+  target: {type: enemy, range: 28}
+  values:
+    damage: {start: 410, per-level: 12.3}
+  mythic: RPG_seeking_arrow
+
+viper-arrow:
+  name: 독사의 화살
+  category: class
+  type: attack
+  icon: SPIDER_EYE
+  description:
+    - "{damage}% 피해를 주고 맹독 5초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  kind: physical
+  cooldown: 12
+  target: {type: enemy, range: 25}
+  values:
+    damage: {start: 400, per-level: 12}
+  mythic: RPG_viper_arrow
+
+wolf-drive:
+  name: 늑대몰이 사격
+  category: class
+  type: attack
+  icon: WOLF_ARMOR
+  description:
+    - "8초 동안 같은 적을 다시 맞힐 때마다 강해지는 화살 세 발"
+    - "모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  kind: physical
+  cooldown: 15
+  target: {type: enemy, range: 25}
+  values:
+    damage: {start: 590, per-level: 17.7}
+  mythic: RPG_wolf_drive
+
+ice-rain:
+  name: 얼음비
+  category: class
+  type: attack
+  icon: BLUE_ICE
+  description:
+    - "정한 자리 반경 7칸에 3초 동안 화살이 쏟아져 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  kind: physical
+  cooldown: 22
+  values:
+    damage: {start: 490, per-level: 14.7}
+  mythic: RPG_ice_rain
+
+tracking-mark:
+  name: 추적 표시
+  category: class
+  type: buff
+  icon: GLOWSTONE_DUST
+  description:
+    - "적 한 명에게 균열 10초"
+    - "벽 너머에서도 보인다"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  cooldown: 25
+  target: {type: enemy, range: 30}
+  mythic: RPG_tracking_mark
+
+winter-focus:
+  name: 겨울의 집중
+  category: class
+  type: buff
+  icon: SNOWBALL
+  description:
+    - "괴력 20초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  cooldown: 50
+  mythic: RPG_winter_focus
+
+hunting-trail:
+  name: 사냥길
+  category: class
+  type: buff
+  icon: OAK_SAPLING
+  description:
+    - "반경 12칸의 파티원에게 질풍 15초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  cooldown: 60
+  mythic: RPG_hunting_trail
+
+hunting-rhythm:
+  name: 사냥의 리듬
+  category: class
+  type: passive
+  icon: CLOCK
+  description:
+    - "치명타가 나면 3초 동안 공격 속도 +{value}%"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  values:
+    value: {start: 3, end: 12}
+  effects:
+    - {type: trigger, when: crit}
+  mythic: RPG_hunting_rhythm
+
+frozen-target:
+  name: 얼어붙은 표적
+  category: class
+  type: passive
+  icon: PACKED_ICE
+  description:
+    - "둔화나 속박에 걸린 적에게 주는 피해 +{value}%"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 3}
+  source: "궁수 3차 · 스카디의 추적자"
+  values:
+    value: {start: 3, end: 12}
+  effects:
+    - {type: damage, when: slowed, value: value}
+
+ull-judgement:
+  name: 울르의 심판
+  category: class
+  type: attack
+  icon: NETHER_STAR
+  description:
+    - "빛나는 화살 한 발로 {damage}% 피해"
+    - "반드시 치명타"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 4}
+  source: "궁수 4차 · 울르의 명궁"
+  kind: physical
+  cooldown: 35
+  target: {type: enemy, range: 35}
+  values:
+    damage: {start: 1460, per-level: 43.8}
+  mythic: RPG_ull_judgement
+
+sky-of-arrows:
+  name: 하늘을 메운 화살
+  category: class
+  type: attack
+  icon: FIREWORK_ROCKET
+  description:
+    - "적 8명에게 화살 세 발씩, 한 명에게 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 4}
+  source: "궁수 4차 · 울르의 명궁"
+  kind: physical
+  cooldown: 40
+  target: {type: enemy, range: 30}
+  values:
+    damage: {start: 1190, per-level: 35.7}
+  mythic: RPG_sky_of_arrows
+
+yew-oath:
+  name: 주목 활의 맹세
+  category: class
+  type: buff
+  icon: BOW
+  description:
+    - "광폭과 질풍 15초"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 4}
+  source: "궁수 4차 · 울르의 명궁"
+  cooldown: 90
+  mythic: RPG_yew_oath
+
+master-archer:
+  name: 명궁
+  category: class
+  type: passive
+  icon: GOLDEN_CARROT
+  description:
+    - "치명타 확률 +{value}%"
+    - "치명타가 나면 다른 스킬의 재사용 대기가 0.3초 줄어든다"
+  conditions:
+    - {type: class, class: archer}
+    - {type: class-stage, min: 4}
+  source: "궁수 4차 · 울르의 명궁"
+  values:
+    value: {start: 2, end: 8}
+  effects:
+    - {type: stat, stat: crit-chance, value: value}
+    - {type: crit-refund, value: 0.3}

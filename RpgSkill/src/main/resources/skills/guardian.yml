@@ -1,0 +1,460 @@
+# 수호자 스킬. 형식은 계획서 16-6의 5번에 있습니다. 바꾼 뒤 /스킬관리 다시읽기
+
+shield-bash:
+  name: 방패 치기
+  category: class
+  type: attack
+  icon: SHIELD
+  description:
+    - "{damage}% 피해, 기절"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 1}
+  source: "수호자 1차 · 수호자"
+  kind: physical
+  cooldown: 10
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 240, per-level: 7.2}
+  mythic: RPG_shield_bash
+
+taunt:
+  name: 도발
+  category: class
+  type: attack
+  icon: BELL
+  description:
+    - "주변 적 5명에게 {damage}% 피해"
+    - "5초 동안 자신을 노리게 한다"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 1}
+  source: "수호자 1차 · 수호자"
+  kind: physical
+  cooldown: 12
+  values:
+    damage: {start: 150, per-level: 4.5}
+  mythic: RPG_taunt
+
+spear-thrust:
+  name: 창 찌르기
+  category: class
+  type: attack
+  icon: IRON_SWORD
+  description:
+    - "앞 5칸에 늘어선 적 2명까지 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 1}
+  source: "수호자 1차 · 수호자"
+  kind: physical
+  cooldown: 5
+  values:
+    damage: {start: 170, per-level: 5.1}
+  mythic: RPG_spear_thrust
+
+shield-wall:
+  name: 방패벽
+  category: class
+  type: buff
+  icon: IRON_BLOCK
+  description:
+    - "반경 6칸의 파티원에게 보호막 8초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 1}
+  source: "수호자 1차 · 수호자"
+  cooldown: 35
+  mythic: RPG_shield_wall
+
+endure:
+  name: 버티기
+  category: class
+  type: buff
+  icon: IRON_CHESTPLATE
+  description:
+    - "불굴 8초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 1}
+  source: "수호자 1차 · 수호자"
+  cooldown: 30
+  mythic: RPG_endure
+
+shield-mastery:
+  name: 방패 숙련
+  category: class
+  type: passive
+  icon: SHIELD
+  description:
+    - "방어력 +{value}%"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 1}
+  source: "수호자 1차 · 수호자"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: defense, value: value, add: percent}
+
+shield-throw:
+  name: 방패 던지기
+  category: class
+  type: attack
+  icon: HEART_OF_THE_SEA
+  description:
+    - "적 3명 사이를 튕기며 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  kind: physical
+  cooldown: 10
+  target: {type: enemy, range: 16}
+  values:
+    damage: {start: 280, per-level: 8.4}
+  mythic: RPG_shield_throw
+
+ground-shaker:
+  name: 땅 울리기
+  category: class
+  type: attack
+  icon: ANVIL
+  description:
+    - "주변 6칸에 {damage}% 피해, 둔화 5초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  kind: physical
+  cooldown: 14
+  values:
+    damage: {start: 240, per-level: 7.2}
+  mythic: RPG_ground_shaker
+
+push-away:
+  name: 밀어내기
+  category: class
+  type: attack
+  icon: PISTON
+  description:
+    - "{damage}% 피해를 주고 6칸 밀어낸다"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  kind: physical
+  cooldown: 12
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 350, per-level: 10.5}
+  mythic: RPG_push_away
+
+spearpoint-rain:
+  name: 창끝 세례
+  category: class
+  type: attack
+  icon: ARROW
+  description:
+    - "앞쪽 적 4명을 빠르게 찔러 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  kind: physical
+  cooldown: 9
+  values:
+    damage: {start: 260, per-level: 7.8}
+  mythic: RPG_spearpoint_rain
+
+take-the-blow:
+  name: 대신 맞기
+  category: class
+  type: buff
+  icon: TOTEM_OF_UNDYING
+  description:
+    - "파티원 한 명이 받는 피해의 30%를 8초 동안 대신 받는다"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  cooldown: 30
+  target: {type: ally, range: 15, self: false}
+  mythic: RPG_take_the_blow
+
+break-morale:
+  name: 사기 꺾기
+  category: class
+  type: buff
+  icon: WITHER_ROSE
+  description:
+    - "적 한 명에게 무력 10초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  cooldown: 20
+  target: {type: enemy, range: 12}
+  mythic: RPG_break_morale
+
+sturdy-body:
+  name: 굳센 몸
+  category: class
+  type: passive
+  icon: GOLDEN_APPLE
+  description:
+    - "최대 체력 +{value}%"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: max-health, value: value, add: percent}
+
+counterblow:
+  name: 되받아치기
+  category: class
+  type: passive
+  icon: IRON_AXE
+  description:
+    - "방패로 막은 뒤 3초 안의 첫 공격 피해 +{value}%"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 2}
+  source: "수호자 2차 · 방패지기"
+  values:
+    value: {start: 10, end: 40}
+  effects:
+    - {type: damage, when: after-block, value: value, limit: 3}
+
+rainbow-spear:
+  name: 무지개 창
+  category: class
+  type: attack
+  icon: TRIDENT
+  description:
+    - "일곱 빛깔의 창이 적 5명에게 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  kind: physical
+  cooldown: 12
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 360, per-level: 10.8}
+  mythic: RPG_rainbow_spear
+
+watchmans-strike:
+  name: 파수꾼의 일격
+  category: class
+  type: attack
+  icon: NETHERITE_AXE
+  description:
+    - "{damage}% 피해를 주고 균열 8초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  kind: physical
+  cooldown: 14
+  target: {type: enemy, range: 4.5}
+  values:
+    damage: {start: 450, per-level: 13.5}
+  mythic: RPG_watchmans_strike
+
+chain-spear:
+  name: 사슬 창
+  category: class
+  type: attack
+  icon: IRON_BARS
+  description:
+    - "적 4명을 앞으로 끌어오며 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  kind: physical
+  cooldown: 16
+  values:
+    damage: {start: 360, per-level: 10.8}
+  mythic: RPG_chain_spear
+
+hold-the-bridge:
+  name: 다리 지키기
+  category: class
+  type: attack
+  icon: PRISMARINE_WALL
+  description:
+    - "앞쪽 폭 9칸을 막는 빛의 벽을 4초 세운다"
+    - "닿은 적에게 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  kind: physical
+  cooldown: 18
+  values:
+    damage: {start: 340, per-level: 10.2}
+  mythic: RPG_hold_the_bridge
+
+piercing-gaze:
+  name: 꿰뚫는 눈빛
+  category: class
+  type: attack
+  icon: ENDER_EYE
+  description:
+    - "적 8명에게 {damage}% 피해"
+    - "6초 동안 자신을 노리게 한다"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  kind: physical
+  cooldown: 18
+  values:
+    damage: {start: 300, per-level: 9}
+  mythic: RPG_piercing_gaze
+
+cover-ally:
+  name: 동료 엄호
+  category: class
+  type: buff
+  icon: LEAD
+  description:
+    - "파티원 한 명에게 뛰어가 보호막과 철벽 8초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  cooldown: 25
+  target: {type: ally, range: 18, self: false}
+  mythic: RPG_cover_ally
+
+watchmans-vow:
+  name: 파수꾼의 맹세
+  category: class
+  type: buff
+  icon: WRITTEN_BOOK
+  description:
+    - "파티원 한 명에게 불굴 10초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  cooldown: 45
+  target: {type: ally, range: 18, self: false}
+  mythic: RPG_watchmans_vow
+
+horn-warning:
+  name: 뿔피리의 경고
+  category: class
+  type: buff
+  icon: GOAT_HORN
+  description:
+    - "반경 12칸의 파티원에게 철벽 15초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  cooldown: 60
+  mythic: RPG_horn_warning
+
+sleepless-watch:
+  name: 잠들지 않는 파수꾼
+  category: class
+  type: passive
+  icon: CLOCK
+  description:
+    - "상태 저항 +{value}%"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  values:
+    value: {start: 2, end: 12}
+  effects:
+    - {type: stat, stat: status-resist, value: value}
+
+firm-shield:
+  name: 든든한 방패
+  category: class
+  type: passive
+  icon: NETHERITE_INGOT
+  description:
+    - "자신이 거는 보호막의 시간 +{value}%"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 3}
+  source: "수호자 3차 · 비프로스트의 파수꾼"
+  values:
+    value: {start: 5, end: 30}
+  effects:
+    - {type: buff-time, buff: barrier, value: value}
+
+gjallarhorn:
+  name: 걀라르호른
+  category: class
+  type: attack
+  icon: GOAT_HORN
+  description:
+    - "뿔피리를 불어 주변 10칸에 {damage}% 피해, 기절"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 4}
+  source: "수호자 4차 · 헤임달의 방패"
+  kind: physical
+  cooldown: 45
+  values:
+    damage: {start: 890, per-level: 26.7}
+  mythic: RPG_gjallarhorn
+
+nine-waves:
+  name: 아홉 파도의 창
+  category: class
+  type: attack
+  icon: NAUTILUS_SHELL
+  description:
+    - "파도 아홉 줄기가 적 9명에게 {damage}% 피해"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 4}
+  source: "수호자 4차 · 헤임달의 방패"
+  kind: physical
+  cooldown: 30
+  values:
+    damage: {start: 920, per-level: 27.6}
+  mythic: RPG_nine_waves
+
+last-gatekeeper:
+  name: 마지막 문지기
+  category: class
+  type: buff
+  icon: NETHERITE_CHESTPLATE
+  description:
+    - "불굴과 가시갑옷 12초"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 4}
+  source: "수호자 4차 · 헤임달의 방패"
+  cooldown: 90
+  mythic: RPG_last_gatekeeper
+
+heimdalls-shield:
+  name: 헤임달의 방패
+  category: class
+  type: passive
+  icon: SHIELD
+  description:
+    - "반경 8칸의 다른 파티원이 받는 피해 −{value}%"
+    - "수호자가 여럿이어도 한 번만"
+  conditions:
+    - {type: class, class: guardian}
+    - {type: class-stage, min: 4}
+  source: "수호자 4차 · 헤임달의 방패"
+  values:
+    value: {start: 1, end: 5}
+  effects:
+    - {type: ally-guard, value: value, limit: 8}

@@ -1,0 +1,223 @@
+# 공용 스킬. 형식은 계획서 16-6의 5번에 있습니다. 바꾼 뒤 /스킬관리 다시읽기
+
+roll:
+  name: 구르기
+  category: common
+  type: buff
+  icon: LEATHER_BOOTS
+  description:
+    - "4칸 구르고 0.5초 동안 피해를 받지 않는다"
+  source: "첫 퀘스트"
+  cooldown: 8
+  mythic: RPG_roll
+
+first-aid:
+  name: 응급 처치
+  category: common
+  type: buff
+  icon: PAPER
+  description:
+    - "2초 동안 멈춰 최대 체력의 {heal}%를 회복한다"
+    - "맞으면 끊긴다"
+  source: "시작마을 상점"
+  cooldown: 30
+  values:
+    heal: {start: 15, per-level: 0.45}
+  mythic: RPG_first_aid
+
+sprint:
+  name: 전력 질주
+  category: common
+  type: buff
+  icon: SUGAR
+  description:
+    - "질풍 8초"
+    - "공격하면 풀린다"
+  source: "시작마을 상점"
+  cooldown: 30
+  mythic: RPG_sprint
+
+mark:
+  name: 표식
+  category: common
+  type: buff
+  icon: TARGET
+  description:
+    - "한 대상이 8초 동안 받는 피해 +10%"
+    - "여러 명이 걸어도 한 번만 적용된다"
+  source: "미드가르드 정예"
+  cooldown: 25
+  target: {type: enemy, range: 20}
+  mythic: RPG_mark
+
+high-jump:
+  name: 높이 뛰기
+  category: common
+  type: buff
+  icon: RABBIT_FOOT
+  description:
+    - "위로 5칸 뛰어오르고 이번 낙하 피해를 받지 않는다"
+  source: "시작마을 퀘스트"
+  cooldown: 12
+  mythic: RPG_high_jump
+
+grapple:
+  name: 갈고리
+  category: common
+  type: buff
+  icon: FISHING_ROD
+  description:
+    - "12칸 안의 벽이나 땅으로 날아간다"
+  source: "알브헤임 정예"
+  cooldown: 15
+  mythic: RPG_grapple
+
+catch-breath:
+  name: 숨 고르기
+  category: common
+  type: buff
+  icon: WIND_CHARGE
+  description:
+    - "자신에게 재생 10초"
+  source: "알브헤임 상점"
+  cooldown: 45
+  mythic: RPG_catch_breath
+
+stone-throw:
+  name: 돌팔매
+  category: common
+  type: attack
+  icon: COBBLESTONE
+  description:
+    - "{damage}% 피해, 침묵 2초"
+  source: "미드가르드 퀘스트"
+  cooldown: 18
+  target: {type: enemy, range: 20}
+  values:
+    damage: {start: 100, per-level: 3}
+  mythic: RPG_stone_throw
+
+powder-keg:
+  name: 화약통
+  category: common
+  type: attack
+  icon: TNT
+  description:
+    - "던진 자리 반경 4칸에 {damage}% 피해"
+  source: "니다벨리르 상점"
+  cooldown: 20
+  values:
+    damage: {start: 200, per-level: 6}
+  mythic: RPG_powder_keg
+
+dwarven-bulwark:
+  name: 드워프의 방벽
+  category: common
+  type: buff
+  icon: DEEPSLATE_BRICKS
+  description:
+    - "자신에게 보호막 8초"
+  source: "니다벨리르 정예"
+  cooldown: 40
+  mythic: RPG_dwarven_bulwark
+
+break-free:
+  name: 묶인 것 끊기
+  category: common
+  type: buff
+  icon: SHEARS
+  description:
+    - "자신의 둔화, 속박, 침묵을 푼다"
+    - "침묵 중에도 쓸 수 있다"
+  ignore-silence: true
+  source: "바나헤임 퀘스트"
+  cooldown: 40
+  mythic: RPG_break_free
+
+mud-splash:
+  name: 진흙 뿌리기
+  category: common
+  type: buff
+  icon: MUD
+  description:
+    - "앞쪽 부채꼴 5칸의 적에게 둔화 6초"
+  source: "바나헤임 정예"
+  cooldown: 20
+  mythic: RPG_mud_splash
+
+campfire:
+  name: 모닥불
+  category: common
+  type: buff
+  icon: CAMPFIRE
+  description:
+    - "전투 중이 아닐 때 불을 피운다"
+    - "반경 5칸의 유저가 20초 동안 1초마다 불을 피운 유저 최대 체력의 {heal}%씩 회복한다"
+  cast-conditions:
+    - {type: not-in-combat}
+  source: "니플헤임 상점"
+  cooldown: 90
+  values:
+    heal: {start: 3, per-level: 0.09}
+  mythic: RPG_campfire
+
+play-dead:
+  name: 죽은 척하기
+  category: common
+  type: buff
+  icon: SKELETON_SKULL
+  description:
+    - "3초 동안 움직이지 않으면 일반 몬스터가 더 노리지 않는다"
+  source: "니플헤임 정예"
+  cooldown: 60
+  mythic: RPG_play_dead
+
+hel-touch:
+  name: 저승의 손길
+  category: common
+  type: attack
+  icon: WITHER_ROSE
+  description:
+    - "{damage}% 피해"
+    - "준 피해의 30%를 회복한다"
+  source: "헬 정예"
+  cooldown: 25
+  target: {type: enemy, range: 5}
+  values:
+    damage: {start: 150, per-level: 4.5}
+  mythic: RPG_hel_touch
+
+war-horn:
+  name: 뿔나팔
+  category: common
+  type: buff
+  icon: GOAT_HORN
+  description:
+    - "반경 10칸의 파티원에게 철벽 10초"
+  source: "요툰헤임 퀘스트"
+  cooldown: 75
+  mythic: RPG_war_horn
+
+mountain-echo:
+  name: 산울림
+  category: common
+  type: attack
+  icon: POINTED_DRIPSTONE
+  description:
+    - "주변 5칸에 {damage}% 피해를 주고 3칸 밀어낸다"
+  source: "요툰헤임 정예"
+  cooldown: 30
+  values:
+    damage: {start: 150, per-level: 4.5}
+  mythic: RPG_mountain_echo
+
+burning-spirit:
+  name: 타오르는 투지
+  category: common
+  type: buff
+  icon: BLAZE_POWDER
+  description:
+    - "자신에게 광폭 10초"
+  source: "무스펠헤임 정예"
+  cooldown: 75
+  mythic: RPG_burning_spirit

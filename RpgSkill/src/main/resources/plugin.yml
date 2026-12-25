@@ -1,0 +1,23 @@
+name: RpgSkill
+version: '${version}'
+main: org.rpg.rpgSkill.RpgSkill
+api-version: '1.21'
+depend: [RpgStat, RpgCore]
+softdepend: [MythicMobs]
+
+commands:
+  스킬:
+    description: "스킬을 보고, 장착하고, 강화합니다."
+    usage: "/스킬"
+    permission: rpgskill.use
+  스킬관리:
+    description: "유저의 스킬을 확인하고 관리합니다."
+    usage: "/스킬관리 도움말"
+    permission: rpgskill.admin
+permissions:
+  rpgskill.use:
+    description: "스킬 창을 열 수 있는 권한입니다."
+    default: true
+  rpgskill.admin:
+    description: "RpgSkill의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op
