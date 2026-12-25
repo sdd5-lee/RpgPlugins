@@ -14,7 +14,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 | EconomyCorePlugin | - | `IEconomyProvider` 인터페이스, 타이머, PlaceholderAPI |
 | BankSystem | EconomyCorePlugin | 돈, 수표. 실제 잔액을 가짐 |
 | EconomyShop | EconomyCorePlugin | GUI 상점 |
-| TeamPlugin | - | 팀, 팀데스매치. 파티로 개조할 후보 |
+| TeamPlugin | RpgCore | 파티. 초대, 파티 찾기, 점수판. 다른 모듈은 `PartyApi`를 쓴다 |
 | RpgStat | - | 스탯, 레벨 포인트, 데미지 공식, 버프와 보스전 디버프 |
 | RpgCore | RpgStat, EconomyCorePlugin (둘 다 없어도 켜짐) | 유저 데이터, 조건과 보상, 한 번만 주기, 안전 지급과 보관함, 전투 중 확인, 공용 창 |
 | UtilityCore | BankSystem, Jobs, RpgStat | 커스텀 인챈트, 랜덤상자, 도감, 보상테이블, 명령어블럭, 귀환권 |
