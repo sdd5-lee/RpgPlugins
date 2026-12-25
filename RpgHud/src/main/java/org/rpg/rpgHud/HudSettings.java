@@ -9,21 +9,19 @@ import java.util.function.Consumer;
 public record HudSettings(Pack pack, boolean playerBar, boolean buffIcons, boolean buffNotice,
                           boolean monsterBar, int monsterBarSeconds, boolean targetBar, int lookRange, int targetSeconds) {
 
-    public static final int DEFAULT_PORT = 25566;
     public static final String DEFAULT_MESSAGE = "체력바와 버프 그림이 들어 있습니다. 받아 주세요!";
 
     /**
-     * @param address 유저가 받을 주소. 비어 있으면 접속할 때 적은 주소
+     * @param address 유저가 받을 이 서버의 주소와 포트. 비어 있으면 유저가 접속할 때 쓴 것
      * @param url     다른 곳에 올린 파일의 주소. 비어 있으면 이 서버가 내려 준다
      */
-    public record Pack(boolean send, boolean required, int port, String address, String url, String message) {
+    public record Pack(boolean send, boolean required, String address, String url, String message) {
     }
 
     /** @param problems 잘못된 값의 설명을 받는다. 그 값은 기본값을 쓴다 */
     public static HudSettings read(ConfigurationSection yaml, Consumer<String> problems) {
         return new HudSettings(
                 new Pack(yaml.getBoolean("pack.send", true), yaml.getBoolean("pack.required", false),
-                        number(yaml, "pack.port", DEFAULT_PORT, 1, 65535, problems),
                         address(yaml.getString("pack.address", "").strip(), problems),
                         url(yaml.getString("pack.url", "").strip(), problems),
                         yaml.getString("pack.message", DEFAULT_MESSAGE)),
@@ -34,8 +32,8 @@ public record HudSettings(Pack pack, boolean playerBar, boolean buffIcons, boole
     }
 
     private static String address(String text, Consumer<String> problems) {
-        if (text.isEmpty() || text.matches("[A-Za-z0-9.-]+")) return text;
-        problems.accept("pack.address: 포트와 http:// 없이 주소만 적어야 해서 쓰지 않습니다: " + text);
+        if (text.isEmpty() || text.matches("[A-Za-z0-9.-]+:\\d{1,5}")) return text;
+        problems.accept("pack.address: play.example.com:25565처럼 주소와 포트만 적어야 해서 쓰지 않습니다: " + text);
         return "";
     }
 

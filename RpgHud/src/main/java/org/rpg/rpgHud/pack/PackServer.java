@@ -1,60 +1,62 @@
 package org.rpg.rpgHud.pack;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
+import io.netty.channel.Channel;
 
-import java.io.IOException;
-import java.io.OutputStream;
-import java.net.InetSocketAddress;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 
-/** 리소스팩 파일 하나만 내려 주는 작은 웹 서버. */
+/**
+ * 마인크래프트 서버의 포트로 리소스팩을 함께 내려 준다. 서버에 들어올 수 있는 유저는 리소스팩도 받을 수 있어서,
+ * 공유기에서 포트를 더 열지 않아도 된다. Paper에만 있는 기능이라 이름으로 찾는다.
+ */
 final class PackServer {
 
-    private static final int THREADS = 8;
-    /** 요청을 보내다 만 연결을 끊는 시간(초). JDK의 웹 서버가 처음 켜질 때 읽는다. */
-    private static final String REQUEST_TIME = "sun.net.httpserver.maxReqTime";
+    private static final String NETWORK = "io.papermc.paper.network.";
+    private static final String KEY = "rpghud:pack";
 
-    private final HttpServer server;
-    private final ExecutorService threads;
-
-    PackServer(int port) throws IOException {
-        if (System.getProperty(REQUEST_TIME) == null) System.setProperty(REQUEST_TIME, "10");
-        server = HttpServer.create(new InetSocketAddress(port), 0);
-        threads = Executors.newFixedThreadPool(THREADS, task -> {
-            Thread thread = new Thread(task, "RpgHud 리소스팩");
-            thread.setDaemon(true);
-            return thread;
-        });
-        server.setExecutor(threads);
-        server.createContext("/", exchange -> answer(exchange, null));
-        server.start();
+    /** 네트워크 스레드가 읽는다. */
+    private record File(String path, byte[] data) {
     }
+
+    private volatile File file;
+    private Method remove;
+    private Object key;
 
     /** @param path /로 시작하는 주소 */
-    void serve(String path, byte[] file) {
-        server.createContext(path, exchange -> answer(exchange, exchange.getRequestURI().getPath().equals(path) ? file : null));
+    void serve(String path, byte[] data) {
+        file = new File(path, data);
     }
 
-    private static void answer(HttpExchange exchange, byte[] file) throws IOException {
-        try (exchange) {
-            boolean head = exchange.getRequestMethod().equals("HEAD");
-            if (file == null || !head && !exchange.getRequestMethod().equals("GET")) {
-                exchange.sendResponseHeaders(404, -1);
-                return;
-            }
-            exchange.getResponseHeaders().set("Content-Type", "application/zip");
-            exchange.sendResponseHeaders(200, head ? -1 : file.length);
-            if (head) return;
-            try (OutputStream body = exchange.getResponseBody()) {
-                body.write(file);
-            }
-        }
+    /** @throws ReflectiveOperationException Paper가 아니거나 이 기능이 바뀌었으면 */
+    void start() throws ReflectiveOperationException {
+        Class<?> holder = Class.forName(NETWORK + "ChannelInitializeListenerHolder");
+        Class<?> listener = Class.forName(NETWORK + "ChannelInitializeListener");
+        Class<?> keyType = Class.forName("net.kyori.adventure.key.Key");
+        key = keyType.getMethod("key", String.class).invoke(null, KEY);
+        remove = holder.getMethod("removeListener", keyType);
+        Object handler = Proxy.newProxyInstance(listener.getClassLoader(), new Class<?>[]{listener}, (proxy, method, args) -> {
+            if (method.getDeclaringClass() == Object.class) return answer(proxy, method, args);
+            ((Channel) args[0]).pipeline().addFirst(KEY, new PackHandler(this::find));
+            return null;
+        });
+        holder.getMethod("addListener", keyType, listener).invoke(null, key, handler);
     }
 
-    void stop() {
-        server.stop(0);
-        threads.shutdownNow();
+    /** 지도에 넣고 빼는 데 필요한 기본 메서드. */
+    private static Object answer(Object proxy, Method method, Object[] args) {
+        return switch (method.getName()) {
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            default -> KEY;
+        };
+    }
+
+    private byte[] find(String path) {
+        File now = file;
+        return now != null && now.path().equals(path) ? now.data() : null;
+    }
+
+    void stop() throws ReflectiveOperationException {
+        remove.invoke(null, key);
     }
 }

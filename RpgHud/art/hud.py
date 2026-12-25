@@ -44,11 +44,10 @@ def column(name, height):
     return image
 
 
-def pieces(name, height, widths=PIECES):
-    """너비가 다른 조각을 한 줄에 하나씩 넣은 그림."""
-    cell = max(widths) * 2
-    sheet = Image.new("RGBA", (cell, height * len(widths)))
-    strip = column(name, height)
+def pieces(strip, widths=PIECES):
+    """너비가 다른 조각을 한 줄에 하나씩 넣은 그림. strip은 세로로 자른 한 줄."""
+    height = strip.height
+    sheet = Image.new("RGBA", (max(widths) * 2, height * len(widths)))
     for row, width in enumerate(widths):
         sheet.paste(strip.resize((width * 2, height)), (0, row * height))
     return sheet
@@ -82,16 +81,23 @@ def health_bar():
     pen.circle(5.0, 5.4, 1.2, (255, 235, 235), 0)
     save(pen.image.resize((30, 30), Image.LANCZOS), HUD / "health_heart.png")
     for name in ("health", "danger", "trail", "heal"):
-        save(pieces(name, 16), HUD / f"health_{name}.png")
-    save(pieces("shield", 6), HUD / "health_shield.png")
+        save(pieces(column(name, 16)), HUD / f"health_{name}.png")
+    save(pieces(column("shield", 6)), HUD / "health_shield.png")
 
 
 def monster_bar():
-    # 64x8칸. 안쪽은 60x4칸
-    save(panel(128, 16, (190, 190, 200), (90, 90, 104), 3), HUD / "monster_frame.png")
-    save(panel(128, 16, (255, 206, 90), (150, 96, 20), 3), HUD / "elite_frame.png")
-    for name in ("health", "elite", "trail"):
-        save(pieces(name, 8, PIECES[:-1]), HUD / f"monster_{name}.png")
+    """64x8칸. 월드에 떠 있는 글자는 그림을 겹치면 어느 것이 앞인지 정해지지 않으므로, 테두리까지 든 조각을 옆으로 잇는다."""
+    kinds = {"monster": (panel(128, 16, (190, 190, 200), (90, 90, 104), 3), "health"),
+             "elite": (panel(128, 16, (255, 206, 90), (150, 96, 20), 3), "elite")}
+    for kind, (frame, color) in kinds.items():
+        save(frame.crop((0, 0, 4, 16)), HUD / f"{kind}_left.png")
+        save(frame.crop((124, 0, 128, 16)), HUD / f"{kind}_right.png")
+        empty = frame.crop((64, 0, 65, 16))
+        for name, fill in (("empty", None), ("health", color), ("trail", "trail")):
+            strip = empty.copy()
+            if fill:
+                strip.paste(column(fill, 8), (0, 4))
+            save(pieces(strip, PIECES[:-1]), HUD / f"{kind}_{name}.png")
 
 
 DIGITS = {

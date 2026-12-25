@@ -74,11 +74,12 @@ public final class TargetHud implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDamage(RpgDamageAppliedEvent event) {
         if (!settings.targetBar() || event.getAttacker() == null) return;
-        if (event.getAttacker() instanceof Player player) fought(player, event.getVictim(), true);
+        // 지속 피해나 광역의 추가 피해가 들어올 때마다 상대가 바뀌지 않게 한다
+        if (event.getAttacker() instanceof Player player) fought(player, event.getVictim(), event.isTriggerEffects());
         if (event.getVictim() instanceof Player player) fought(player, event.getAttacker(), false);
     }
 
-    /** @param attacked 유저가 때렸으면 true. 맞기만 했으면 싸우던 상대를 바꾸지 않는다 */
+    /** @param attacked 유저가 직접 때렸으면 true. 아니면 싸우던 상대를 바꾸지 않는다 */
     private void fought(Player player, LivingEntity mob, boolean attacked) {
         if (!monsters.isShown(mob)) return;
         View view = views.computeIfAbsent(player.getUniqueId(), id -> new View());
@@ -108,7 +109,7 @@ public final class TargetHud implements Listener {
 
     private LivingEntity choose(Player player, View view) {
         if (player.isDead()) return null;
-        LivingEntity looked = settings.lookRange() == 0 ? null : lookedAt(player);
+        LivingEntity looked = settings.lookRange() == 0 || !monsters.hasRpg() ? null : lookedAt(player);
         if (looked != null) return looked;
         boolean fighting = view.fought != null && time < view.foughtUntil && view.fought.isValid() && view.fought.getWorld().equals(player.getWorld());
         if (!fighting) view.fought = null;

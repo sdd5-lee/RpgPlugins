@@ -22,6 +22,11 @@ public final class Monsters {
         return !(entity instanceof Player) && !(entity instanceof ArmorStand) && !entity.getPersistentDataContainer().has(OWN_BAR, PersistentDataType.BYTE);
     }
 
+    /** RPG 몬스터가 나오는 서버인지. */
+    boolean hasRpg() {
+        return mobs;
+    }
+
     boolean isRpg(LivingEntity entity) {
         return mobs && Link.find(entity) != null;
     }

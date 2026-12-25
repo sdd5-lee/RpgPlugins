@@ -103,14 +103,22 @@ public final class HudPainter {
     public static final int MONSTER_WIDTH = 60;
     private static final int MONSTER_BORDER = 2;
 
-    /** @param fill  남은 체력. 0부터 {@value #MONSTER_WIDTH}까지 */
+    /**
+     * 떠 있는 글자는 그림을 겹치면 어느 것이 앞에 보일지 정해지지 않으므로 옆으로만 잇는다.
+     *
+     * @param fill  남은 체력. 0부터 {@value #MONSTER_WIDTH}까지
+     * @param trail 방금 잃은 체력의 끝. fill 이상
+     */
     public String monsterBar(boolean elite, int fill, int trail) {
+        Sprites.MonsterBar bar = elite ? sprites.elite : sprites.monster;
         // 클라이언트가 떠 있는 글자를 가운데에서 오른쪽으로 한 칸 밀어 그리므로 한 칸 왼쪽에 놓는다
-        int frame = -1;
-        int inside = frame + MONSTER_BORDER;
-        Canvas canvas = new Canvas(sprites.glyphs, 0).put(frame, elite ? sprites.eliteFrame : sprites.monsterFrame);
-        Sprites.fill(canvas, elite ? sprites.eliteFill : sprites.monsterFill, inside, inside + fill);
-        Sprites.fill(canvas, sprites.monsterTrail, inside + fill, inside + trail);
-        return canvas.move(MONSTER_WIDTH + 2 * MONSTER_BORDER).text();
+        int left = -1;
+        int inside = left + MONSTER_BORDER;
+        int right = inside + MONSTER_WIDTH;
+        Canvas canvas = new Canvas(sprites.glyphs, 0).put(left, bar.left());
+        Sprites.fill(canvas, bar.health(), inside, inside + fill);
+        Sprites.fill(canvas, bar.trail(), inside + fill, inside + trail);
+        Sprites.fill(canvas, bar.empty(), inside + trail, right);
+        return canvas.put(right, bar.right()).move(MONSTER_WIDTH + 2 * MONSTER_BORDER).text();
     }
 }

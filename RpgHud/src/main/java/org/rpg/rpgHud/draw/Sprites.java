@@ -29,8 +29,6 @@ public final class Sprites {
     static final int ICON_SIZE = 16;
     static final int SHADES = 13;
     private static final int LABEL_TOP = 23;
-    /** 얇은 채움을 글이 시작하는 곳보다 너무 위에 놓을 수 없어서 조금 내린다. */
-    private static final int MONSTER_TOP = 2;
     private static final String NUMBERS = "0123456789,/+";
     private static final String LABELS = "0123456789m/+";
 
@@ -56,11 +54,12 @@ public final class Sprites {
     final char blink;
     final char[] tiers = new char[3];
 
-    final char monsterFrame;
-    final char eliteFrame;
-    final char[] monsterFill;
-    final char[] eliteFill;
-    final char[] monsterTrail;
+    /** 몬스터 머리 위 체력바의 조각. 테두리까지 들어 있어서 겹치지 않고 옆으로 잇는다. */
+    record MonsterBar(char left, char[] health, char[] trail, char[] empty, char right) {
+    }
+
+    final MonsterBar monster;
+    final MonsterBar elite;
 
     /**
      * @param bundled  플러그인에 든 리소스팩
@@ -80,11 +79,8 @@ public final class Sprites {
         blink = hud("icon_blink", ICON_SIZE, ICON_TOP);
         for (int i = 0; i < tiers.length; i++) tiers[i] = hud("icon_tier_" + (i + 1), ICON_SIZE, ICON_TOP);
 
-        monsterFrame = hud("monster_frame", 8, MONSTER_TOP);
-        eliteFrame = hud("elite_frame", 8, MONSTER_TOP);
-        monsterFill = pieces("monster_health", 4, MONSTER_TOP + 2, PIECES.length - 1);
-        eliteFill = pieces("monster_elite", 4, MONSTER_TOP + 2, PIECES.length - 1);
-        monsterTrail = pieces("monster_trail", 4, MONSTER_TOP + 2, PIECES.length - 1);
+        monster = monsterBar("monster");
+        elite = monsterBar("elite");
 
         for (String path : bundled.keySet()) {
             if (path.startsWith(ICONS) && path.endsWith(".png")) {
@@ -118,6 +114,12 @@ public final class Sprites {
 
     private Icon icon(String texture, BufferedImage image) {
         return new Icon(glyphs.add(new Art(texture, ICON_SIZE, ICON_TOP), image)[0], glyphs.add(new Art(texture, 9, -1), image)[0]);
+    }
+
+    private MonsterBar monsterBar(String kind) throws IOException {
+        int count = PIECES.length - 1;
+        return new MonsterBar(hud(kind + "_left", 8, 0), pieces(kind + "_health", 8, 0, count), pieces(kind + "_trail", 8, 0, count),
+                pieces(kind + "_empty", 8, 0, count), hud(kind + "_right", 8, 0));
     }
 
     private char hud(String name, int height, int top) throws IOException {

@@ -69,7 +69,7 @@ public final class RpgHud extends JavaPlugin implements Listener {
             List<String> problems = new ArrayList<>();
             Sprites sprites = readSprites(problems);
             problems.forEach(getLogger()::warning);
-            pack = new PackService(getLogger(), settings.pack(), write(sprites));
+            pack = new PackService(this, settings.pack(), write(sprites));
             screen = new Screen(new HudPainter(sprites, widths), pack::hasPack);
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "리소스팩을 만들 수 없어 플러그인을 끕니다.", e);
@@ -185,8 +185,7 @@ public final class RpgHud extends JavaPlugin implements Listener {
                 Fields.toggle("pack.send", "리소스팩 보내기", true, "끄면 모두 글자로 보입니다."),
                 Fields.toggle("pack.required", "리소스팩을 꼭 받게 하기", false, "켜면 받지 않은 유저는 들어올 수 없습니다.",
                         "밖에서 접속하는 유저가 잘 받는지", "확인한 뒤에 켜 주세요."),
-                Fields.typed("pack.port", "리소스팩 포트(TCP)", HudSettings.DEFAULT_PORT, 1, 65535, "밖에서 접속하는 유저가 있으면", "공유기에서 이 포트도 열어야 합니다."),
-                Fields.text("pack.address", "리소스팩 주소", "", "비워 두면 유저가 접속할 때", "적은 서버 주소를 씁니다."),
+                Fields.text("pack.address", "리소스팩을 받을 서버 주소", "", "비워 두면 유저가 접속할 때 쓴 주소를 씁니다.", "예: play.example.com:25565"),
                 Fields.text("pack.url", "다른 곳에 올린 주소", "", "plugins/RpgHud/rpg-pack.zip을", "다른 곳에 올렸을 때만 적습니다."),
                 Fields.text("pack.message", "받을 때 보이는 말", HudSettings.DEFAULT_MESSAGE));
     }
