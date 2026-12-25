@@ -6,6 +6,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.farmPlugin.teamPlugin.api.PartyApi;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.Reward;
 import org.rpg.rpgCore.api.RpgCoreApi;
@@ -20,6 +21,7 @@ import org.rpg.rpgSkill.command.SkillCommand;
 import org.rpg.rpgSkill.hotbar.HotbarListener;
 import org.rpg.rpgSkill.item.SkillBooks;
 import org.rpg.rpgSkill.link.ItemLink;
+import org.rpg.rpgSkill.link.PartyAllies;
 import org.rpg.rpgSkill.link.RpgItemLink;
 import org.rpg.rpgSkill.listener.CombatListener;
 import org.rpg.rpgSkill.listener.PlayerListener;
@@ -77,6 +79,7 @@ public final class RpgSkill extends JavaPlugin {
 
         ItemLink items = connectItems();
         Targets targets = new Targets();
+        connectParty(targets);
         effects = new TimedEffects(stats);
         CombatListener combat = new CombatListener(this, stats, effects, targets, items);
         SkillActions actions = new SkillActions(this, stats, targets, effects, combat);
@@ -159,6 +162,13 @@ public final class RpgSkill extends JavaPlugin {
         if (!getServer().getPluginManager().isPluginEnabled("RpgItem")) return ItemLink.NONE;
         RpgItemApi api = getServer().getServicesManager().load(RpgItemApi.class);
         return api == null ? ItemLink.NONE : new RpgItemLink(api);
+    }
+
+    /** 파티 플러그인이 없으면 주변의 모든 유저가 동료다. */
+    private void connectParty(Targets targets) {
+        if (!getServer().getPluginManager().isPluginEnabled("TeamPlugin")) return;
+        PartyApi api = getServer().getServicesManager().load(PartyApi.class);
+        if (api != null) targets.setAllyCheck(new PartyAllies(api));
     }
 
     // ==========================================
