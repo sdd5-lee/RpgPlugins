@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -155,6 +156,15 @@ public final class Fields {
 
     /** @param fallback 적지 않았을 때의 값. null이면 꼭 적어야 하는 값 */
     public static Field text(String path, String name, String fallback, String... help) {
+        return text(path, name, fallback, null, help);
+    }
+
+    /** 꼭 있어야 하는 글자. {@code first}는 새로 만들 때 넣는 값이다. */
+    public static Field required(String path, String name, String first, String... help) {
+        return text(path, name, null, first, help);
+    }
+
+    private static Field text(String path, String name, String fallback, String first, String... help) {
         return new ValueField(path, name, help) {
             @Override
             String value(ConfigurationSection now) {
@@ -177,6 +187,16 @@ public final class Fields {
                 String question = name + "에 넣을 글자를 입력하세요." + (fallback == null ? "" : " 비우려면 '" + NOTHING + "'을 입력하세요.");
                 menu.ask(player, question, text -> menu.node().change(section ->
                         section.set(path, fallback != null && text.equals(NOTHING) ? "" : text)));
+            }
+
+            @Override
+            protected void fill(ConfigurationSection draft) {
+                complete(draft);
+            }
+
+            @Override
+            protected void complete(ConfigurationSection section) {
+                if (first != null && !section.contains(path)) section.set(path, first);
             }
         };
     }
@@ -221,6 +241,19 @@ public final class Fields {
      * @param options  파일에 적는 이름과 보여 줄 이름
      */
     public static Field choice(String path, String name, String fallback, Supplier<Map<String, String>> options, String... help) {
+        return choice(path, name, fallback, options, SettingsMenu::change, help);
+    }
+
+    /** 고른 값에 따라 창의 다른 칸이 바뀌는 것. 바꾸면 새 종류에 꼭 필요한 값을 함께 채운다. */
+    public static Field kind(String path, String name, String fallback, Supplier<Map<String, String>> options, String... help) {
+        return choice(path, name, fallback, options, SettingsMenu::changeKind, help);
+    }
+
+    private interface Change {
+        void apply(SettingsMenu menu, Player player, Consumer<ConfigurationSection> edit);
+    }
+
+    private static Field choice(String path, String name, String fallback, Supplier<Map<String, String>> options, Change change, String... help) {
         return new ValueField(path, name, help) {
             @Override
             String value(ConfigurationSection now) {
@@ -250,20 +283,65 @@ public final class Fields {
 
             @Override
             protected void click(SettingsMenu menu, Player player, ClickType click) {
-                List<String> ids = List.copyOf(options.get().keySet());
+                List<String> ids = new ArrayList<>(options.get().keySet()); // 아직 고르지 않았으면 null을 찾는다
                 if (ids.isEmpty()) throw new IllegalArgumentException("고를 수 있는 것이 없습니다.");
                 if (ids.size() > MAX_CYCLE) {
-                    new ChoiceMenu(menu.plugin(), "§8" + name, options.get(), id -> menu.change(player, section -> section.set(path, id)),
+                    new ChoiceMenu(menu.plugin(), "§8" + name, options.get(), id -> change.apply(menu, player, section -> section.set(path, id)),
                             menu.returnTo(player)).open(player);
                     return;
                 }
-                menu.change(player, section -> section.set(path,
+                change.apply(menu, player, section -> section.set(path,
                         ids.get(Math.floorMod(ids.indexOf(section.getString(path, fallback)) + (click.isRightClick() ? -1 : 1), ids.size()))));
             }
 
             @Override
             protected void fill(ConfigurationSection draft) {
                 if (fallback != null && !draft.contains(path)) draft.set(path, fallback);
+            }
+
+            @Override
+            protected void complete(ConfigurationSection section) {
+                Map<String, String> all = options.get();
+                if (!all.isEmpty() && !all.containsKey(section.getString(path, fallback))) section.set(path, all.keySet().iterator().next());
+            }
+        };
+    }
+
+    /** 목록에서 고르거나 직접 적는 글자. 목록에 없는 것도 쓸 수 있을 때 쓴다. */
+    public static Field suggest(String path, String name, String fallback, Supplier<Map<String, String>> options, String... help) {
+        return new ValueField(path, name, help) {
+            @Override
+            String value(ConfigurationSection now) {
+                String value = now.getString(path, fallback);
+                return value == null ? "§c골라 주세요" : value.isEmpty() ? "§7" + NOTHING : options.get().getOrDefault(value, value);
+            }
+
+            @Override
+            Material material(ConfigurationSection now) {
+                return Material.COMPASS;
+            }
+
+            @Override
+            List<String> controls() {
+                return List.of("§8클릭: 목록에서 고르기", "§8Q: 직접 입력" + (fallback == null ? "" : " · F: 비우기"));
+            }
+
+            @Override
+            protected void click(SettingsMenu menu, Player player, ClickType click) {
+                if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
+                    menu.ask(player, name + "에 넣을 글자를 입력하세요.", text -> menu.node().change(section -> section.set(path, text)));
+                } else if (click == ClickType.SWAP_OFFHAND) {
+                    if (fallback != null) menu.change(player, section -> section.set(path, null));
+                } else {
+                    new ChoiceMenu(menu.plugin(), "§8" + name, options.get(), id -> menu.change(player, section -> section.set(path, id)),
+                            menu.returnTo(player)).open(player);
+                }
+            }
+
+            @Override
+            protected void complete(ConfigurationSection section) {
+                Map<String, String> all = options.get();
+                if (fallback == null && !section.contains(path) && !all.isEmpty()) section.set(path, all.keySet().iterator().next());
             }
         };
     }
@@ -579,8 +657,14 @@ public final class Fields {
         return button(icon, name, now -> List.of(), (menu, player) -> open.accept(player, menu.returnTo(player)), help);
     }
 
-    private static Field button(Material icon, String name, Function<ConfigurationSection, List<String>> summary,
-                                BiConsumer<SettingsMenu, Player> open, String... help) {
+    /**
+     * 모듈이 만든 창을 여는 버튼.
+     *
+     * @param summary 버튼에 보여 줄 지금 값
+     * @param open    {@link SettingsMenu#node}의 값을 고치는 창을 연다. 뒤로 갈 때는 {@link SettingsMenu#returnTo}를 쓴다
+     */
+    public static Field button(Material icon, String name, Function<ConfigurationSection, List<String>> summary,
+                               BiConsumer<SettingsMenu, Player> open, String... help) {
         return new Field() {
             @Override
             protected ItemStack icon(ConfigurationSection now) {

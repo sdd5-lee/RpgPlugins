@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
@@ -51,7 +52,7 @@ public final class SkillService implements RpgSkillApi {
     private final Plugin plugin;
     private final RpgCoreApi core;
     private final RpgStatApi stats;
-    private final Settings settings;
+    private Settings settings;
     private final Targets targets;
     private final ItemLink items;
     private final Map<UUID, SkillData> players = new HashMap<>();
@@ -64,15 +65,12 @@ public final class SkillService implements RpgSkillApi {
     /** 장착이나 레벨이 바뀌었을 때 핫바의 아이콘을 다시 그린다. */
     private Consumer<Player> onChange = player -> { };
 
-    public SkillService(Plugin plugin, RpgCoreApi core, RpgStatApi stats, Settings settings, Targets targets, ItemLink items,
-                        SkillRegistry registry) {
+    public SkillService(Plugin plugin, RpgCoreApi core, RpgStatApi stats, Targets targets, ItemLink items) {
         this.plugin = plugin;
         this.core = core;
         this.stats = stats;
-        this.settings = settings;
         this.targets = targets;
         this.items = items;
-        this.registry = registry;
     }
 
     public void setEngine(SkillEngine engine) {
@@ -91,24 +89,47 @@ public final class SkillService implements RpgSkillApi {
         return core;
     }
 
-    /** 스킬 설정을 바꾸고 조건을 읽는다. 다른 모듈이 조건을 모두 등록한 뒤에 부른다. */
-    public void useRegistry(SkillRegistry next) {
-        registry = next;
-        conditions.clear();
-        castConditions.clear();
-        Map<String, Integer> problems = new HashMap<>();
-        for (SkillDefinition skill : next.all()) {
-            try {
-                ConditionSet own = parse(skill.conditions());
-                ConditionSet cast = parse(skill.castConditions());
-                conditions.put(skill.id(), own);
-                castConditions.put(skill.id(), cast);
-            } catch (IllegalArgumentException e) {
-                problems.merge(e.getMessage(), 1, Integer::sum);
+    /** 다른 모듈이 조건과 보상에서 스킬의 이름을 찾을 수 있게 먼저 넣는다. {@link #prepare} 전까지는 모든 스킬이 잠겨 있다. */
+    public void start(Settings settings, SkillRegistry registry) {
+        this.settings = settings;
+        this.registry = registry;
+    }
+
+    /**
+     * 스킬의 조건까지 읽고 검사한다. 다른 모듈이 조건을 모두 등록한 뒤에 부른다.
+     *
+     * @param problems 조건을 읽지 못한 스킬의 id와 이유를 받는다. 그 스킬은 잠긴다
+     * @return 실행하면 설정을 바꾸고 접속한 유저에게 적용한다
+     */
+    public Runnable prepare(Settings nextSettings, SkillRegistry next, BiConsumer<String, String> problems) {
+        Map<String, ConditionSet> own = new HashMap<>();
+        Map<String, ConditionSet> cast = new HashMap<>();
+        SkillRegistry current = registry;
+        registry = next; // 새로 넣은 스킬을 조건에서 바로 쓸 수 있게 읽는 동안만 바꾼다
+        try {
+            for (SkillDefinition skill : next.all()) {
+                try {
+                    ConditionSet castSet = parse(skill.castConditions());
+                    own.put(skill.id(), parse(skill.conditions()));
+                    cast.put(skill.id(), castSet);
+                } catch (IllegalArgumentException e) {
+                    problems.accept(skill.id(), e.getMessage());
+                }
             }
+        } finally {
+            registry = current;
         }
-        // 직업 플러그인이 없으면 스킬 140개가 같은 이유로 잠기므로 한 줄로 모은다
-        problems.forEach((reason, count) -> plugin.getLogger().warning("스킬 " + count + "개의 조건을 읽지 못해 잠갔습니다: " + reason));
+        return () -> {
+            settings = nextSettings;
+            registry = next;
+            conditions.clear();
+            conditions.putAll(own);
+            castConditions.clear();
+            castConditions.putAll(cast);
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                if (isLoaded(player)) refresh(player);
+            }
+        };
     }
 
     private ConditionSet parse(List<Map<?, ?>> raw) {

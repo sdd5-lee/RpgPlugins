@@ -1,6 +1,7 @@
 package org.rpg.rpgSkill;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
@@ -10,6 +11,9 @@ import org.farmPlugin.teamPlugin.api.PartyApi;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.Reward;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.Fields;
+import org.rpg.rpgSkill.edit.SkillFiles;
 import org.rpg.rpgItem.api.RpgItemApi;
 import org.rpg.rpgSkill.api.RpgSkillApi;
 import org.rpg.rpgSkill.cast.SkillActions;
@@ -27,17 +31,18 @@ import org.rpg.rpgSkill.listener.CombatListener;
 import org.rpg.rpgSkill.listener.PlayerListener;
 import org.rpg.rpgSkill.mythic.MythicEngine;
 import org.rpg.rpgSkill.mythic.SkillPack;
-import org.rpg.rpgSkill.player.Settings;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillCategory;
 import org.rpg.rpgSkill.skill.SkillDefinition;
-import org.rpg.rpgSkill.skill.SkillRegistry;
 import org.rpg.rpgStat.api.RpgStatApi;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 
 /** 스킬 배우기, 장착, 강화, 시전. */
@@ -48,7 +53,7 @@ public final class RpgSkill extends JavaPlugin {
     private static final int SECOND = 20;
 
     private RpgStatApi stats;
-    private Settings settings;
+    private SkillFiles files;
     private SkillService service;
     private TimedEffects effects;
     private PlayerListener players;
@@ -66,24 +71,23 @@ public final class RpgSkill extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        settings = new Settings(getConfig(), getLogger());
-        SkillRegistry registry;
+        ItemLink items = connectItems();
+        Targets targets = new Targets();
+        connectParty(targets);
+        service = new SkillService(this, core, stats, targets, items);
+        files = new SkillFiles(this, core, service, stats, skillFolder(), this::reportMissing);
         try {
             installSkills();
-            registry = readSkills();
+            files.open();
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "스킬 파일을 읽지 못해 플러그인을 끕니다.", e);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
-        ItemLink items = connectItems();
-        Targets targets = new Targets();
-        connectParty(targets);
         effects = new TimedEffects(stats);
         CombatListener combat = new CombatListener(this, stats, effects, targets, items);
         SkillActions actions = new SkillActions(this, stats, targets, effects, combat);
-        service = new SkillService(this, core, stats, settings, targets, items, registry);
         combat.connect(service, actions);
         SkillEngine engine = connectMythic(actions);
         actions.setEngine(engine);
@@ -100,13 +104,19 @@ public final class RpgSkill extends JavaPlugin {
         getServer().getPluginManager().registerEvents(players, this);
         getServer().getPluginManager().registerEvents(books, this);
         register("스킬", new SkillCommand(this, service));
-        register("스킬관리", new SkillAdminCommand(service, this::reload));
+        register("스킬관리", new SkillAdminCommand(service, this::reload, player -> core.openSettings(player, getName())));
 
         // 직업 같은 조건을 다른 모듈이 모두 등록한 뒤에 읽는다
         Bukkit.getScheduler().runTask(this, () -> {
-            service.useRegistry(registry);
+            try {
+                files.load();
+            } catch (IOException e) {
+                getLogger().log(Level.SEVERE, "스킬 파일을 읽지 못해 플러그인을 끕니다.", e);
+                getServer().getPluginManager().disablePlugin(this);
+                return;
+            }
             Bukkit.getOnlinePlayers().forEach(players::join);
-            getLogger().info("스킬 " + registry.all().size() + "개를 불러왔습니다.");
+            getLogger().info("스킬 " + service.registry().all().size() + "개를 불러왔습니다.");
             // MythicMobs는 처음에 모르던 부품을 첫 틱에 다시 찾으므로 그 뒤에 확인한다
             if (mythic != null) Bukkit.getScheduler().runTaskLater(this, this::checkMythic, SECOND);
         });
@@ -139,23 +149,16 @@ public final class RpgSkill extends JavaPlugin {
         for (String name : BUNDLED) SkillPack.copy(this, "skills/" + name + ".yml", skillFolder().resolve(name + ".yml"));
     }
 
-    private SkillRegistry readSkills() throws IOException {
-        return SkillRegistry.load(skillFolder(), settings.defaultMaxLevel, settings.defaultTier, getLogger());
-    }
-
     private String reload() {
+        List<String> problems;
         try {
-            SkillRegistry next = readSkills();
-            service.useRegistry(next);
-            for (Player player : Bukkit.getOnlinePlayers()) {
-                if (service.isLoaded(player)) service.refresh(player);
-            }
-            if (mythic != null) reportMissing();
-            return "스킬 " + next.all().size() + "개를 다시 읽었습니다. 효과 파일을 고쳤으면 /mm reload도 해 주세요.";
-        } catch (IOException e) {
-            getLogger().log(Level.SEVERE, "스킬 파일을 다시 읽지 못했습니다.", e);
-            return "파일을 읽지 못해 그대로 두었습니다. 서버 로그를 확인해 주세요.";
+            problems = files.reload();
+        } catch (IllegalArgumentException e) {
+            return "§c그대로 두었습니다. " + e.getMessage();
         }
+        problems.forEach(getLogger()::warning);
+        String result = "스킬 " + service.registry().all().size() + "개를 다시 읽었습니다. 효과 파일을 고쳤으면 /mm reload도 해 주세요.";
+        return problems.isEmpty() ? result : result + "\n§c" + String.join("\n§c", problems);
     }
 
     private ItemLink connectItems() {
@@ -203,6 +206,7 @@ public final class RpgSkill extends JavaPlugin {
     }
 
     private void reportMissing() {
+        if (mythic == null) return;
         List<String> missing = service.registry().mythicNames().stream().filter(name -> !mythic.exists(name)).sorted().toList();
         if (!missing.isEmpty()) getLogger().warning("MythicMobs에 없는 스킬 " + missing.size() + "개: " + String.join(", ", missing));
         if (mythic.registered() == 0) getLogger().warning("MythicMobs가 rpghit 같은 스킬 부품을 읽지 않았습니다. /mm reload를 해 보세요.");
@@ -214,7 +218,9 @@ public final class RpgSkill extends JavaPlugin {
 
     private void registerCore(RpgCoreApi core, SkillBooks books) {
         core.registerItems("rpgskill", books);
-        core.registerCondition("skill", entry -> {
+        core.registerCondition(EntryType.of("skill", "스킬", Material.ENCHANTED_BOOK,
+                Fields.choice("skill", "스킬", null, () -> skillNames(skill -> true)),
+                Fields.integer("level", "스킬 레벨", 1, 1, 1000, "이 레벨 이상이어야 합니다.")), entry -> {
             SkillDefinition skill = requireSkill(entry.text("skill"));
             int level = entry.has("level") ? entry.amount("level", 1) : 1;
             return new Condition() {
@@ -231,7 +237,8 @@ public final class RpgSkill extends JavaPlugin {
                 }
             };
         });
-        core.registerReward("skill", entry -> {
+        core.registerReward(EntryType.of("skill", "스킬", Material.ENCHANTED_BOOK,
+                Fields.choice("skill", "스킬", null, () -> skillNames(skill -> !skill.auto()), "저절로 열리는 스킬은 나오지 않습니다.")), entry -> {
             SkillDefinition skill = requireSkill(entry.text("skill"));
             if (skill.auto()) throw new IllegalArgumentException("조건을 채우면 저절로 열리는 스킬은 보상으로 줄 수 없습니다: " + skill.id());
             return new Reward() {
@@ -242,6 +249,12 @@ public final class RpgSkill extends JavaPlugin {
                 }
             };
         });
+    }
+
+    private Map<String, String> skillNames(Predicate<SkillDefinition> filter) {
+        Map<String, String> result = new LinkedHashMap<>();
+        service.registry().all().stream().filter(filter).forEach(skill -> result.put(skill.id(), skill.name()));
+        return result;
     }
 
     private SkillDefinition requireSkill(String id) {

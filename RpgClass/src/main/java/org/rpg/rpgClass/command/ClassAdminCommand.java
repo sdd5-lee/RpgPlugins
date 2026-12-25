@@ -11,6 +11,7 @@ import org.rpg.rpgClass.core.StageRule;
 import org.rpg.rpgClass.item.ChangeTicket;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -18,16 +19,21 @@ import java.util.stream.Stream;
 /** /직업관리 */
 public final class ClassAdminCommand implements TabExecutor {
 
-    private static final List<String> ACTIONS = List.of("정보", "직업", "단계", "변경권", "다시읽기");
+    private static final List<String> ACTIONS = List.of("정보", "직업", "단계", "변경권", "설정", "다시읽기");
     private static final String NONE = "없음";
 
     private final ClassService service;
     private final Supplier<String> reload;
+    private final Consumer<Player> settings;
 
-    /** @param reload 설정을 다시 읽고 결과 문구를 돌려준다 */
-    public ClassAdminCommand(ClassService service, Supplier<String> reload) {
+    /**
+     * @param reload   설정을 다시 읽고 결과 문구를 돌려준다
+     * @param settings 설정 창을 연다
+     */
+    public ClassAdminCommand(ClassService service, Supplier<String> reload, Consumer<Player> settings) {
         this.service = service;
         this.reload = reload;
+        this.settings = settings;
     }
 
     @Override
@@ -35,6 +41,11 @@ public final class ClassAdminCommand implements TabExecutor {
         String action = args.length == 0 ? "" : args[0];
         if (action.equals("다시읽기")) {
             sender.sendMessage("§e[직업] §f" + reload.get());
+            return true;
+        }
+        if (action.equals("설정")) {
+            if (sender instanceof Player player) settings.accept(player);
+            else sender.sendMessage("§c게임 안에서만 쓸 수 있습니다.");
             return true;
         }
         if (!ACTIONS.contains(action)) {
@@ -63,6 +74,7 @@ public final class ClassAdminCommand implements TabExecutor {
         sender.sendMessage("§f/직업관리 직업 <유저> <직업, 없음> §7- 조건 없이 바꿉니다. 없음은 단계까지 지웁니다.");
         sender.sendMessage("§f/직업관리 단계 <유저> <단계> §7- 조건 없이 정합니다.");
         sender.sendMessage("§f/직업관리 변경권 <유저> [개수]");
+        sender.sendMessage("§f/직업관리 설정 §7- 직업, 전직 단계, 마을 구역을 고칩니다.");
         sender.sendMessage("§f/직업관리 다시읽기");
     }
 
@@ -113,7 +125,7 @@ public final class ClassAdminCommand implements TabExecutor {
         String action = args[0];
         Stream<String> options = switch (args.length) {
             case 1 -> ACTIONS.stream();
-            case 2 -> action.equals("다시읽기") ? Stream.<String>empty() : Bukkit.getOnlinePlayers().stream().map(Player::getName);
+            case 2 -> action.equals("다시읽기") || action.equals("설정") ? Stream.<String>empty() : Bukkit.getOnlinePlayers().stream().map(Player::getName);
             case 3 -> switch (action) {
                 case "직업" -> Stream.concat(service.config().classes().stream().map(ClassDefinition::name), Stream.of(NONE));
                 case "단계" -> IntStream.rangeClosed(1, service.config().maxStage()).mapToObj(String::valueOf);

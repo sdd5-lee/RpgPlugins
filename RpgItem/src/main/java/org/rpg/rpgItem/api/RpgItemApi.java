@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -27,6 +28,9 @@ public interface RpgItemApi {
 
     /** 무기 종류의 이름. 예: "sword", "staff". 무기가 아니면 null. */
     String getWeaponType(ItemStack item);
+
+    /** 무기 종류의 이름과 보여 줄 이름. 예: "sword"와 "검" */
+    Map<String, String> getWeaponTypes();
 
     /** 필요 레벨을 채웠는지. RPG 장비가 아니면 true. */
     boolean isUsable(Player player, ItemStack item);

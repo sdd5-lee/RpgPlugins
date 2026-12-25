@@ -126,6 +126,14 @@ public final class SettingsMenu extends PagedMenu<Field> {
         attempt(player, () -> node.change(edit));
     }
 
+    /** 종류를 바꾼다. 새 종류에 꼭 필요한 값이 없으면 함께 넣는다. */
+    void changeKind(Player player, Consumer<ConfigurationSection> edit) {
+        change(player, section -> {
+            edit.accept(section);
+            fields.apply(section).forEach(field -> field.complete(section));
+        });
+    }
+
     /** 채팅으로 물어보고 이 창으로 돌아온다. */
     public void ask(Player player, String question, Consumer<String> answer) {
         ChatPrompt.ask(plugin(), player, question, text -> attempt(player, () -> answer.accept(text)), () -> show(player));

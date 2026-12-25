@@ -1,12 +1,12 @@
 package org.rpg.rpgClass;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.rpg.rpgClass.api.RpgClassApi;
@@ -19,12 +19,15 @@ import org.rpg.rpgClass.item.ChangeTicket;
 import org.rpg.rpgClass.listener.PlayerListener;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.Fields;
 import org.rpg.rpgItem.api.RpgItemApi;
 import org.rpg.rpgSkill.api.RpgSkillApi;
 import org.rpg.rpgStat.api.RpgStatApi;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -35,6 +38,7 @@ public final class RpgClass extends JavaPlugin {
 
     private ClassService service;
     private RpgSkillApi skills;
+    private ClassFiles files;
 
     @Override
     public void onEnable() {
@@ -56,7 +60,9 @@ public final class RpgClass extends JavaPlugin {
         }
 
         ChangeTicket ticket = new ChangeTicket(this);
-        service = new ClassService(core, stats, ticket, weaponTypes(), config, getLogger());
+        RpgItemApi items = getServer().getPluginManager().isPluginEnabled("RpgItem")
+                ? getServer().getServicesManager().load(RpgItemApi.class) : null;
+        service = new ClassService(core, stats, ticket, items == null ? item -> null : items::getWeaponType, config, getLogger());
         core.registerItems(ChangeTicket.NAMESPACE, ticket);
         registerConditions(core);
         skills.setWeaponCheck(service::isClassWeapon);
@@ -65,14 +71,17 @@ public final class RpgClass extends JavaPlugin {
         PlayerListener players = new PlayerListener(this, service, ticket);
         getServer().getPluginManager().registerEvents(players, this);
         register("직업", new ClassCommand(this, service));
-        register("직업관리", new ClassAdminCommand(service, this::reload));
+        register("직업관리", new ClassAdminCommand(service, this::reload, player -> core.openSettings(player, getName())));
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new ClassExpansion(service, getDescription().getVersion()).register();
         }
 
         Bukkit.getOnlinePlayers().forEach(players::join);
         // 전직 조건은 다른 모듈이 모두 등록한 뒤에 읽는다
-        Bukkit.getScheduler().runTask(this, () -> service.useConfig(config));
+        Bukkit.getScheduler().runTask(this, () -> {
+            files = new ClassFiles(this, core, service, items);
+            files.load();
+        });
         Bukkit.getScheduler().runTaskTimer(this, () -> Bukkit.getOnlinePlayers().forEach(service::refresh), SECOND, SECOND);
     }
 
@@ -102,10 +111,13 @@ public final class RpgClass extends JavaPlugin {
 
     private String reload() {
         try {
-            service.useConfig(readConfig());
-            return "직업 " + service.config().classes().size() + "개를 다시 읽었습니다.";
-        } catch (IOException | InvalidConfigurationException | IllegalArgumentException e) {
-            getLogger().warning("설정이 잘못되어 전의 설정을 그대로 씁니다. " + e.getMessage());
+            ClassConfig before = service.config();
+            List<String> problems = files.reload();
+            problems.forEach(getLogger()::warning);
+            if (service.config() == before) return "§c설정이 잘못되어 그대로 두었습니다. " + String.join("\n§c", problems);
+            String result = "직업 " + service.config().classes().size() + "개를 다시 읽었습니다.";
+            return problems.isEmpty() ? result : result + "\n§c잘못된 곳이 있습니다. " + String.join("\n§c", problems);
+        } catch (IllegalArgumentException e) {
             return "§c설정이 잘못되어 그대로 두었습니다. " + e.getMessage();
         }
     }
@@ -114,14 +126,9 @@ public final class RpgClass extends JavaPlugin {
     // 다른 모듈
     // ==========================================
 
-    private Function<ItemStack, String> weaponTypes() {
-        RpgItemApi items = getServer().getPluginManager().isPluginEnabled("RpgItem")
-                ? getServer().getServicesManager().load(RpgItemApi.class) : null;
-        return items == null ? item -> null : items::getWeaponType;
-    }
-
     private void registerConditions(RpgCoreApi core) {
-        core.registerCondition("class", entry -> {
+        core.registerCondition(EntryType.of("class", "직업", Material.IRON_SWORD,
+                Fields.choice("class", "직업", null, () -> ClassFiles.names(service))), entry -> {
             String id = entry.text("class");
             if (service.config().get(id) == null) throw new IllegalArgumentException("없는 직업입니다: " + id);
             return condition(player -> id.equals(service.getClassId(player)), player -> {
@@ -130,7 +137,8 @@ public final class RpgClass extends JavaPlugin {
                 return "직업 " + (wanted == null ? id : wanted.name()) + " (지금 " + (current == null ? "없음" : current.name()) + ")";
             });
         });
-        core.registerCondition("class-stage", entry -> {
+        core.registerCondition(EntryType.of("class-stage", "전직 단계", Material.NETHER_STAR,
+                Fields.integer("min", "최소 단계", 1, 1, 20, "1이면 직업을 고르기만 하면 됩니다.")), entry -> {
             int min = entry.amount("min", 1);
             if (min > service.config().maxStage()) throw new IllegalArgumentException("없는 단계입니다: " + min);
             return condition(player -> service.getStage(player) >= min,
