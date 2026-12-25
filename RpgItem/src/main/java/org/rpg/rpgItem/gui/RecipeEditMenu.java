@@ -101,8 +101,9 @@ final class RecipeEditMenu extends Menu {
             }, () -> open(player));
         } else if (slot == DELETE_SLOT) {
             new ConfirmMenu(plugin(), "§8제작법 삭제", "§c" + name + " 제작법을 지울까요?", List.of(), () -> {
-                menus.book().remove(name);
-                player.sendMessage("§a[제작관리] " + name + " 제작법을 지웠습니다.");
+                if (menus.editing().run(player, () -> menus.book().remove(name))) {
+                    player.sendMessage("§a[제작관리] " + name + " 제작법을 지웠습니다.");
+                }
                 menus.recipeList(player);
             }, () -> open(player)).open(player);
         } else {

@@ -46,12 +46,13 @@ public final class StatSettings {
                 "레벨 포인트, 기본 스탯, 상한, 피해 공식, 버프"));
     }
 
+    /** 줄이면 유저의 레벨이나 찍은 포인트가 바로 사라지므로, 잘못 눌러서는 바뀌지 않게 한다. */
     private static List<Field> levelFields() {
         return List.of(
-                Fields.integer("max", "일반 최고 레벨", 99, 1, 1000, "§c유저가 생긴 뒤에는 바꾸지 마세요.", "초월한 유저의 레벨과 포인트가 달라집니다."),
-                Fields.integer("points-per-level", "레벨마다 포인트", 5, 0, 1000, "줄이면 이미 더 많이 찍은 유저는 모두 되돌아갑니다."),
-                Fields.integer("ascend-points", "초월 포인트", 20, 0, 10_000),
-                Fields.integer("stat-cap", "스탯 하나의 최대 포인트", 200, 1, 100_000, "줄이면 넘은 만큼 되돌아갑니다."));
+                Fields.typed("max", "일반 최고 레벨", 99, 1, 1000, "§c유저가 생긴 뒤에는 바꾸지 마세요.", "초월한 유저의 레벨과 포인트가 달라집니다."),
+                Fields.typed("points-per-level", "레벨마다 포인트", 5, 0, 1000, "줄이면 이미 더 많이 찍은 유저는 모두 되돌아갑니다."),
+                Fields.typed("ascend-points", "초월 포인트", 20, 0, 10_000, "줄이면 이미 더 많이 찍은 유저는 모두 되돌아갑니다."),
+                Fields.typed("stat-cap", "스탯 하나의 최대 포인트", 200, 1, 100_000, "줄이면 넘은 만큼 되돌아갑니다."));
     }
 
     private static List<Field> baseFields() {

@@ -547,9 +547,16 @@ public class ShopManager {
         if (size < ROW || size > MAX_SIZE || size % ROW != 0) {
             throw new IllegalArgumentException("상점 크기는 9부터 54까지 9의 배수여야 합니다.");
         }
-        for (Map.Entry<Integer, ShopItemData> item : getSlotDataMap(shopId).entrySet()) {
-            if (item.getKey() >= size) {
-                throw new IllegalArgumentException("줄어들 칸에 상품이 있습니다: " + item.getValue().getItemName() + " (" + item.getKey() + "번 칸). 먼저 옮기거나 지워 주세요.");
+        // 읽을 수 없어서 창에 보이지 않는 상품도 파일에는 남아 있으므로 파일에서 찾는다
+        ConfigurationSection items = config.getConfigurationSection("shops." + shopId + ".items");
+        if (items != null) {
+            for (String slot : items.getKeys(false)) {
+                int index = Integer.parseInt(slot);
+                if (index < size) continue;
+                String name = items.getString(slot + ".itemName", "이름없음");
+                boolean hidden = !getSlotDataMap(shopId).containsKey(index);
+                throw new IllegalArgumentException("줄어들 칸에 상품이 있습니다: " + name + " (" + slot + "번 칸). "
+                        + (hidden ? "읽을 수 없는 상품이라 창에는 보이지 않습니다. 서버를 끄고 shop.yml에서 지워 주세요." : "먼저 옮기거나 지워 주세요."));
             }
         }
         look.set("title", look.getString("title", "상점").replace("&", "§"));

@@ -51,11 +51,7 @@ abstract class EquipmentMenu extends Menu {
         if (slot == BACK_SLOT) {
             back(player);
         } else if (def != null) {
-            try {
-                onClick(player, def, slot, click);
-            } catch (IllegalArgumentException e) {
-                player.sendMessage("§c[장비관리] " + e.getMessage());
-            }
+            menus.editing().run(player, () -> onClick(player, def, slot, click));
         }
     }
 
@@ -69,13 +65,9 @@ abstract class EquipmentMenu extends Menu {
         else open(player);
     }
 
-    /** 바꾸고 다시 그린다. 규칙에 맞지 않으면 이유를 알린다. */
+    /** 바꾸고 다시 그린다. 권한이 없어졌거나 규칙에 맞지 않으면 이유를 알린다. */
     final void attempt(Player player, Runnable change) {
-        try {
-            change.run();
-        } catch (IllegalArgumentException e) {
-            player.sendMessage("§c[장비관리] " + e.getMessage());
-        }
+        menus.editing().run(player, change);
         show(player);
     }
 
