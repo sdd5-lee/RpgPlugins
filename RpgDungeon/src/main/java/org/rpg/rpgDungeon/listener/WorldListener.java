@@ -3,11 +3,15 @@ package org.rpg.rpgDungeon.listener;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Campfire;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -19,8 +23,10 @@ import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.inventory.BlockInventoryHolder;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -61,6 +67,14 @@ public final class WorldListener implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onBucketFill(PlayerBucketFillEvent event) {
         protect(event, event.getBlock().getLocation(), event.getPlayer());
+    }
+
+    /** 상자, 통, 장식 단지에 넣은 아이템은 다음 파티가 가져가거나 방과 함께 사라지므로 열지 못하게 한다. 손에 든 것은 그대로 쓴다. */
+    @EventHandler(ignoreCancelled = true)
+    public void onUseContainer(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || !isHere(event.getClickedBlock().getLocation())) return;
+        BlockState state = event.getClickedBlock().getState();
+        if (state instanceof BlockInventoryHolder || state instanceof Campfire) event.setUseInteractedBlock(Event.Result.DENY);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

@@ -17,12 +17,14 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 import org.farmPlugin.teamPlugin.api.PartyChangeEvent;
 import org.rpg.rpgDungeon.run.Member;
 import org.rpg.rpgDungeon.run.Run;
 import org.rpg.rpgDungeon.run.Runs;
+import org.rpg.rpgDungeon.run.Text;
 
 /** 던전에 들어가 있는 유저의 행동. */
 public final class RunListener implements Listener {
@@ -93,6 +95,16 @@ public final class RunListener implements Listener {
         stay.setY(Math.min(from.getY(), to.getY()));
         stay.setZ(from.getZ());
         event.setTo(stay);
+    }
+
+    /** 관전 중에는 1번 키의 메뉴로 다른 월드의 유저에게도 갈 수 있다. 이 던전 안에서만 쓰게 한다. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onSpectate(PlayerTeleportEvent event) {
+        if (event.getCause() != PlayerTeleportEvent.TeleportCause.SPECTATE) return;
+        Run run = runs.of(event.getPlayer());
+        if (run == null || event.getTo() != null && run.contains(event.getTo())) return;
+        event.setCancelled(true);
+        event.getPlayer().sendMessage(Text.PREFIX + "§7관전하는 동안에는 이 던전 안의 유저에게만 갈 수 있습니다. 나가려면 /던전 나가기");
     }
 
     /** 던전 월드는 따로 있어서, 다른 곳으로 옮겨지면 반드시 월드가 바뀐다. */

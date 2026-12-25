@@ -112,11 +112,11 @@ public final class RewardService {
     private void give(Player player, Result result, LootChest chest) {
         Dungeon dungeon = result.dungeon();
         if (dungeon.kind() == Dungeon.Kind.EMBER) services.quests().extinguishEmber(player, dungeon.world());
-        if (dungeon.record() != null) services.core().claimOnce(player, dungeon.record(), dungeon.name(), dungeon.rewards());
+        if (dungeon.record() != null && !services.core().hasClaimed(player, dungeon.record())) services.core().claimOnce(player, dungeon.record(), dungeon.name(), dungeon.rewards());
         Boss boss = result.boss();
         if (boss == null) return;
         if (dungeon.kind() == Dungeon.Kind.BOSS) services.quests().bossKilled(player, boss.id());
-        if (boss.rewards().isEmpty()) return;
+        else if (boss.rewards().isEmpty()) return;
 
         Share share = result.share();
         player.sendMessage("  " + share.describe());
@@ -159,17 +159,17 @@ public final class RewardService {
         return result;
     }
 
-    /** 처음 깬 사람에게 한 번만 주는 보상. */
+    /** 처음 깬 사람에게 한 번만 주는 보상. 전직 조건처럼 다른 모듈이 이 기록을 보므로, 줄 것이 없어도 남긴다. */
     private void giveFirst(Player player, Boss boss) {
-        RewardSet first = boss.rewards().first();
+        String source = "boss:" + boss.id() + ":first";
+        if (services.core().hasClaimed(player, source)) return;
+        List<Reward> rewards = new ArrayList<>(boss.rewards().first().rewards());
         List<String> equipment = boss.rewards().firstEquipment();
-        if (first.rewards().isEmpty() && equipment.isEmpty()) return;
-        List<Reward> rewards = new ArrayList<>(first.rewards());
         if (!equipment.isEmpty()) {
             String chosen = equipment.get(ThreadLocalRandom.current().nextInt(equipment.size()));
             rewards.add((receiver, context) -> services.core().createItems(chosen, 1).forEach(context::addItem));
         }
-        ClaimResult claimed = services.core().claimOnce(player, "boss:" + boss.id() + ":first", boss.name() + " 첫 처치", new RewardSet(rewards));
-        if (claimed == ClaimResult.ACCEPTED) player.sendMessage("  §6" + boss.name() + "을(를) 처음 쓰러뜨렸습니다! 첫 처치 보상을 받았습니다.");
+        ClaimResult claimed = services.core().claimOnce(player, source, boss.name() + " 첫 처치", new RewardSet(rewards));
+        if (claimed == ClaimResult.ACCEPTED) player.sendMessage("  §6" + boss.name() + "을(를) 처음 쓰러뜨렸습니다!" + (rewards.isEmpty() ? "" : " 첫 처치 보상을 받았습니다."));
     }
 }

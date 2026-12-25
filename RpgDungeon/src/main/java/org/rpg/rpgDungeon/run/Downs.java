@@ -141,7 +141,8 @@ public final class Downs {
         player.removePotionEffect(PotionEffectType.DARKNESS);
         player.setFireTicks(0);
         if (player.getGameMode() == GameMode.SPECTATOR) {
-            run.teleportHome(player);
+            // 이미 다른 월드로 옮겨진 사람을 던전으로 다시 데려오지 않는다
+            if (player.getWorld().equals(run.home().getWorld())) run.teleportHome(player);
             player.setGameMode(GameMode.ADVENTURE);
         }
         run.services().parties().setMemberState(member.id(), MemberState.NORMAL);

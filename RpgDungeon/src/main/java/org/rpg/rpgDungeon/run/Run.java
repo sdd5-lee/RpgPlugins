@@ -174,13 +174,14 @@ public final class Run {
         if (state != State.PLAYING) {
             passage.unrestrict(player);
             downs.stand(member, player);
+            player.setGameMode(GameMode.ADVENTURE); // 서버 설정에 따라 접속할 때 기본 모드로 바뀐다
             return;
         }
         if (member.state != Member.State.ALIVE || !member.fighting) {
             downs.eliminate(member);
             return;
         }
-        player.setGameMode(GameMode.ADVENTURE); // 서버 설정에 따라 접속할 때 기본 모드로 바뀐다
+        player.setGameMode(GameMode.ADVENTURE);
         player.sendMessage(Text.PREFIX + "도전을 이어서 합니다.");
     }
 
