@@ -33,12 +33,10 @@ final class AbilityPickMenu extends PagedMenu<EffectDef> {
 
     @Override
     protected void onPick(Player player, EffectDef effect, ClickType click) {
-        try {
+        menus.editing().run(player, () -> {
             if (effect.hasCommand()) AbilityEditor.requireCommandPermission(player);
             menus.abilities().add(id, effect.id());
             new AbilityListMenu(menus, id).open(player);
-        } catch (IllegalArgumentException e) {
-            player.sendMessage("§c[장비관리] " + e.getMessage());
-        }
+        });
     }
 }

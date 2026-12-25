@@ -181,7 +181,8 @@ public final class SkillFiles {
                 Fields.link("스킬", Material.ENCHANTED_BOOK, (player, back) -> new FileListMenu(editing, "§8스킬 파일", () -> skills,
                         () -> fields.type(config.get().getInt("default-max-level", 20)), back).open(player),
                         "수치, 조건, 설명을 고치거나 새로 만듭니다.", "비슷한 스킬을 복사하면 쉽습니다."),
-                Fields.integer("points-per-level", "레벨마다 스킬 포인트", 2, 0, 1000, "줄이면 이미 더 많이 쓴 유저는 모두 되돌아갑니다."),
+                // 줄이면 유저가 쓴 포인트가 바로 사라지므로 잘못 눌러서는 바뀌지 않게 한다
+                Fields.typed("points-per-level", "레벨마다 스킬 포인트", 2, 0, 1000, "줄이면 이미 더 많이 쓴 유저는 모두 되돌아갑니다."),
                 Fields.integer("default-max-level", "스킬의 최고 레벨", 20, 1, 1000, "최고 레벨을 따로 정하지 않은 스킬에 씁니다."),
                 Fields.integer("tier-2-level", "버프가 II단계가 되는 레벨", 10, 2, 1000),
                 Fields.integer("tier-3-level", "버프가 III단계가 되는 레벨", 20, 2, 1000),

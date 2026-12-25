@@ -76,11 +76,15 @@ public final class ItemFiles {
      * 모두 다시 읽어 적용한다. 잘못된 항목은 빼고 로그에 남긴다.
      *
      * @return 잘못 적힌 곳
-     * @throws IllegalArgumentException 읽을 수 없는 파일이 있으면. 이때는 이전 설정을 계속 쓴다
+     * @throws IllegalArgumentException 없거나 읽을 수 없는 파일이 있으면. 이때는 이전 설정을 계속 쓴다
      */
     public List<String> reload() {
         // 하나라도 깨졌으면 일부만 새로 읽지 않도록 모두 먼저 확인한다
-        for (String name : NAMES) core.openConfig(folder.resolve(name), (yaml, problems) -> () -> { }).reload();
+        for (String name : NAMES) {
+            // 없는 파일은 빈 파일로 읽혀서, 그대로 두면 능력이나 재료가 모두 사라진다
+            if (Files.notExists(folder.resolve(name))) throw new IllegalArgumentException("설정 파일이 없습니다: " + name);
+            core.openConfig(folder.resolve(name), (yaml, problems) -> () -> { }).reload();
+        }
         try {
             Map<String, ConfigurationSection> nextEquipment = readEquipment();
             customMaterials.load();

@@ -43,6 +43,11 @@ public final class Fields {
         return new NumberField(path, name, (double) fallback, 1, min, max, true, null, help);
     }
 
+    /** 채팅으로만 바꾸는 정수. 유저의 레벨이나 포인트처럼 되돌릴 수 없는 것이 잘못 눌러서 바뀌지 않게 할 때 쓴다. */
+    public static Field typed(String path, String name, int fallback, int min, int max, String... help) {
+        return new NumberField(path, name, (double) fallback, 0, min, max, true, null, help);
+    }
+
     /** @param step 한 번 누를 때 바뀌는 크기 */
     public static Field decimal(String path, String name, double fallback, double step, double min, double max, String... help) {
         return new NumberField(path, name, fallback, step, min, max, false, null, help);
@@ -55,6 +60,7 @@ public final class Fields {
 
     private static final class NumberField extends ValueField {
         private final Double fallback;
+        /** 0이면 채팅으로만 바꾼다. */
         private final double step;
         private final double min;
         private final double max;
@@ -87,6 +93,7 @@ public final class Fields {
 
         @Override
         List<String> controls() {
+            if (step == 0) return List.of("§8클릭: 채팅으로 입력");
             return List.of("§8왼쪽 +" + Sections.number(step) + " · 오른쪽 -" + Sections.number(step) + " · 쉬프트 10배",
                     none == null ? TYPE_HELP : "§8Q: 직접 입력 · F: " + none);
         }
@@ -97,7 +104,7 @@ public final class Fields {
 
         @Override
         protected void click(SettingsMenu menu, Player player, ClickType click) {
-            if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
+            if (step == 0 || click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
                 menu.ask(player, name + "에 넣을 숫자를 입력하세요.", text -> {
                     double value = parse(text);
                     menu.node().change(section -> set(section, value));
