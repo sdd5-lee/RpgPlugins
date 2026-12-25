@@ -14,7 +14,7 @@ pack:
 
 # 화면 아래의 내 체력
 player-bar: true
-# 체력바 위의 버프와 디버프 그림
+# 핫바 오른쪽의 버프와 디버프 그림
 buff-icons: true
 # 버프가 걸릴 때의 안내, 소리, 파티클
 buff-notice: true

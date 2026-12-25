@@ -25,15 +25,27 @@ public final class Sprites {
     private static final int MAX_ICON_PIXELS = 256;
 
     static final int HEALTH_TOP = 30;
-    static final int ICON_TOP = 8;
+    /** 버프와 디버프의 높이. 채팅은 핫바의 18칸 위까지 내려오므로 그 아래에 두 줄로 놓는다. */
+    private static final int BUFF_TOP = 33;
+    private static final int DEBUFF_TOP = 52;
+    /** 그림의 아래쪽에 겹치는 숫자가 그림의 위에서 얼마나 내려오는지. */
+    private static final int LABEL_DOWN = 12;
     static final int ICON_SIZE = 16;
     static final int SHADES = 13;
-    private static final int LABEL_TOP = 23;
     private static final String NUMBERS = "0123456789,/+";
     private static final String LABELS = "0123456789m/+";
 
-    /** 그림 하나의 두 크기. */
-    public record Icon(char big, char small) {
+    /** 버프의 그림. 앞의 둘은 버프 줄과 디버프 줄에 놓는 것이고, small은 글 안에 넣는 것이다. */
+    public record Icon(char buff, char debuff, char small) {
+    }
+
+    /** 버프 줄이나 디버프 줄에서 그림 위에 겹치는 것들. */
+    record Row(char[] shades, char blink, char[] tiers, char[] labels) {
+
+        /** 남은 시간처럼 작게 쓰는 숫자. */
+        String label(String text) {
+            return translate(text, LABELS, labels);
+        }
     }
 
     /** 채움의 종류마다 너비가 1, 2, 4...인 조각. */
@@ -49,10 +61,8 @@ public final class Sprites {
     private final Map<Fill, char[]> healthFills = new HashMap<>();
     final char[] shield;
     private final char[] numbers;
-    private final char[] labels;
-    final char[] shades;
-    final char blink;
-    final char[] tiers = new char[3];
+    final Row buffRow;
+    final Row debuffRow;
 
     /** 몬스터 머리 위 체력바의 조각. 테두리까지 들어 있어서 겹치지 않고 옆으로 잇는다. */
     record MonsterBar(char left, char[] health, char[] trail, char[] empty, char right) {
@@ -74,10 +84,8 @@ public final class Sprites {
         for (Fill fill : Fill.values()) healthFills.put(fill, pieces("health_" + fill.name().toLowerCase(), 8, HEALTH_TOP + 2, PIECES.length));
         shield = pieces("health_shield", 3, HEALTH_TOP + 2, PIECES.length);
         numbers = glyphs.addVanilla(new Art("minecraft:font/ascii", 8, HEALTH_TOP + 2, 16, 16), NUMBERS, widths);
-        labels = sheet("digits", 7, LABEL_TOP, LABELS.length(), 1);
-        shades = sheet("icon_shade", ICON_SIZE, ICON_TOP, 1, SHADES);
-        blink = hud("icon_blink", ICON_SIZE, ICON_TOP);
-        for (int i = 0; i < tiers.length; i++) tiers[i] = hud("icon_tier_" + (i + 1), ICON_SIZE, ICON_TOP);
+        buffRow = row(BUFF_TOP);
+        debuffRow = row(DEBUFF_TOP);
 
         monster = monsterBar("monster");
         elite = monsterBar("elite");
@@ -113,7 +121,14 @@ public final class Sprites {
     }
 
     private Icon icon(String texture, BufferedImage image) {
-        return new Icon(glyphs.add(new Art(texture, ICON_SIZE, ICON_TOP), image)[0], glyphs.add(new Art(texture, 9, -1), image)[0]);
+        return new Icon(glyphs.add(new Art(texture, ICON_SIZE, BUFF_TOP), image)[0], glyphs.add(new Art(texture, ICON_SIZE, DEBUFF_TOP), image)[0],
+                glyphs.add(new Art(texture, 9, -1), image)[0]);
+    }
+
+    private Row row(int top) throws IOException {
+        char[] tiers = {hud("icon_tier_1", ICON_SIZE, top), hud("icon_tier_2", ICON_SIZE, top), hud("icon_tier_3", ICON_SIZE, top)};
+        return new Row(sheet("icon_shade", ICON_SIZE, top, 1, SHADES), hud("icon_blink", ICON_SIZE, top), tiers,
+                sheet("digits", 7, top + LABEL_DOWN, LABELS.length(), 1));
     }
 
     private MonsterBar monsterBar(String kind) throws IOException {
@@ -159,11 +174,6 @@ public final class Sprites {
     /** 체력바 안의 숫자. */
     String number(String text) {
         return translate(text, NUMBERS, numbers);
-    }
-
-    /** 버프 그림에 겹치는 작은 숫자. */
-    String label(String text) {
-        return translate(text, LABELS, labels);
     }
 
     private static String translate(String text, String from, char[] to) {

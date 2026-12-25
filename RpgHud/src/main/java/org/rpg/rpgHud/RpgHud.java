@@ -175,7 +175,7 @@ public final class RpgHud extends JavaPlugin implements Listener {
     private static List<Field> settingFields() {
         return List.of(
                 Fields.toggle("player-bar", "내 체력바", true, "화면 아래에 보이는 내 체력입니다."),
-                Fields.toggle("buff-icons", "버프 그림", true, "체력바 위의 버프와 디버프입니다."),
+                Fields.toggle("buff-icons", "버프 그림", true, "핫바 오른쪽의 버프와 디버프입니다."),
                 Fields.toggle("buff-notice", "버프가 걸릴 때 안내", true, "글, 소리, 파티클로 알립니다."),
                 Fields.toggle("monster-bar.enabled", "몬스터 머리 위 체력바", true, "리소스팩을 받은 유저에게만 보입니다."),
                 Fields.integer("monster-bar.seconds", "머리 위 체력바가 남는 시간(초)", 10, 1, 600, "마지막으로 맞은 뒤부터 셉니다."),

@@ -16,8 +16,8 @@ public final class HudPainter {
     private static final int FILL_X = -80;
     private static final int SLOTS = 5;
     private static final int SLOT_WIDTH = 18;
-    private static final int BUFF_X = -91;
-    private static final int DEBUFF_X = 75;
+    /** 핫바의 오른쪽 옆. 체력바 위에 놓으면 채팅에 가려진다. */
+    private static final int BUFF_X = 97;
 
     private final Sprites sprites;
     private final TextWidth widths;
@@ -34,8 +34,8 @@ public final class HudPainter {
         int start = -(widths.of(message, sprites.glyphs) / 2);
         Canvas canvas = new Canvas(sprites.glyphs, start);
         if (frame.health() != null) paint(canvas, frame.health());
-        paint(canvas, frame.buffs(), BUFF_X, SLOT_WIDTH);
-        paint(canvas, frame.debuffs(), DEBUFF_X, -SLOT_WIDTH);
+        paint(canvas, frame.buffs(), sprites.buffRow);
+        paint(canvas, frame.debuffs(), sprites.debuffRow);
         return canvas.move(start).finish(message.isEmpty() ? null : TextComponent.fromLegacy(message));
     }
 
@@ -50,24 +50,25 @@ public final class HudPainter {
         canvas.shadow(true).put(FILL_X + (HudFrame.HEALTH_WIDTH - widths.of(number, sprites.glyphs)) / 2 + 1, number).shadow(false);
     }
 
-    private void paint(Canvas canvas, List<HudFrame.Buff> buffs, int first, int step) {
+    private void paint(Canvas canvas, List<HudFrame.Buff> buffs, Sprites.Row row) {
         boolean many = buffs.size() > SLOTS;
         int shown = many ? SLOTS - 1 : buffs.size();
-        for (int i = 0; i < shown; i++) paint(canvas, buffs.get(i), first + i * step);
-        if (many) label(canvas, "+" + (buffs.size() - shown), first + shown * step);
+        for (int i = 0; i < shown; i++) paint(canvas, buffs.get(i), row, BUFF_X + i * SLOT_WIDTH);
+        if (many) label(canvas, row, "+" + (buffs.size() - shown), BUFF_X + shown * SLOT_WIDTH);
     }
 
-    private void paint(Canvas canvas, HudFrame.Buff buff, int x) {
-        canvas.put(x, sprites.icon(buff.id(), buff.harmful()).big());
-        if (buff.shade() > 0) canvas.put(x, sprites.shades[buff.shade() - 1]);
-        if (buff.tier() > 1) canvas.put(x, sprites.tiers[Math.min(buff.tier(), sprites.tiers.length) - 1]);
-        if (buff.blink()) canvas.put(x, sprites.blink);
-        if (!buff.label().isEmpty()) label(canvas, buff.label(), x);
+    private void paint(Canvas canvas, HudFrame.Buff buff, Sprites.Row row, int x) {
+        Sprites.Icon icon = sprites.icon(buff.id(), buff.harmful());
+        canvas.put(x, buff.harmful() ? icon.debuff() : icon.buff());
+        if (buff.shade() > 0) canvas.put(x, row.shades()[buff.shade() - 1]);
+        if (buff.tier() > 1) canvas.put(x, row.tiers()[Math.min(buff.tier(), row.tiers().length) - 1]);
+        if (buff.blink()) canvas.put(x, row.blink());
+        if (!buff.label().isEmpty()) label(canvas, row, buff.label(), x);
     }
 
     /** 숫자의 검은 테두리가 겹치게 한 칸씩 당겨 쓴다. */
-    private void label(Canvas canvas, String text, int slot) {
-        String glyphs = sprites.label(text);
+    private static void label(Canvas canvas, Sprites.Row row, String text, int slot) {
+        String glyphs = row.label(text);
         int x = slot + (Sprites.ICON_SIZE - (glyphs.length() * 4 + 1)) / 2;
         for (int i = 0; i < glyphs.length(); i++) canvas.put(x + i * 4, glyphs.charAt(i));
     }
