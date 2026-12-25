@@ -20,7 +20,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 | RpgItem | RpgStat, RpgCore, EconomyCorePlugin, UtilityCore (뒤의 둘은 없어도 켜짐) | 장비, 등급, 랜덤 옵션, 고유 효과, 게임 안 장비 편집 창, 무기의 명령어 실행, 재료, 제작과 레시피 명령어, 분해, 룬, 조각 교환 |
 | RpgSkill | RpgStat, RpgCore, MythicMobs, RpgItem, TeamPlugin (뒤의 셋은 없어도 켜짐) | 직업·공용·히든 스킬의 획득과 강화, 6칸 장착, 번호 키 발동, 재사용 대기, 패시브. 효과는 MythicMobs 팩에 있음 |
 | RpgClass | RpgStat, RpgCore, RpgSkill, RpgItem (RpgItem은 없어도 켜짐) | 직업 선택과 변경, 전직, 초월, 특화 스탯 보너스, 직업 무기 확인. `class`, `class-stage` 조건을 등록해 직업 스킬을 연다 |
-| RpgMob | RpgStat, RpgCore, MythicMobs, RpgItem, TeamPlugin, EconomyCorePlugin (뒤의 넷은 없어도 켜짐) | 몬스터 스탯, 전리품 주인, 경험치와 레벨업, 드롭과 행운, 사냥터와 몬스터 수 한도, 자리 비움 확인. 몬스터의 모습과 스킬은 MythicMobs 팩에 있음 |
+| RpgMob | RpgStat, RpgCore, MythicMobs, RpgItem, TeamPlugin, EconomyCorePlugin (뒤의 넷은 없어도 켜짐) | 몬스터 스탯, 전리품 주인, 경험치와 레벨업, 드롭과 행운, 사냥터와 몬스터가 나오는 자리(7×7칸, 12마리까지), 자리 비움 확인. 몬스터의 모습과 스킬은 MythicMobs 팩에 있음 |
 | RpgQuest | RpgStat, RpgCore, RpgMob (RpgMob은 없어도 켜짐) | 퀘스트와 연계 퀘스트, 대화, 신화 도감, 세계 열기와 포털, 종족, 불씨와 두 결말, 게임 안 편집 창. NPC는 FancyNpcs에 명령어로 연결한다 |
 | RpgDungeon | RpgStat, RpgCore, RpgItem, RpgMob, RpgQuest, TeamPlugin, RpgSkill (RpgSkill은 없어도 켜짐) | 보스 던전, 불씨, 초월 시험. 파티마다 맵의 방을 복사한 공간, 보스의 공격과 기믹, 쓰러짐, 퍼즐, 보상 상자와 하루 횟수, 게임 안 편집 창. 보스의 모습은 MythicMobs 팩에 있음 |
 | UtilityCore | BankSystem, RpgStat, RpgCore (모두 없어도 켜짐) | 커스텀 인챈트, 랜덤상자, 도감, 보상테이블, 명령어블럭, 귀환권 |

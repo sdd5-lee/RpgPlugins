@@ -3,10 +3,10 @@
 #   at: {world: world, x: 0, y: 64, z: 0, radius: 10}
 
 # 미드가르드
-start_village: {name: 시작마을, at: {world: world, x: 0.5, y: 79, z: 0.5, radius: 30}}
-big_tree: {name: 시작마을의 큰 나무, at: {world: world, x: 0.5, y: 80, z: 101.5, radius: 14}}
-barrow: {name: 돌무덤, at: {world: world, x: 368.5, y: 85, z: 8.5, radius: 10}}
-lindwurm_valley: {name: 린드부름의 골짜기, at: {world: world, x: 0.5, y: 123, z: -395.5, radius: 20}}
+start_village: {name: 시작마을, at: {world: world, x: 0.5, y: 77, z: 44.5, radius: 30}}
+big_tree: {name: 시작마을의 큰 나무, at: {world: world, x: 0.5, y: 80, z: 22.5, radius: 14}}
+barrow: {name: 돌무덤, at: {world: world, x: 192.5, y: 85, z: 0.5, radius: 10}}
+lindwurm_valley: {name: 린드부름의 골짜기, at: {world: world, x: 0.5, y: 93, z: -220.5, radius: 20}}
 
 # 알브헤임
 light_harbor: {name: 빛의 나루, at: {world: world_rpg_alfheim, x: 0.5, y: 68, z: 230.5, radius: 20}}

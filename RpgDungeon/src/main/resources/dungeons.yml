@@ -16,7 +16,7 @@ lindwurm:
   description:
     - "앞산 너머 북쪽 골짜기에 사는, 허물을 벗는 큰 뱀."
   room: lindwurm_den
-  gate: {world: world, x: 0.5, y: 123, z: -395.5}
+  gate: {world: world, x: 0.5, y: 93, z: -220.5}
   players: [4, 8]
   levels: 25~30
   conditions:
@@ -32,7 +32,7 @@ barrow_ember:
     - "돌무덤 안에서 수르트의 불씨가 타고 있다."
     - "힘으로 꺼도 좋고, 돌에 새겨진 글을 읽어 꺼도 좋다."
   room: barrow
-  gate: {world: world, x: 368.5, y: 85, z: 8.5}
+  gate: {world: world, x: 192.5, y: 85, z: 0.5}
   players: [1, 8]
   levels: 20~30
   conditions:

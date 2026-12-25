@@ -7,25 +7,24 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.rpg.rpgMob.RpgMob;
-import org.rpg.rpgMob.content.MobDef;
 import org.rpg.rpgMob.ground.Ground;
-import org.rpg.rpgMob.mob.MobEngine;
+import org.rpg.rpgMob.ground.Spot;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
-/** /사냥터관리. 사냥터의 구역, 스폰, 드롭을 정한다. */
+/** /사냥터관리. 사냥터의 구역, 몬스터가 나오는 자리, 드롭을 정한다. */
 public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
 
     private static final String PREFIX = "§a[사냥터관리] ";
-    /** 스포너의 파일 이름에도 쓰므로 영어만 받는다. */
     private static final Pattern ID = Pattern.compile("[a-z0-9_]+");
     private static final int MAX_LEVEL = 1000;
     private static final int MAX_MOBS = 500;
-    private static final int DEFAULT_COOLDOWN = 10;
-    private static final int MAX_COOLDOWN = 86400;
-    private static final List<String> SUBCOMMANDS = List.of("목록", "설정", "생성", "구역", "높이", "최대", "스폰", "스폰목록", "스폰삭제", "드롭");
+    private static final Pattern SPOT_ID = Pattern.compile("[\\p{L}\\p{N}_-]+");
+    private static final List<String> SUBCOMMANDS = List.of("목록", "설정", "생성", "구역", "높이", "최대", "자리", "자리추가", "자리이동", "자리삭제", "스포너정리", "드롭");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -73,22 +72,29 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
                 plugin.grounds().store().edit(args[1], section -> maxMobs(section, base, perPlayer, limit));
                 sender.sendMessage(PREFIX + args[1] + ": 기본 " + base + "마리, 1명마다 +" + perPlayer + "마리, 최대 " + limit + "마리");
             }
-            case "스폰" -> {
-                if (args.length != 4 && args.length != 5) return false;
-                spawner(sender, args);
-            }
-            case "스폰목록" -> {
+            case "자리" -> {
                 if (args.length != 2) return false;
-                plugin.grounds().store().require(args[1]);
-                List<MobEngine.SpawnPoint> spawners = plugin.spawns().engine().spawners(args[1]);
-                sender.sendMessage(PREFIX + args[1] + " 스포너 " + spawners.size() + "개");
-                spawners.forEach(point -> sender.sendMessage("§7- §f" + point.name() + " §7" + point.mob() + " (" + point.location() + ") " + point.alive() + "/" + point.max() + "마리"));
+                spots(sender, plugin.grounds().store().require(args[1]));
             }
-            case "스폰삭제" -> {
-                if (args.length != 2) return false;
-                if (!plugin.spawns().engine().removeSpawner(args[1])) throw new IllegalArgumentException("사냥터에 만든 스포너가 아닙니다: " + args[1]);
-                sender.sendMessage(PREFIX + args[1] + " 스포너를 지웠습니다.");
+            case "자리추가" -> {
+                if (args.length < 6) return false;
+                addSpot(sender, args);
             }
+            case "자리이동" -> {
+                if (args.length != 3) return false;
+                Location at = Args.self(sender).getLocation();
+                plugin.grounds().store().edit(args[1], section -> place(spot(section, args[2]), at));
+                sender.sendMessage(PREFIX + args[2] + " 자리를 여기로 옮겼습니다.");
+            }
+            case "자리삭제" -> {
+                if (args.length != 3) return false;
+                plugin.grounds().store().edit(args[1], section -> {
+                    spot(section, args[2]);
+                    section.set("spots." + args[2], null);
+                });
+                sender.sendMessage(PREFIX + args[2] + " 자리를 지웠습니다.");
+            }
+            case "스포너정리" -> sender.sendMessage(PREFIX + "예전 방식의 스포너 " + plugin.spawns().engine().removeOldSpawners() + "개를 지웠습니다.");
             case "드롭" -> {
                 if (args.length != 2) return false;
                 plugin.menus().openGroundDrops(Args.self(sender), args[1]);
@@ -150,14 +156,53 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
         section.set("area.to", List.of(to.get(0), high, to.get(2)));
     }
 
-    private void spawner(CommandSender sender, String[] args) {
-        Ground ground = plugin.grounds().store().require(args[1]);
-        MobDef def = plugin.mobs().require(args[2]);
-        int max = Args.whole(args[3], 1, MAX_MOBS);
-        int cooldown = args.length == 5 ? Args.whole(args[4], 1, MAX_COOLDOWN) : DEFAULT_COOLDOWN;
+    private void spots(CommandSender sender, Ground ground) {
+        sender.sendMessage(PREFIX + ground.name() + "의 자리 " + ground.spots().size() + "곳");
+        for (Spot spot : ground.spots()) {
+            Spot.Center at = spot.at();
+            sender.sendMessage("§7- §f" + spot.id() + " §7" + spot.minLevel() + "~" + spot.maxLevel() + "레벨 " + (at == null ? "§c위치 없음§7" : at.x() + ", " + at.y() + ", " + at.z())
+                    + " §f" + mobs(spot) + " §7지금 " + plugin.spots().alive(ground, spot) + "마리");
+        }
+    }
+
+    private static String mobs(Spot spot) {
+        return String.join(", ", spot.mobs().entrySet().stream().map(entry -> entry.getKey() + " " + entry.getValue()).toList());
+    }
+
+    private void addSpot(CommandSender sender, String[] args) {
         Location at = Args.self(sender).getLocation();
-        String name = plugin.createSpawner(ground, def, at, max, cooldown);
-        sender.sendMessage(PREFIX + name + " 스포너를 만들었습니다. " + ground.minLevel() + "~" + ground.maxLevel() + "레벨, 최대 " + max + "마리, " + cooldown + "초마다");
+        String id = args[2];
+        if (!SPOT_ID.matcher(id).matches()) throw new IllegalArgumentException("자리의 이름에는 글자, 숫자, -, _만 쓸 수 있습니다: " + id);
+        int min = Args.whole(args[3], 1, MAX_LEVEL);
+        int max = Args.whole(args[4], min, MAX_LEVEL);
+        Map<String, Integer> mobs = new LinkedHashMap<>();
+        for (String text : Arrays.copyOfRange(args, 5, args.length)) {
+            String[] parts = text.split(":", 2);
+            plugin.mobs().require(parts[0]);
+            mobs.merge(parts[0], parts.length == 1 ? 1 : Args.whole(parts[1], 1, Spot.MAX_MOBS), Integer::sum);
+        }
+        if (!plugin.grounds().store().require(args[1]).contains(at)) throw new IllegalArgumentException("사냥터 구역 안에서 만들어 주세요.");
+        plugin.grounds().store().edit(args[1], section -> {
+            if (section.contains("spots." + id)) throw new IllegalArgumentException("이미 있는 자리입니다: " + id);
+            ConfigurationSection spot = section.createSection("spots." + id);
+            place(spot, at);
+            spot.set("level", List.of(min, max));
+            mobs.forEach((mob, count) -> spot.set("mobs." + mob, count));
+        });
+        sender.sendMessage(PREFIX + id + " 자리를 만들었습니다. 여기에서 7×7칸 안에 나옵니다. 숫자는 §f/사냥터관리 설정 " + args[1] + "§a에서 고칩니다.");
+    }
+
+    private static ConfigurationSection spot(ConfigurationSection ground, String id) {
+        ConfigurationSection spot = ground.getConfigurationSection("spots." + id);
+        if (spot == null) throw new IllegalArgumentException("없는 자리입니다: " + id);
+        return spot;
+    }
+
+    private static void place(ConfigurationSection spot, Location at) {
+        spot.set("place.world", at.getWorld().getName());
+        spot.set("place.x", at.getBlockX() + 0.5);
+        spot.set("place.y", at.getBlockY());
+        spot.set("place.z", at.getBlockZ() + 0.5);
     }
 
     private static void help(CommandSender sender) {
@@ -167,8 +212,10 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
         sender.sendMessage("§f/사냥터관리 구역 <사냥터> <1|2> §7서 있는 곳이 모서리");
         sender.sendMessage("§f/사냥터관리 높이 <사냥터> <아래> <위>");
         sender.sendMessage("§f/사냥터관리 최대 <사냥터> <기본> <1명마다> <한도>");
-        sender.sendMessage("§f/사냥터관리 스폰 <사냥터> <몬스터> <최대 수> [쿨타임(초)]");
-        sender.sendMessage("§f/사냥터관리 스폰목록 <사냥터>, 스폰삭제 <스포너>");
+        sender.sendMessage("§f/사냥터관리 자리 <사냥터> §7몬스터가 나오는 자리 보기");
+        sender.sendMessage("§f/사냥터관리 자리추가 <사냥터> <자리 이름> <최소 레벨> <최대 레벨> <몬스터:수> [몬스터:수] §7서 있는 곳이 7×7칸의 가운데");
+        sender.sendMessage("§f/사냥터관리 자리이동 <사냥터> <자리>, 자리삭제 <사냥터> <자리>");
+        sender.sendMessage("§f/사냥터관리 스포너정리 §7예전 방식의 스포너 지우기");
         sender.sendMessage("§f/사냥터관리 드롭 <사냥터>");
     }
 
@@ -176,13 +223,13 @@ public record GroundAdminCommand(RpgMob plugin) implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         String typed = args[args.length - 1];
         if (args.length == 1) return Args.match(typed, SUBCOMMANDS);
-        if (args.length == 2 && args[0].equals("스폰삭제")) {
-            return Args.match(typed, plugin.grounds().store().ids().stream()
-                    .flatMap(ground -> plugin.spawns().engine().spawners(ground).stream()).map(MobEngine.SpawnPoint::name).toList());
-        }
-        if (args.length == 2 && !args[0].equals("목록") && !args[0].equals("생성")) return Args.match(typed, plugin.grounds().store().ids());
+        if (args.length == 2 && !args[0].equals("목록") && !args[0].equals("생성") && !args[0].equals("스포너정리")) return Args.match(typed, plugin.grounds().store().ids());
         if (args.length == 3 && args[0].equals("구역")) return Args.match(typed, List.of("1", "2"));
-        if (args.length == 3 && args[0].equals("스폰")) return Args.match(typed, plugin.mobs().ids());
+        if (args.length == 3 && (args[0].equals("자리이동") || args[0].equals("자리삭제"))) {
+            Ground ground = plugin.grounds().store().get(args[1]);
+            return ground == null ? List.of() : Args.match(typed, ground.spots().stream().map(Spot::id).toList());
+        }
+        if (args.length >= 6 && args[0].equals("자리추가")) return Args.match(typed, plugin.mobs().ids().stream().map(id -> id + ":").toList());
         return List.of();
     }
 }

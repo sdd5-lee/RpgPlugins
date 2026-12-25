@@ -58,13 +58,18 @@ public final class MobSpawns {
     // 나오기
     // ==========================================
 
-    /** 스포너가 부르려는 몬스터를 내보내도 되는지. 등록하지 않은 몬스터는 막지 않는다. */
-    public boolean allowSpawner(String id, Location location) {
+    /** 자리나 스포너에서 나오려는 몬스터를 내보내도 되는지. 등록하지 않은 몬스터는 막지 않는다. */
+    public boolean allows(String id, Location location) {
         MobDef def = mobs.get(id);
         if (def == null) return true;
         if (alive.size() >= settings.get().maxTotalMobs()) return false;
         Ground ground = grounds.at(location);
         return ground == null || def.role().elite() || count(ground.id()) < ground.mobCap(grounds.players(ground));
+    }
+
+    /** 등록했고 MythicMobs에도 있는 몬스터인지. */
+    public boolean canSpawn(String id) {
+        return mobs.get(id) != null && engine.exists(id);
     }
 
     /** 몬스터가 막 나왔을 때 부른다. 몬스터 플러그인이 체력을 정한 다음 틱에 스탯을 맞춘다. */

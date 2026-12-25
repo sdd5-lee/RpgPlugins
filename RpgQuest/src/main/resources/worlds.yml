@@ -16,7 +16,7 @@ midgard:
   ember: true
   areas:
     - {world: world, from: [-30000000, -64, -30000000], to: [30000000, 320, 30000000]}
-  arrival: {world: world, x: 0.5, y: 77, z: 60.5, yaw: 180}
+  arrival: {world: world, x: 0.5, y: 77, z: 56.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
