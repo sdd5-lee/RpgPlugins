@@ -101,11 +101,13 @@ public final class ItemFactory {
     }
 
     private static void applyEquipment(ItemStack item, ItemMeta meta, ItemDef.Equipment def) {
+        removeOwnAttributes(meta);
         meta.setMaxStackSize(1);
         meta.setUnbreakable(true); // 강화와 수리가 없으므로 닳아서 없어지지 않게 한다
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
         WeaponType type = def.weaponType();
         if (type == null) {
+            meta.getPersistentDataContainer().remove(RpgStatApi.DAMAGE_KIND_KEY);
             // 방어력 표시(HUD)가 비지 않게 바닐라 속성을 남긴다. 피해 계산에는 RpgStat이 쓰지 않는다
             item.getType().getDefaultAttributeModifiers(def.slot().bukkit()).forEach(meta::addAttributeModifier);
             return;
@@ -115,6 +117,17 @@ public final class ItemFactory {
             // 속성을 하나라도 적으면 바탕 아이템의 공격력과 공격 속도는 사라진다. 공격력은 RpgStat이 계산한다
             meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(ATTACK_SPEED,
                     type.attackSpeed() - PLAYER_ATTACK_SPEED, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        }
+    }
+
+    /** 다시 붙이기 전에 전에 붙인 속성을 뺀다. 인챈트처럼 다른 플러그인이 붙인 속성은 남긴다. */
+    private static void removeOwnAttributes(ItemMeta meta) {
+        if (!meta.hasAttributeModifiers()) return;
+        for (var entry : List.copyOf(meta.getAttributeModifiers().entries())) {
+            String namespace = entry.getValue().getKey().getNamespace();
+            if (namespace.equals(ATTACK_SPEED.getNamespace()) || namespace.equals(NamespacedKey.MINECRAFT)) {
+                meta.removeAttributeModifier(entry.getKey(), entry.getValue());
+            }
         }
     }
 
@@ -171,12 +184,16 @@ public final class ItemFactory {
         item.setItemMeta(meta);
     }
 
-    /** 설명이 지금 설정과 다르면 다시 쓰고 true. */
-    public boolean refreshText(ItemStack item) {
+    /** 설명, 모양, 무기 종류가 지금 설정과 다르면 맞추고 true. */
+    public boolean refresh(ItemStack item) {
         ItemDef.Equipment def = equipment(item);
         if (def == null) return false;
+        ItemData data = data(item);
+        if (!writeText(item.getItemMeta(), def, data)) return false;
+        item.setType(def.material());
         ItemMeta meta = item.getItemMeta();
-        if (!writeText(meta, def, data(item))) return false;
+        applyEquipment(item, meta, def);
+        writeText(meta, def, data);
         item.setItemMeta(meta);
         return true;
     }
@@ -209,12 +226,14 @@ public final class ItemFactory {
         return true;
     }
 
-    private record Look(String model, boolean glow) {
+    /** @param base 장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다 */
+    private record Look(String model, boolean glow, String base) {
         static Look of(ItemDef def) {
             return switch (def) {
-                case ItemDef.Equipment equipment -> new Look(equipment.model(), equipment.glow());
-                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow());
-                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow());
+                case ItemDef.Equipment equipment -> new Look(equipment.model(), equipment.glow(),
+                        equipment.material().name() + " " + equipment.slot().id() + " " + equipment.weaponType());
+                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow(), "");
+                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow(), "");
             };
         }
     }

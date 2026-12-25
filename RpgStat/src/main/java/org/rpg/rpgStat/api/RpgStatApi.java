@@ -92,6 +92,9 @@ public interface RpgStatApi {
     /** 침묵이나 기절, 또는 이 스킬을 막는 보스전 디버프가 있으면 false. */
     boolean canUseSkill(LivingEntity entity, String skillId);
 
+    /** 기절처럼 공격할 수 없는 상태면 false. */
+    boolean canAttack(LivingEntity entity);
+
     /** 귀환권 같은 이동 수단을 쓸 수 없는 상태면 false. */
     boolean canTravel(LivingEntity entity);
 

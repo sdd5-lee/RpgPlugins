@@ -12,6 +12,10 @@ option-roll-min: 0.5           # 랜덤 옵션의 최솟값. 0.5면 최댓값의
 ranged-melee-multiplier: 0.3   # 활을 들고 직접 때릴 때의 피해 배율
 dismantle-recipe-rate: 0.2     # 분해할 때 레시피 재료에서 돌려주는 비율. 재료로 쓴 장비와 보스 조각은 돌려주지 않음
 
+click-range: 10                # 클릭과 버리기 키로 발동하는 능력이 바라보는 대상을 찾는 거리(칸)
+command-min-cooldown: 1        # 명령어를 실행하는 능력의 가장 짧은 재사용 대기(초). 여럿을 한꺼번에 때려 명령어가 쏟아지는 것을 막음
+log-commands: true             # 장비가 실행한 명령어를 서버 로그에 남길지
+
 # options: 랜덤 옵션 수, option-multiplier: 옵션 수치 배율, rune-slots: 룬 칸 수, forges: 만들 수 있는 곳
 # dismantle: 분해하면 받는 돈 = money + money-per-level x 아이템 레벨
 grades:

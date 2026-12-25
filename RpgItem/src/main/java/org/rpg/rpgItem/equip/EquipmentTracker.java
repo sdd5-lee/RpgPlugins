@@ -18,11 +18,13 @@ import org.rpg.rpgStat.api.RpgStatApi;
 
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /** 착용한 장비의 스탯을 부위마다 RpgStat에 등록하고, 작동하는 고유 효과를 기억한다. */
@@ -31,6 +33,8 @@ public final class EquipmentTracker implements Listener {
     private static final class Worn {
         final EnumMap<EquipSlot, ItemStack> seen = new EnumMap<>(EquipSlot.class);
         final EnumMap<EquipSlot, List<EffectDef>> effects = new EnumMap<>(EquipSlot.class);
+        /** 아이템은 그대로인데 설정이 바뀌어서 다시 계산할 부위. */
+        final Set<EquipSlot> stale = EnumSet.noneOf(EquipSlot.class);
         int level = -1;
     }
 
@@ -50,6 +54,13 @@ public final class EquipmentTracker implements Listener {
     /** 설정을 다시 읽었을 때 모두 처음부터 계산하게 한다. */
     public void forgetAll() {
         players.clear();
+    }
+
+    /** 장비 하나의 설정이 바뀌었을 때, 그 장비를 쓰는 부위만 다시 계산하게 한다. */
+    public void refreshEquipment(String id) {
+        players.values().forEach(worn -> worn.seen.forEach((slot, item) -> {
+            if (id.equals(items.id(item))) worn.stale.add(slot);
+        }));
     }
 
     /** 플러그인이 꺼질 때 장비 스탯을 뺀다. */
@@ -73,9 +84,9 @@ public final class EquipmentTracker implements Listener {
             ItemStack item = player.getInventory().getItem(slot.bukkit());
             if (item != null && item.getType().isAir()) item = null;
             boolean itemChanged = !Objects.equals(item, worn.seen.get(slot));
-            if (!first && !levelChanged && !itemChanged) continue;
+            if (!worn.stale.remove(slot) && !first && !levelChanged && !itemChanged) continue;
 
-            if (item != null && items.refreshText(item)) player.getInventory().setItem(slot.bukkit(), item);
+            if (item != null && items.refresh(item)) player.getInventory().setItem(slot.bukkit(), item);
             worn.seen.put(slot, item == null ? null : item.clone());
             apply(player, worn, slot, item, itemChanged);
         }
@@ -95,6 +106,19 @@ public final class EquipmentTracker implements Listener {
         }
         stats.setSource(player, slot.source(), items.modifiers(item, def));
         worn.effects.put(slot, def.effects());
+    }
+
+    /** 한 부위의 장비에서 작동하는 능력. */
+    public List<EffectDef> effects(Player player, EquipSlot slot) {
+        Worn worn = players.get(player.getUniqueId());
+        return worn == null ? List.of() : worn.effects.getOrDefault(slot, List.of());
+    }
+
+    /** 이 아이템을 주로 쓰는 손에 들었을 때 작동하는 능력. 손에서 막 빠져나간 아이템을 확인할 때 쓴다. */
+    public List<EffectDef> effectsInHand(Player player, ItemStack item) {
+        ItemDef.Equipment def = items.equipment(item);
+        boolean usable = def != null && def.slot() == EquipSlot.MAINHAND && def.requiredLevel() <= stats.getLevel(player);
+        return usable ? def.effects() : List.of();
     }
 
     /** 같은 효과가 여러 부위에 있어도 하나로 본다. */
