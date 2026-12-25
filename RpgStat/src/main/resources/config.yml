@@ -1,0 +1,242 @@
+# RpgStat 설정. 바꾼 뒤 서버를 재시작하면 적용됩니다.
+# 시작값이며 밸런스는 RpgItem 과 RpgMob 을 만들 때 다시 맞춥니다.
+
+config-version: 2     # 바꾸지 마세요. 예전 설정 파일인지 확인할 때 씁니다.
+
+level:
+  max: 99              # 일반 최고 레벨
+  points-per-level: 5  # 레벨당 포인트
+  ascend-points: 20    # 초월(max + 1 레벨)할 때 받는 포인트
+  stat-cap: 200        # 일반 스탯 하나에 찍을 수 있는 최대 포인트. 장비와 버프로는 넘을 수 있음
+
+items:
+  adjust-amount: 10    # 스탯 조절권 1장으로 되돌리는 최대 포인트
+
+# 장비가 없을 때의 스탯. 1레벨 값과 레벨이 오를 때마다 더하는 값
+player-base:
+  attack:      {start: 4, per-level: 1}
+  magic-attack: {start: 4, per-level: 1}
+  defense:     {start: 0, per-level: 0.5}
+  magic-defense: {start: 0, per-level: 0.5}
+  max-health:  {start: 100, per-level: 6}
+  crit-chance: {start: 5, per-level: 0}
+  crit-damage: {start: 150, per-level: 0}
+
+# 일반 스탯 1포인트당 오르는 세부 스탯
+general-stats:
+  strength:  {attack: 1, crit-damage: 0.25}
+  dexterity: {attack-speed: 0.15, crit-chance: 0.1, armor-penetration: 0.125, move-speed: 0.05}
+  vitality:  {max-health: 4, health-regen: 0.05}
+  wisdom:    {magic-attack: 1, cooldown-reduction: 0.1}
+  endurance: {defense: 0.75, magic-defense: 0.75, status-resist: 0.125}
+
+# 세부 스탯 상한. 적지 않으면 제한 없음
+# max-health 가 1024 를 넘으려면 spigot.yml 의 settings.attribute.maxHealth.max 도 올려야 합니다.
+caps:
+  max-health: 4096
+  crit-chance: 100
+  crit-damage: 300
+  attack-speed: 50
+  move-speed: 30
+  armor-penetration: 50
+  cooldown-reduction: 30
+  status-resist: 50
+  lifesteal: 10
+
+luck-cap: 100          # 행운의 최댓값. 행운은 드롭에만 쓰고 전투에는 쓰지 않음
+
+damage:
+  # 피해 = 공격력 x K / (K + 방어력), K = base + per-level x 공격자 레벨
+  formula-base: 20
+  formula-per-level: 5
+  sweep: 0.3           # 휩쓸기 공격 계수
+  pvp-enabled: false   # 유저끼리 피해와 해로운 효과를 줄 수 있는지
+  pvp: 0.5             # 유저끼리 싸울 수 있을 때의 피해 배율
+  minimum: 1
+  buff-limit: 50       # 주는 피해, 받는 피해 버프 합계의 한도(%)
+  vanilla-mob-attack: 5 # 스탯이 없는 바닐라 몬스터의 피해에 곱해 공격력으로 씀
+
+# 바닐라 장비와 효과를 스탯으로 바꾸는 비율
+vanilla:
+  # 이 PDC 키가 있는 아이템은 RPG 장비로 보고 환산하지 않음
+  rpg-item-key: "rpgitem:id"
+  magic-weapons: [MACE]  # 기본 공격이 마법 피해인 바닐라 무기
+  weapon-attack: 1.0
+  armor-defense: 0.5
+  bow-attack: 6
+  crossbow-attack: 7
+  sharpness-percent: 2   # 레벨당 공격력 %
+  power-percent: 2       # 레벨당 공격력 %
+  protection-percent: 1  # 부위마다 레벨당 방어력과 마법 방어력 %
+  strength-potion-percent: 10
+  weakness-potion-percent: 10
+
+buff-action-bar: true
+control-immunity: 3.0  # 속박이나 기절이 풀린 뒤 다시 걸리지 않는 시간(초)
+
+# 이동이 금지된 보스전에서 막을 명령어. / 없이 적습니다. rpgstat.admin 권한이 있으면 막지 않습니다.
+travel-commands: [spawn, home, tpa, tpaccept, warp, back]
+
+# 효과 목록. 숫자 3개는 I / II / III 단계이고, 하나만 적으면 세 단계가 같습니다. 아래 부품을 조합해 새 효과를 추가할 수 있습니다.
+#   name, harmful(해로운 효과인지), tags(면역 분류), duration(초)
+#   stats:     [{stat: 이름, type: flat|percent, amount: [..]}]
+#   periodic:  interval(초), kind(physical 또는 magic), damage(건 대상의 공격력과 마법 공격력 중 높은 값의 %), heal(최대 체력의 %), moving(움직일 때 피해 배율)
+#   damage-dealt, damage-taken, reflect, healing-received: % 변화
+#   shield:    최대 체력의 %만큼 피해를 대신 받음
+#   restrict:  [move, attack, skill, travel]   travel은 이동 아이템, 겉날개, 이동 명령어
+#   players-only: 유저에게만 걸림
+# 보스전 디버프용 부품
+#   persistent: 풀어 줄 때까지 유지. 죽거나 재접속해도 남고 duration을 적지 않음
+#   description: 걸릴 때 보여 줄 제한 내용
+#   consumable-healing: 물약과 음식의 회복량 % 변화
+#   potion-limit: 쓸 수 있는 물약 수
+#   darkness: 먼 곳이 어두워짐
+#   outside-damage: 정한 구역 밖에서 1초마다 받는 피해(최대 체력의 %)
+#   blocked-skills: 쓸 수 없는 스킬 id 목록
+buffs:
+  # ---- 스탯 버프 ----
+  might:
+    name: 괴력
+    duration: [60, 60, 60]
+    stats: [{stat: strength, amount: [10, 20, 30]}]
+  gale:
+    name: 질풍
+    duration: [60, 60, 60]
+    stats: [{stat: dexterity, amount: [10, 20, 30]}]
+  vigor:
+    name: 활력
+    duration: [60, 60, 60]
+    stats: [{stat: vitality, amount: [10, 20, 30]}]
+  insight:
+    name: 총명
+    duration: [60, 60, 60]
+    stats: [{stat: wisdom, amount: [10, 20, 30]}]
+  bulwark:
+    name: 철벽
+    duration: [60, 60, 60]
+    stats: [{stat: endurance, amount: [10, 20, 30]}]
+
+  # ---- 스탯 디버프 ----
+  feeble:
+    name: 무력
+    harmful: true
+    duration: [10, 10, 10]
+    stats: [{stat: strength, amount: [-10, -20, -30]}]
+  sluggish:
+    name: 둔화
+    harmful: true
+    duration: [10, 10, 10]
+    stats: [{stat: dexterity, amount: [-10, -20, -30]}]
+  frail:
+    name: 허약
+    harmful: true
+    duration: [10, 10, 10]
+    stats: [{stat: vitality, amount: [-10, -20, -30]}]
+  daze:
+    name: 혼미
+    harmful: true
+    duration: [10, 10, 10]
+    stats: [{stat: wisdom, amount: [-10, -20, -30]}]
+  fracture:
+    name: 균열
+    harmful: true
+    duration: [10, 10, 10]
+    stats: [{stat: endurance, amount: [-10, -20, -30]}]
+
+  # ---- 일반 버프 ----
+  barrier:
+    name: 보호막
+    duration: [10, 10, 10]
+    shield: [10, 15, 20]
+  regeneration:
+    name: 재생
+    duration: [10, 10, 10]
+    periodic: {interval: 1, heal: [1, 1.5, 2]}
+  fortitude:
+    name: 불굴
+    duration: [10, 10, 10]
+    damage-taken: [-10, -15, -20]
+  frenzy:
+    name: 광폭
+    duration: [15, 15, 15]
+    damage-dealt: [10, 15, 20]
+    damage-taken: [10, 10, 10]
+  thorns:
+    name: 가시갑옷
+    duration: [15, 15, 15]
+    reflect: [10, 15, 20]
+  bloodthirst:
+    name: 피의갈증
+    duration: [15, 15, 15]
+    stats: [{stat: lifesteal, amount: [2, 4, 6]}]
+  blessing:
+    name: 축복
+    players-only: true
+    duration: [60, 60, 60]
+    stats: [{stat: luck, amount: [10, 20, 30]}]
+
+  # ---- 일반 디버프 ----
+  poison:
+    name: 맹독
+    harmful: true
+    tags: [damage-over-time]
+    duration: [5, 5, 5]
+    periodic: {interval: 1, kind: magic, damage: [10, 15, 20]}
+  bleed:
+    name: 출혈
+    harmful: true
+    tags: [damage-over-time]
+    duration: [5, 5, 5]
+    periodic: {interval: 1, kind: physical, damage: [8, 12, 16], moving: 2}
+  wound:
+    name: 치유감소
+    harmful: true
+    duration: [8, 8, 8]
+    healing-received: [-30, -40, -50]
+  silence:
+    name: 침묵
+    harmful: true
+    duration: [2, 3, 4]
+    restrict: [skill]
+  root:
+    name: 속박
+    harmful: true
+    tags: [control]
+    duration: [1.5, 2, 2.5]
+    restrict: [move]
+  stun:
+    name: 기절
+    harmful: true
+    tags: [control]
+    duration: [1, 1.5, 2]
+    restrict: [move, attack, skill]
+
+  # ---- 보스전 디버프 ----
+  # 보스마다 하나를 고릅니다. 이동 금지는 모든 보스의 기본입니다.
+  boss-battle:
+    name: 보스전
+    description: 귀환과 이동 아이템을 쓸 수 없습니다.
+    harmful: true
+    persistent: true
+    restrict: [travel]
+  boss-venom:
+    name: 독 기운
+    description: 이동할 수 없고, 물약과 음식의 회복이 절반으로 줄어듭니다.
+    harmful: true
+    persistent: true
+    restrict: [travel]
+    consumable-healing: -50
+  boss-cold:
+    name: 저승의 냉기
+    description: 이동할 수 없고, 물약을 3개까지만 쓸 수 있습니다.
+    harmful: true
+    persistent: true
+    restrict: [travel]
+    potion-limit: 3
+  boss-flame:
+    name: 꺼지지 않는 불
+    description: 이동할 수 없고, 안전한 곳에 있지 않으면 계속 피해를 받습니다.
+    harmful: true
+    persistent: true
+    restrict: [travel]
+    outside-damage: 2

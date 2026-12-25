@@ -11,6 +11,7 @@ import org.Economy.utilityCore.manager.RandomBoxManager;
 import org.Economy.utilityCore.manager.RandomBoxBlockManager;
 import org.Economy.utilityCore.manager.RandomBoxSpinManager;
 import org.Economy.utilityCore.nbtenchant.EnchantCommand;
+import org.Economy.utilityCore.nbtenchant.listener.CombatEnchantListener;
 import org.Economy.utilityCore.nbtenchant.listener.EnchantAnvilListener;
 import org.Economy.utilityCore.nbtenchant.listener.EnchantListener;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
@@ -24,8 +25,10 @@ import org.Economy.utilityCore.itembook.manager.ItemBookManager;
 import org.Economy.utilityCore.itembook.manager.ItemBookSettingsManager;
 import org.Economy.utilityCore.itembook.manager.RewardTableManager;
 
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 public final class UtilityCore extends JavaPlugin {
 
@@ -58,8 +61,15 @@ public final class UtilityCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(
                 new RandomBoxListener(randomBoxManager, randomBoxBlockManager, randomBoxSpinManager), this);
 
-        getServer().getPluginManager().registerEvents(new UtilityEventListener(this), this);
+        Predicate<Player> canTravel = player -> true;
         getServer().getPluginManager().registerEvents(new EnchantListener(enchantManager, this), this);
+        // RpgStat 클래스를 쓰는 리스너라서 플러그인이 있을 때만 불러온다
+        if (getServer().getPluginManager().isPluginEnabled("RpgStat")) {
+            canTravel = CombatEnchantListener.register(this, enchantManager)::canTravel;
+        } else {
+            getLogger().warning("RpgStat이 없어서 공격력, 체력, 공명 같은 전투 인챈트가 작동하지 않습니다.");
+        }
+        getServer().getPluginManager().registerEvents(new UtilityEventListener(this, canTravel), this);
         getServer().getPluginManager().registerEvents(anvilListener, this);
         getServer().getScheduler().runTaskTimer(this, new PassiveEnchantTask(enchantManager, this), 20L, 20L);
 

@@ -1,0 +1,25 @@
+name: RpgStat
+version: '${version}'
+main: org.rpg.rpgStat.RpgStat
+api-version: '1.21'
+
+commands:
+  스탯:
+    description: "내 스탯을 보거나 포인트를 찍습니다."
+    usage: "/스탯 [찍기 <힘|민첩|체력|지혜|인내> <개수>]"
+    permission: rpgstat.use
+  스탯관리:
+    description: "유저의 레벨과 스탯을 관리합니다."
+    usage: "/스탯관리 도움말"
+    permission: rpgstat.admin
+  버프:
+    description: "유저나 몬스터에게 버프와 디버프를 겁니다."
+    usage: "/버프 <적용|해제|목록>"
+    permission: rpgstat.admin
+permissions:
+  rpgstat.use:
+    description: "/스탯 명령어를 쓸 수 있는 권한입니다."
+    default: true
+  rpgstat.admin:
+    description: "RpgStat의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op

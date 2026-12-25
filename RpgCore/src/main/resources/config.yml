@@ -1,0 +1,32 @@
+# RpgCore 설정. 바꾼 뒤에는 서버를 재시작해야 적용됩니다.
+
+combat:
+  seconds: 10          # 마지막으로 때리거나 맞은 뒤 전투 중으로 보는 시간
+
+# 조건 묶음. 목록의 조건을 모두 만족해야 합니다.
+# 하나라도 잘못 적으면 그 묶음 전체를 쓸 수 없고, 어디가 틀렸는지 서버 로그에 나옵니다.
+#   level:         min, max 중 하나 이상
+#   money:         min
+#   item:          item, amount(기본 1). 인벤토리에 있는 개수
+#   claimed:       source. 그 출처의 보상을 받았는지
+#   permission:    permission
+#   not-in-combat: 전투 중이 아님
+# 모든 조건에 not: true를 붙이면 반대가 됩니다.
+condition-sets:
+  example-adult:
+    - {type: level, min: 30}
+    - {type: money, min: 1000}
+    - {type: item, item: "minecraft:bread", amount: 5}
+
+# 보상 묶음. 위에서부터 차례로 주고, 아이템은 마지막에 한꺼번에 줍니다.
+#   item:        item, amount(기본 1)
+#   money:       amount
+#   stat-points: amount. 출처가 있을 때만 줄 수 있고, 한 묶음에 하나만 적습니다
+#   command:     command. 콘솔에서 실행. {player}는 유저 이름, {uuid}는 UUID
+#   message:     text. &로 색을 넣고 {player}를 쓸 수 있음
+reward-sets:
+  example-first-clear:
+    - {type: item, item: "minecraft:diamond", amount: 3}
+    - {type: money, amount: 5000}
+    - {type: stat-points, amount: 5}
+    - {type: message, text: "&a축하합니다, {player}님!"}
