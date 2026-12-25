@@ -21,8 +21,8 @@ public final class PlayerListener implements Listener {
         this.plugin = plugin;
     }
 
-    // RpgStat과 RpgCore(LOWEST)가 데이터를 불러온 뒤에 처리한다
-    @EventHandler
+    // RpgStat과 RpgCore(LOWEST)가 데이터를 불러온 뒤, 다른 모듈(NORMAL부터)이 여기서 등록한 조건을 쓰기 전에 처리한다
+    @EventHandler(priority = EventPriority.LOW)
     public void onJoin(PlayerJoinEvent event) {
         join(event.getPlayer());
     }

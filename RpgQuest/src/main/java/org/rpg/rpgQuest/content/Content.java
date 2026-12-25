@@ -126,6 +126,16 @@ public final class Content {
         return worlds.all().stream().filter(RpgWorld::ember).toList();
     }
 
+    /** 불씨가 있는 세계의 이름. 잘못 적혀서 잠긴 세계도 세어야, 불씨를 덜 끄고 결말 2를 보는 일이 없다. */
+    public Set<String> emberIds() {
+        Set<String> result = new HashSet<>();
+        for (String id : worlds.ids()) {
+            ConfigurationSection world = worlds.raw(id);
+            if (world != null && world.getBoolean("ember")) result.add(id);
+        }
+        return result;
+    }
+
     public List<CodexEntry> entriesOf(String group) {
         return entries.all().stream().filter(entry -> entry.group().equals(group)).toList();
     }

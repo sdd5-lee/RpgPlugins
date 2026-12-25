@@ -59,7 +59,7 @@ final class WorldMenu extends PagedMenu<RpgWorld> {
 
     @Override
     protected void drawExtra(Player player) {
-        set(EMBER_SLOT, button(Material.CAMPFIRE, "§6끈 불씨 " + quest.story().countEmbers(List.of(player)) + "/" + quest.content().emberWorlds().size(), List.of()));
+        set(EMBER_SLOT, button(Material.CAMPFIRE, "§6끈 불씨 " + quest.story().countEmbers(List.of(player)) + "/" + quest.content().emberIds().size(), List.of()));
         Faction faction = quest.story().faction(player);
         if (faction != null) set(FACTION_SLOT, button(faction.icon(), "§f" + faction.name() + "의 편", List.of()));
     }

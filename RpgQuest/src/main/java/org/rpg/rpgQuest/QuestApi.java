@@ -55,7 +55,7 @@ final class QuestApi implements RpgQuestApi {
 
     @Override
     public int getEmberTotal() {
-        return content.emberWorlds().size();
+        return content.emberIds().size();
     }
 
     @Override

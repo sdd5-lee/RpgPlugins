@@ -109,7 +109,8 @@ public final class StoryService {
 
     /** 다른 방법으로 들어와도 되는지. 관리자는 열지 않은 세계에도 들어간다. */
     public boolean canEnter(Player player, RpgWorld world) {
-        return player.hasPermission(BYPASS) || players.isLoaded(player) && isOpen(player, world);
+        // 접속하는 중에 다른 플러그인이 옮기는 유저는 아직 진행 상황이 없다
+        return world.open() || player.hasPermission(BYPASS) || players.isLoaded(player) && isOpen(player, world);
     }
 
     public void openWorld(Player player, RpgWorld world) {
@@ -189,7 +190,7 @@ public final class StoryService {
         if (world == null || !world.ember()) throw new IllegalArgumentException("불씨가 없는 세계입니다: " + worldId);
         if (!players.get(player).add(Log.EMBERS, worldId)) return false;
         players.changed(player);
-        player.sendMessage("§6[불씨] §f" + world.name() + "의 불씨를 껐습니다. §7(" + countEmbers(List.of(player)) + "/" + content.emberWorlds().size() + ")");
+        player.sendMessage("§6[불씨] §f" + world.name() + "의 불씨를 껐습니다. §7(" + countEmbers(List.of(player)) + "/" + content.emberIds().size() + ")");
         player.playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1, 0.8f);
         giveEmberRewards(player);
         return true;
@@ -207,7 +208,7 @@ public final class StoryService {
     public int countEmbers(Collection<? extends Player> party) {
         Set<String> kinds = new HashSet<>();
         for (Player player : party) kinds.addAll(players.get(player).all(Log.EMBERS));
-        kinds.retainAll(content.emberWorlds().stream().map(RpgWorld::id).toList());
+        kinds.retainAll(content.emberIds());
         return kinds.size();
     }
 
@@ -240,7 +241,7 @@ public final class StoryService {
     // ==========================================
 
     public Ending finishRagnarok(Collection<? extends Player> party) {
-        Ending ending = countEmbers(party) >= content.emberWorlds().size() ? Ending.HERO : Ending.REBIRTH;
+        Ending ending = countEmbers(party) >= content.emberIds().size() ? Ending.HERO : Ending.REBIRTH;
         for (Player player : List.copyOf(party)) end(player, ending);
         return ending;
     }

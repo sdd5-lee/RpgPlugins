@@ -36,6 +36,8 @@ public final class DefinitionStore<T> {
     /** 읽기만 하고 아직 쓰지 않는 파일들. */
     public static final class Files {
         private final Map<Path, YamlConfiguration> files = new LinkedHashMap<>();
+        /** 마지막으로 읽거나 저장한 글자. 그 뒤에 파일을 직접 고쳤는지 볼 때 쓴다. */
+        private final Map<Path, String> texts = new LinkedHashMap<>();
         private final Map<String, Path> homes = new LinkedHashMap<>();
         private final List<String> duplicates = new ArrayList<>();
     }
@@ -59,8 +61,10 @@ public final class DefinitionStore<T> {
     public Files read(List<Path> paths) throws IOException {
         Files next = new Files();
         for (Path path : paths) {
-            YamlConfiguration yaml = parseText(path, saver.read(path));
+            String text = saver.read(path);
+            YamlConfiguration yaml = parseText(path, text);
             next.files.put(path, yaml);
+            next.texts.put(path, text);
             for (String id : yaml.getKeys(false)) {
                 if (next.homes.putIfAbsent(id, path) != null) next.duplicates.add(path.getFileName() + "의 " + id + ": 같은 이름이 다른 파일에 있어 쓰지 않습니다.");
             }
@@ -243,7 +247,15 @@ public final class DefinitionStore<T> {
         if (!exists(id)) throw new IllegalArgumentException("없는 이름입니다: " + id);
     }
 
+    /** 서버가 켜진 채로 파일을 직접 고쳤으면, 고친 것을 덮어쓰지 않게 거절한다. */
     private YamlConfiguration copyOf(Path path) {
+        try {
+            if (!saver.read(path).equals(files.texts.getOrDefault(path, ""))) {
+                throw new IllegalArgumentException(path.getFileName() + " 파일을 직접 고친 내용이 있습니다. 다시 읽은 뒤에 고쳐 주세요.");
+            }
+        } catch (IOException e) {
+            throw new IllegalArgumentException(path.getFileName() + " 파일을 읽을 수 없어 고치지 않았습니다.", e);
+        }
         YamlConfiguration current = files.files.get(path);
         if (current == null) return newYaml();
         try {
@@ -254,7 +266,9 @@ public final class DefinitionStore<T> {
     }
 
     private void store(Path path, YamlConfiguration yaml) {
+        String text = yaml.saveToString();
         files.files.put(path, yaml);
-        saver.write(path, yaml.saveToString());
+        files.texts.put(path, text);
+        saver.write(path, text);
     }
 }

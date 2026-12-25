@@ -82,7 +82,7 @@ public final class QuestMenu extends PagedMenu<Quest> {
                 boolean ready = quests.isReady(player, entry);
                 icon = ready ? Material.ENCHANTED_BOOK : Material.WRITABLE_BOOK;
                 if (ready) lore.add(entry.finish() == Quest.Finish.MENU ? "§a클릭하여 완료" : "§a" + quests.howToFinish(entry));
-                if (entry.kind() != Quest.Kind.MAIN) lore.add("§8쉬프트 + 오른쪽 클릭: 포기");
+                if (quests.canAbandon(entry)) lore.add("§8쉬프트 + 오른쪽 클릭: 포기");
             }
             case OPEN -> {
                 if (!quests.hasLevel(player, entry)) {
@@ -99,7 +99,7 @@ public final class QuestMenu extends PagedMenu<Quest> {
 
     @Override
     protected void onPick(Player player, Quest entry, ClickType click) {
-        if (tab == Tab.ACTIVE && click == ClickType.SHIFT_RIGHT && entry.kind() != Quest.Kind.MAIN) {
+        if (tab == Tab.ACTIVE && click == ClickType.SHIFT_RIGHT && quests.canAbandon(entry)) {
             new ConfirmMenu(quest, "§8퀘스트 포기", "§f" + entry.name() + "을(를) 포기할까요?", List.of("§7지금까지 센 수가 사라집니다."),
                     () -> quests.abandon(player, entry), () -> open(player)).open(player);
         } else if (tab == Tab.ACTIVE && click == ClickType.LEFT && entry.finish() == Quest.Finish.MENU) {

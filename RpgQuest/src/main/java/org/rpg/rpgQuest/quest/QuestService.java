@@ -177,9 +177,13 @@ public final class QuestService {
         core.claimOnce(player, quest.claimSource(), quest.name(), quest.rewards());
     }
 
-    /** 메인 퀘스트는 포기할 수 없다. */
+    /** 메인 퀘스트와, 포기해도 바로 다시 시작하는 퀘스트는 포기할 수 없다. */
+    public boolean canAbandon(Quest quest) {
+        return quest.kind() != Quest.Kind.MAIN && !quest.auto();
+    }
+
     public boolean abandon(Player player, Quest quest) {
-        if (quest.kind() == Quest.Kind.MAIN || !isActive(player, quest.id())) return false;
+        if (!canAbandon(quest) || !isActive(player, quest.id())) return false;
         players.get(player).stop(quest.id());
         players.changed(player);
         forgetAnnounced(player, quest.id());
@@ -228,6 +232,7 @@ public final class QuestService {
     }
 
     private void addCount(Player player, Quest quest, Objective objective) {
+        if (!isActive(player, quest.id())) return; // 앞의 목표를 채우면서 저절로 끝난 퀘스트다
         players.get(player).setCount(quest.id(), objective.key(), count(player, quest, objective) + 1);
         players.changed(player);
         String text = "§e" + quest.name() + " §7· " + goalText(player, quest, objective);
