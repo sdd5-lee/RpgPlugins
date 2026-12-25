@@ -16,11 +16,12 @@ import java.util.function.Function;
  * @param fields   고칠 수 있는 칸
  * @param template 새로 만들 때 넣는 값. null이면 게임 안에서 더하거나 뺄 수 없다
  * @param warning  지우기 전에 보여 줄 설명
+ * @param permission 항목마다 고치거나 복사하는 데 더 필요한 권한. 없으면 null을 돌려준다
  * @param check    새로 만들 때 이름을 더 검사한다. 쓸 수 없으면 {@link IllegalArgumentException}
  */
 public record SectionType(String noun, BiFunction<String, ConfigurationSection, ItemStack> icon,
                           Function<ConfigurationSection, List<Field>> fields, Consumer<ConfigurationSection> template,
-                          List<String> warning, Consumer<String> check) {
+                          List<String> warning, Function<ConfigurationSection, String> permission, Consumer<String> check) {
 
     public SectionType(String noun, BiFunction<String, ConfigurationSection, ItemStack> icon, List<Field> fields,
                        Consumer<ConfigurationSection> template, String... warning) {
@@ -29,11 +30,16 @@ public record SectionType(String noun, BiFunction<String, ConfigurationSection, 
 
     public SectionType(String noun, BiFunction<String, ConfigurationSection, ItemStack> icon,
                        Function<ConfigurationSection, List<Field>> fields, Consumer<ConfigurationSection> template, List<String> warning) {
-        this(noun, icon, fields, template, warning, id -> { });
+        this(noun, icon, fields, template, warning, now -> null, id -> { });
     }
 
     /** 새로 만드는 이름에 규칙을 더한다. */
     public SectionType checking(Consumer<String> check) {
-        return new SectionType(noun, icon, fields, template, warning, check);
+        return new SectionType(noun, icon, fields, template, warning, permission, check);
+    }
+
+    /** 어떤 항목에는 권한이 하나 더 필요하게 한다. 예: 명령어가 든 능력 */
+    public SectionType guarded(Function<ConfigurationSection, String> permission) {
+        return new SectionType(noun, icon, fields, template, warning, permission, check);
     }
 }

@@ -18,8 +18,6 @@ import org.rpg.rpgSkill.skill.SkillDefinition;
 import org.rpg.rpgSkill.skill.SkillRegistry;
 import org.rpg.rpgSkill.skill.SkillType;
 import org.rpg.rpgStat.api.DetailStat;
-import org.rpg.rpgStat.api.DropStat;
-import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.Stat;
 
@@ -148,7 +146,7 @@ final class SkillFields {
         }));
         if (kind == null) return fields;
         if (kind == PassiveEffect.Kind.STAT) {
-            fields.add(Fields.choice("stat", "스탯", null, SkillFields::statNames));
+            fields.add(Fields.choice("stat", "스탯", null, Stat::names));
             fields.add(Fields.choice("add", "계산", "flat", () -> Fields.options("flat", "더하기", "percent", "%로 늘리기")));
         }
         if (kind == PassiveEffect.Kind.DAMAGE || kind == PassiveEffect.Kind.TRIGGER) {
@@ -210,15 +208,6 @@ final class SkillFields {
     private static Map<String, String> categories() {
         Map<String, String> result = new LinkedHashMap<>();
         for (SkillCategory category : SkillCategory.values()) result.put(category.id(), category.displayName());
-        return result;
-    }
-
-    private static Map<String, String> statNames() {
-        List<Stat> all = new ArrayList<>(List.of(GeneralStat.values()));
-        all.addAll(List.of(DetailStat.values()));
-        all.addAll(List.of(DropStat.values()));
-        Map<String, String> result = new LinkedHashMap<>();
-        for (Stat stat : all) result.put(stat.id(), stat.displayName());
         return result;
     }
 }

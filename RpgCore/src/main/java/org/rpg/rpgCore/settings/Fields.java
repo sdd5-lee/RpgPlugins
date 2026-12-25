@@ -10,6 +10,7 @@ import org.rpg.rpgCore.menu.Menu;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -478,12 +479,21 @@ public final class Fields {
 
     /** 정해진 것 중 여러 개. */
     public static Field choices(String path, String name, Supplier<Map<String, String>> options, String... help) {
+        return choices(path, name, NOTHING, options, help);
+    }
+
+    /** 하나도 고르지 않으면 모두라는 뜻인 것. */
+    public static Field choicesOrAll(String path, String name, Supplier<Map<String, String>> options, String... help) {
+        return choices(path, name, "모두", options, help);
+    }
+
+    private static Field choices(String path, String name, String empty, Supplier<Map<String, String>> options, String... help) {
         return new ValueField(path, name, help) {
             @Override
             String value(ConfigurationSection now) {
                 List<String> chosen = now.getStringList(path);
                 Map<String, String> all = options.get();
-                return chosen.isEmpty() ? "§7" + NOTHING : String.join(", ", chosen.stream().map(id -> all.getOrDefault(id, id)).toList());
+                return chosen.isEmpty() ? "§7" + empty : String.join(", ", chosen.stream().map(id -> all.getOrDefault(id, id)).toList());
             }
 
             @Override
@@ -674,6 +684,13 @@ public final class Fields {
     public static Field list(String path, String name, Material icon, ElementType type, String... help) {
         return button(icon, name, now -> summary(type, now, path),
                 (menu, player) -> new ElementListMenu(menu.editing(), "§8" + name, menu.node(), path, type, menu.returnTo(player)).open(player), help);
+    }
+
+    /** 칸마다 종류가 다른 목록. 종류는 파일의 type에 적는다. */
+    public static Field typedList(String path, String name, Material icon, String noun, Supplier<? extends Collection<EntryType>> types, String... help) {
+        ElementType shown = new ElementType(noun, icon, now -> TypedListMenu.find(types.get(), now).name(), now -> List.of(), draft -> { });
+        return button(icon, name, now -> summary(shown, now, path),
+                (menu, player) -> new TypedListMenu(menu.editing(), noun, "§8" + name, menu.node(), path, types, List.of(), menu.returnTo(player)).open(player), help);
     }
 
     /** RpgCore의 조건 목록. 모두 만족해야 한다. */

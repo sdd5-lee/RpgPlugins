@@ -40,10 +40,4 @@ public enum EntryKind {
 
     /** @throws IllegalArgumentException 하나라도 잘못되면 */
     abstract void check(RpgCoreApi core, List<?> entries);
-
-    /** 등록되지 않은 종류면 직접 적는 칸만 있는 것을 준다. */
-    EntryType type(RpgCoreApi core, String id) {
-        for (EntryType type : types(core)) if (type.id().equals(id)) return type;
-        return EntryType.raw(id);
-    }
 }

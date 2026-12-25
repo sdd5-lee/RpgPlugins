@@ -144,6 +144,6 @@ final class EquipmentEditMenu extends EquipmentMenu {
 
     @Override
     void back(Player player) {
-        new EquipmentListMenu(menus).open(player);
+        menus.equipmentList(player);
     }
 }

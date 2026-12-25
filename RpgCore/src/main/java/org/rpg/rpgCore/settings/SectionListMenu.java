@@ -61,7 +61,10 @@ public final class SectionListMenu extends PagedMenu<String> {
 
     /** 목록을 거치지 않고 항목 하나를 고치는 창을 연다. */
     public static void edit(Player player, Editing editing, Node node, SectionType type, String id, Runnable back) {
-        new SettingsMenu(editing, "§8" + type.noun() + ": " + id, node.entry(id), type.fields(), back).open(player);
+        Node entry = node.entry(id);
+        ConfigurationSection now = entry.get();
+        Editing guarded = now == null ? editing : editing.with(type.permission().apply(now));
+        if (guarded.checks(player)) new SettingsMenu(guarded, "§8" + type.noun() + ": " + id, entry, type.fields(), back).open(player);
     }
 
     @Override
@@ -72,7 +75,7 @@ public final class SectionListMenu extends PagedMenu<String> {
     private void copy(Player player, String id) {
         ConfigurationSection source = node.entry(id).get();
         if (source == null) refresh(player);
-        else create(player, id + "을(를) 복사해 만들 " + type.noun() + "의 이름을 입력하세요.", draft ->
+        else if (editing.with(type.permission().apply(source)).checks(player)) create(player, id + "을(를) 복사해 만들 " + type.noun() + "의 이름을 입력하세요.", draft ->
                 source.getKeys(false).forEach(key -> draft.set(key, source.get(key))));
     }
 

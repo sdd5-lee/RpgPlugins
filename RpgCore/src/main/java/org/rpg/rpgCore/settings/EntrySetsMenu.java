@@ -38,7 +38,7 @@ final class EntrySetsMenu extends PagedMenu<String> {
     protected ItemStack icon(Player player, String id) {
         List<String> lore = new ArrayList<>();
         for (Object raw : Sections.list(node.get(), id)) {
-            if (raw instanceof Map<?, ?> map) lore.add("§7- " + kind.type(editing.core(), String.valueOf(map.get("type"))).name());
+            if (raw instanceof Map<?, ?> map) lore.add("§7- " + TypedListMenu.find(kind.types(editing.core()), Sections.fromMap(map)).name());
         }
         lore = new ArrayList<>(Fields.shorten(lore));
         lore.add("§e클릭: 고치기 · Q: 지우기");

@@ -18,9 +18,7 @@ import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.Stat;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** RpgStat의 설정 창. RpgStat은 RpgCore 없이도 켜져야 해서 여기에 둔다. RpgStat이 있을 때만 불러온다. */
 public final class StatSettings {
@@ -157,7 +155,7 @@ public final class StatSettings {
 
     private static ElementType statChange() {
         return new ElementType("스탯", Material.NETHER_STAR, StatSettings::describe, now -> List.of(
-                Fields.choice("stat", "스탯", GeneralStat.STRENGTH.id(), StatSettings::statNames),
+                Fields.choice("stat", "스탯", GeneralStat.STRENGTH.id(), Stat::names),
                 Fields.choice("type", "계산", "flat", () -> Fields.options("flat", "더하기", "percent", "%로 늘리기")),
                 Fields.tiers("amount", "변화", 10, 1, -MAX, MAX, "음수면 줄어듭니다.")), draft -> {
         });
@@ -165,15 +163,6 @@ public final class StatSettings {
 
     private static String describe(ConfigurationSection now) {
         Object amount = now.get("amount");
-        return statNames().getOrDefault(now.getString("stat", ""), "없는 스탯") + " " + amount + ("percent".equals(now.getString("type")) ? "%" : "");
-    }
-
-    private static Map<String, String> statNames() {
-        Map<String, String> result = new LinkedHashMap<>();
-        List<Stat> stats = new ArrayList<>(List.of(GeneralStat.values()));
-        stats.addAll(List.of(DetailStat.values()));
-        stats.addAll(List.of(DropStat.values()));
-        for (Stat stat : stats) result.put(stat.id(), stat.displayName());
-        return result;
+        return Stat.names().getOrDefault(now.getString("stat", ""), "없는 스탯") + " " + amount + ("percent".equals(now.getString("type")) ? "%" : "");
     }
 }
