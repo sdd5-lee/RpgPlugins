@@ -7,6 +7,7 @@ rune-arrow:
   icon: AMETHYST_SHARD
   description:
     - "빠르게 날아가 {damage}% 피해"
+  level: 1
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -25,6 +26,7 @@ lightning:
   icon: LIGHTNING_ROD
   description:
     - "정한 자리 반경 4칸에 {damage}% 피해"
+  level: 5
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -43,6 +45,7 @@ frost-ring:
   description:
     - "주변 5칸에 {damage}% 피해, 둔화 4초"
     - "효과 단계: {tier}"
+  level: 15
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -61,6 +64,7 @@ blink:
   description:
     - "보는 방향으로 8칸 이동한다"
     - "벽은 넘지 못한다"
+  level: 10
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -76,6 +80,7 @@ concentration:
   description:
     - "총명 20초"
     - "효과 단계: {tier}"
+  level: 25
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -90,6 +95,7 @@ staff-mastery:
   icon: BLAZE_ROD
   description:
     - "마법 공격력 +{value}%"
+  level: 20
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 1}
@@ -106,6 +112,7 @@ hagalaz:
   icon: PRISMARINE_CRYSTALS
   description:
     - "하갈라즈를 새긴 자리 반경 5칸에 {damage}% 피해"
+  level: 34
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -124,6 +131,7 @@ thurisaz:
   description:
     - "투리사즈의 가시가 적 4명에게 {damage}% 피해, 출혈 5초"
     - "효과 단계: {tier}"
+  level: 46
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -142,6 +150,7 @@ kenaz:
   icon: TORCH
   description:
     - "케나즈의 불이 앞쪽 부채꼴 8칸에 {damage}% 피해"
+  level: 30
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -160,6 +169,7 @@ isa:
   description:
     - "이사의 얼음으로 {damage}% 피해, 속박"
     - "효과 단계: {tier}"
+  level: 54
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -179,6 +189,7 @@ algiz:
   description:
     - "알기즈를 새겨 보호막 10초"
     - "효과 단계: {tier}"
+  level: 38
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -194,6 +205,7 @@ blurring-rune:
   description:
     - "정한 자리 반경 6칸의 적에게 혼미 8초"
     - "효과 단계: {tier}"
+  level: 50
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -208,6 +220,7 @@ rune-carving:
   icon: CHISELED_BOOKSHELF
   description:
     - "재사용 대기시간 감소 +{value}%"
+  level: 42
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -224,6 +237,7 @@ layered-runes:
   icon: BOOK
   description:
     - "5초 안에 다른 스킬로 같은 적을 맞히면 피해 +{value}%"
+  level: 58
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 2}
@@ -240,6 +254,7 @@ thread-of-fate:
   icon: STRING
   description:
     - "적 5명을 실로 묶어 {damage}% 피해"
+  level: 60
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -259,6 +274,7 @@ curse-mist:
   description:
     - "정한 자리 반경 6칸에 {damage}% 피해, 맹독 5초"
     - "효과 단계: {tier}"
+  level: 76
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -277,6 +293,7 @@ warped-earth:
   description:
     - "정한 자리 반경 6칸의 적을 가운데로 끌어당기며 {damage}% 피해, 둔화 5초"
     - "효과 단계: {tier}"
+  level: 96
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -294,6 +311,7 @@ raven-flock:
   icon: BLACK_WOOL
   description:
     - "까마귀가 적 6명을 쪼아 {damage}% 피해"
+  level: 68
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -313,6 +331,7 @@ soul-rend:
   description:
     - "{damage}% 피해"
     - "체력이 가득 찬 적에게는 반드시 치명타"
+  level: 84
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -333,6 +352,7 @@ foresight:
     - "질풍 10초"
     - "처음 받는 공격 한 번을 피한다"
     - "효과 단계: {tier}"
+  level: 64
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -348,6 +368,7 @@ weave-fate:
   description:
     - "반경 12칸의 파티원에게 괴력과 총명 15초"
     - "효과 단계: {tier}"
+  level: 92
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -363,6 +384,7 @@ broken-fate:
   description:
     - "정한 자리 반경 6칸의 적에게 균열 8초"
     - "효과 단계: {tier}"
+  level: 80
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -377,6 +399,7 @@ thread-reader:
   icon: ENDER_EYE
   description:
     - "치명타 확률 +{value}%"
+  level: 72
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -393,6 +416,7 @@ price-of-seidr:
   icon: EXPERIENCE_BOTTLE
   description:
     - "스킬이 적 3명 이상을 맞히면 그 스킬의 재사용 대기가 {value}% 줄어든다"
+  level: 88
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 3}
@@ -409,6 +433,7 @@ well-of-wisdom:
   icon: WATER_BUCKET
   description:
     - "정한 자리에 샘이 솟아 5초 동안 반경 8칸에 모두 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 4}
@@ -426,6 +451,7 @@ nine-runes:
   icon: NETHER_STAR
   description:
     - "룬 아홉 개가 반경 10칸에 차례로 떨어져 모두 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 4}
@@ -444,6 +470,7 @@ price-of-an-eye:
   description:
     - "광폭과 총명 15초"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 4}
@@ -459,6 +486,7 @@ sip-of-the-well:
   description:
     - "스킬을 쓰면 {value}% 확률로 그 스킬의 재사용 대기가 바로 끝난다"
     - "30초보다 긴 스킬은 제외"
+  level: 100
   conditions:
     - {type: class, class: mage}
     - {type: class-stage, min: 4}

@@ -125,7 +125,7 @@ public final class SkillAdminCommand implements TabExecutor {
         List<String> learned = service.registry().all().stream().filter(skill -> service.hasSkill(player, skill.id()))
                 .map(skill -> skill.name() + " " + service.getSkillLevel(player, skill.id())).toList();
         return player.getName() + "\n§7남은 포인트: §f" + service.availablePoints(player) + " / " + service.totalPoints(player)
-                + "\n§7장착: §f" + String.join(", ", service.describeSlots(player))
+                + "\n§7등록: §f" + String.join(", ", service.describeSlots(player))
                 + "\n§7스킬 " + learned.size() + "개: §f" + String.join(", ", learned);
     }
 

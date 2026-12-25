@@ -10,6 +10,7 @@ import java.util.Map;
 /**
  * 설정 파일에 적힌 스킬 하나.
  *
+ * @param level          배울 수 있는 유저 레벨. 1이면 제한이 없다
  * @param conditions     가지고 있을 수 있는 조건. 직업 스킬의 직업과 단계가 여기에 들어간다
  * @param castConditions 시전할 때만 확인하는 조건
  * @param auto           조건을 채우면 저절로 배우는지. 아니면 스킬북이나 보상으로 배운다
@@ -21,13 +22,15 @@ import java.util.Map;
  * @param heal           체력을 채우는 스킬인지. 치유 스킬에만 붙는 장비 효과가 확인한다
  */
 public record SkillDefinition(String id, String name, SkillCategory category, SkillType type, Material icon,
-                              List<String> description, List<Map<?, ?>> conditions, List<Map<?, ?>> castConditions,
+                              List<String> description, int level, List<Map<?, ?>> conditions, List<Map<?, ?>> castConditions,
                               boolean auto, String source, int maxLevel, DamageKind kind, LevelValue cooldown,
                               TargetRule target, Map<String, LevelValue> values, String mythic, boolean ignoreSilence,
                               boolean heal, List<PassiveEffect> effects) {
 
     /** 적지 않아도 모든 스킬에 있는 수치. 스킬이 거는 RpgStat 효과의 단계다. */
     static final String TIER = "tier";
+    /** 공격 스킬이 주는 피해(%). 여러 번 때리는 스킬은 모두 더한 값이다. */
+    private static final String DAMAGE = "damage";
 
     /**
      * @param ally true면 동료, false면 적
@@ -44,6 +47,12 @@ public record SkillDefinition(String id, String name, SkillCategory category, Sk
     public double value(String nameOrNumber, int level) {
         LevelValue value = values.get(nameOrNumber);
         return value != null ? value.at(level) : Double.parseDouble(nameOrNumber);
+    }
+
+    /** 그 레벨에서 주는 피해(%). 피해를 주지 않는 스킬이면 0. */
+    public double damagePercent(int level) {
+        LevelValue damage = values.get(DAMAGE);
+        return damage == null ? 0 : damage.at(level);
     }
 
     /** 설명의 {이름}을 그 레벨의 수치로 바꾼다. 단계는 I, II, III으로 적는다. */

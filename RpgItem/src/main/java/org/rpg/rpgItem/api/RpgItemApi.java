@@ -41,6 +41,12 @@ public interface RpgItemApi {
     /** 필요 레벨을 채웠는지. RPG 장비가 아니면 true. */
     boolean isUsable(Player player, ItemStack item);
 
+    /** 장비 하나를 거래할 수 없게 묶는다. 버리거나 남에게 주거나 팔 수 없고, 분해해도 아무것도 받지 못한다. RPG 장비가 아니면 그대로 둔다. */
+    void bind(ItemStack item);
+
+    /** 거래할 수 없게 묶은 장비면 true. */
+    boolean isBound(ItemStack item);
+
     /** 지금 작동하는 고유 효과의 이름. */
     Set<String> getActiveEffects(Player player);
 

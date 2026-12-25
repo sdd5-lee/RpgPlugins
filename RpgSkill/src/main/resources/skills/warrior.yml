@@ -7,6 +7,7 @@ slam:
   icon: IRON_AXE
   description:
     - "무기를 크게 내려쳐 {damage}% 피해"
+  level: 1
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -25,6 +26,7 @@ whirl:
   icon: IRON_SWORD
   description:
     - "한 바퀴 돌며 반경 4칸에 {damage}% 피해"
+  level: 5
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -42,6 +44,7 @@ charge:
   icon: LEATHER_BOOTS
   description:
     - "앞으로 8칸 달리며 부딪힌 적 3명까지 {damage}% 피해"
+  level: 15
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -60,6 +63,7 @@ war-cry:
   description:
     - "괴력 20초"
     - "효과 단계: {tier}"
+  level: 10
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -75,6 +79,7 @@ glare:
   description:
     - "적 한 명에게 무력 8초"
     - "효과 단계: {tier}"
+  level: 25
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -90,6 +95,7 @@ weapon-mastery:
   icon: GRINDSTONE
   description:
     - "공격력 +{value}%"
+  level: 20
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 1}
@@ -107,6 +113,7 @@ wolf-fang:
   description:
     - "{damage}% 피해를 주고 출혈 5초"
     - "효과 단계: {tier}"
+  level: 30
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -125,6 +132,7 @@ pack-hunt:
   icon: WOLF_ARMOR
   description:
     - "가까운 적 4명에게 차례로 뛰어들어 {damage}% 피해"
+  level: 54
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -143,6 +151,7 @@ howling-blow:
   description:
     - "앞쪽 부채꼴 6칸에 {damage}% 피해, 둔화 4초"
     - "효과 단계: {tier}"
+  level: 34
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -160,6 +169,7 @@ earth-split:
   icon: STONE_PICKAXE
   description:
     - "앞으로 10칸 뻗는 충격파로 {damage}% 피해"
+  level: 46
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -178,6 +188,7 @@ wolf-pelt:
   description:
     - "질풍 20초"
     - "효과 단계: {tier}"
+  level: 38
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -193,6 +204,7 @@ blood-scent:
   description:
     - "피의갈증 12초"
     - "효과 단계: {tier}"
+  level: 50
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -207,6 +219,7 @@ hunting-instinct:
   icon: WOLF_SPAWN_EGG
   description:
     - "체력이 절반 아래인 적에게 주는 피해 +{value}%"
+  level: 58
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -223,6 +236,7 @@ tough-hide:
   icon: LEATHER_CHESTPLATE
   description:
     - "최대 체력 +{value}%"
+  level: 42
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 2}
@@ -239,6 +253,7 @@ blood-leap:
   icon: RABBIT_FOOT
   description:
     - "정한 자리로 뛰어내려 반경 5칸에 {damage}% 피해"
+  level: 60
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -256,6 +271,7 @@ mad-flurry:
   icon: DIAMOND_SWORD
   description:
     - "한 명을 다섯 번 베어 모두 {damage}% 피해"
+  level: 76
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -275,6 +291,7 @@ bone-breaker:
   description:
     - "{damage}% 피해를 주고 균열 8초"
     - "효과 단계: {tier}"
+  level: 68
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -294,6 +311,7 @@ red-whirlwind:
   description:
     - "4초 동안 돌며 움직인다"
     - "반경 4칸에 모두 {damage}% 피해"
+  level: 84
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -312,6 +330,7 @@ axe-storm:
   description:
     - "무기를 던져 반경 7칸을 휩쓸고 되돌려 받는다"
     - "{damage}% 피해"
+  level: 96
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -330,6 +349,7 @@ berserker-rage:
   description:
     - "광폭 12초"
     - "효과 단계: {tier}"
+  level: 64
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -346,6 +366,7 @@ forget-pain:
     - "불굴 8초"
     - "걸려 있던 둔화와 속박이 풀린다"
     - "효과 단계: {tier}"
+  level: 80
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -361,6 +382,7 @@ open-wound:
   description:
     - "적 한 명에게 치유감소 10초"
     - "효과 단계: {tier}"
+  level: 92
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -376,6 +398,7 @@ cliff-edge:
   icon: POINTED_DRIPSTONE
   description:
     - "자신의 체력이 절반 아래면 주는 피해 +{value}%"
+  level: 88
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -392,6 +415,7 @@ blood-price:
   icon: BEETROOT_SOUP
   description:
     - "적을 쓰러뜨리면 최대 체력의 {value}% 회복"
+  level: 72
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 3}
@@ -409,6 +433,7 @@ valhalla-march:
   icon: NETHERITE_SWORD
   description:
     - "전사들의 환영과 함께 폭 7칸, 길이 16칸을 휩쓸어 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 4}
@@ -426,6 +451,7 @@ chosen-strike:
   icon: TRIDENT
   description:
     - "적 5명에게 하늘에서 창을 떨어뜨려 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 4}
@@ -445,6 +471,7 @@ einherjar-oath:
   description:
     - "광폭과 보호막 15초"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 4}
@@ -461,6 +488,7 @@ rise-again:
     - "쓰러질 피해를 받으면 체력 1로 버티고 2초 동안 불굴"
     - "재사용 {value}초"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: warrior}
     - {type: class-stage, min: 4}

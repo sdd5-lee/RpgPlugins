@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -37,15 +38,18 @@ import org.rpg.rpgSkill.skill.SkillDefinition;
 import org.rpg.rpgStat.api.RpgStatApi;
 
 import java.io.IOException;
+import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 
-/** 스킬 배우기, 장착, 강화, 시전. */
+/** 스킬 배우기, 등록, 강화, 시전. */
 public final class RpgSkill extends JavaPlugin {
 
     /** 기본 스킬 파일. skills와 mythic 폴더에 같은 이름으로 들어 있다. */
@@ -78,7 +82,7 @@ public final class RpgSkill extends JavaPlugin {
         files = new SkillFiles(this, core, service, stats, skillFolder(), this::reportMissing);
         try {
             installSkills();
-            files.open();
+            files.open(defaultLevels());
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "스킬 파일을 읽지 못해 플러그인을 끕니다.", e);
             getServer().getPluginManager().disablePlugin(this);
@@ -149,6 +153,20 @@ public final class RpgSkill extends JavaPlugin {
         for (String name : BUNDLED) SkillPack.copy(this, "skills/" + name + ".yml", skillFolder().resolve(name + ".yml"));
     }
 
+    /** 기본 스킬 파일에 적힌 배우는 레벨. */
+    private Map<String, Integer> defaultLevels() throws IOException {
+        Map<String, Integer> levels = new HashMap<>();
+        for (String name : BUNDLED) {
+            try (Reader reader = Objects.requireNonNull(getTextResource("skills/" + name + ".yml"))) {
+                YamlConfiguration yaml = YamlConfiguration.loadConfiguration(reader);
+                for (String id : yaml.getKeys(false)) {
+                    if (yaml.contains(id + ".level")) levels.put(id, yaml.getInt(id + ".level"));
+                }
+            }
+        }
+        return levels;
+    }
+
     private String reload() {
         List<String> problems;
         try {
@@ -181,7 +199,7 @@ public final class RpgSkill extends JavaPlugin {
     private SkillEngine connectMythic(SkillActions actions) {
         var plugin = getServer().getPluginManager().getPlugin("MythicMobs");
         if (plugin == null || !plugin.isEnabled()) {
-            getLogger().warning("MythicMobs가 없어서 스킬을 시전할 수 없습니다. 배우기와 장착은 됩니다.");
+            getLogger().warning("MythicMobs가 없어서 스킬을 시전할 수 없습니다. 배우기와 등록은 됩니다.");
             return SkillEngine.NONE;
         }
         try {

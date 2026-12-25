@@ -8,6 +8,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.UseCooldownComponent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
+import org.rpg.rpgSkill.player.DamageEstimate;
 import org.rpg.rpgSkill.skill.SkillDefinition;
 
 import java.util.ArrayList;
@@ -34,25 +35,28 @@ final class SkillIcons {
         return item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING);
     }
 
-    static String signatureOf(int slot, SkillDefinition skill, int level) {
-        return skill == null ? slot + ":empty" : slot + ":" + skill.id() + ":" + level;
+    static String signatureOf(int slot, SkillDefinition skill, int level, DamageEstimate damage) {
+        if (skill == null) return slot + ":empty";
+        return slot + ":" + skill.id() + ":" + level + (damage == null ? "" : ":" + damage.normal() + ":" + damage.critical());
     }
 
-    ItemStack create(int slot, SkillDefinition skill, int level) {
+    /** @param damage 설명에 적을 피해. 없으면 null */
+    ItemStack create(int slot, SkillDefinition skill, int level, DamageEstimate damage) {
         ItemStack item = new ItemStack(skill == null ? Material.GRAY_DYE : skill.icon());
         ItemMeta meta = item.getItemMeta();
         List<String> lore = new ArrayList<>();
         if (skill == null) {
             meta.setDisplayName("§7빈 스킬 칸");
-            lore.add("§8/스킬에서 장착할 수 있습니다.");
+            lore.add("§8/스킬에서 등록할 수 있습니다.");
         } else {
             meta.setDisplayName("§a" + skill.name() + " §7Lv." + level);
             skill.describe(level).forEach(line -> lore.add("§7" + line));
+            if (damage != null) lore.addAll(damage.lines());
         }
         meta.setLore(lore);
         meta.setMaxStackSize(1);
         meta.addItemFlags(ItemFlag.values());
-        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, signatureOf(slot, skill, level));
+        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, signatureOf(slot, skill, level, damage));
         // 칸마다 다른 묶음이라서, 같은 재료를 쓰는 아이콘도 재사용 대기가 따로 보인다
         UseCooldownComponent cooldown = meta.getUseCooldown();
         cooldown.setCooldownSeconds(1);
