@@ -11,6 +11,7 @@ import org.Economy.utilityCore.manager.RandomBoxManager;
 import org.Economy.utilityCore.manager.RandomBoxBlockManager;
 import org.Economy.utilityCore.manager.RandomBoxSpinManager;
 import org.Economy.utilityCore.nbtenchant.EnchantCommand;
+import org.Economy.utilityCore.nbtenchant.listener.CombatEnchantListener;
 import org.Economy.utilityCore.nbtenchant.listener.EnchantAnvilListener;
 import org.Economy.utilityCore.nbtenchant.listener.EnchantListener;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
@@ -60,6 +61,12 @@ public final class UtilityCore extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new UtilityEventListener(this), this);
         getServer().getPluginManager().registerEvents(new EnchantListener(enchantManager, this), this);
+        // RpgStat 클래스를 쓰는 리스너라서 플러그인이 있을 때만 불러온다
+        if (getServer().getPluginManager().isPluginEnabled("RpgStat")) {
+            CombatEnchantListener.register(this, enchantManager);
+        } else {
+            getLogger().warning("RpgStat이 없어서 공격력, 체력, 공명 같은 전투 인챈트가 작동하지 않습니다.");
+        }
         getServer().getPluginManager().registerEvents(anvilListener, this);
         getServer().getScheduler().runTaskTimer(this, new PassiveEnchantTask(enchantManager, this), 20L, 20L);
 
