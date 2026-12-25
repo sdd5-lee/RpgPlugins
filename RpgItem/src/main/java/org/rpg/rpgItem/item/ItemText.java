@@ -60,7 +60,7 @@ public final class ItemText {
         }
         for (EffectDef effect : def.effects()) {
             lines.add("");
-            lines.add("§6고유 효과: " + effect.name());
+            lines.add("§6" + (effect.minGrade().hasUniqueEffect() ? "고유 효과: " : "능력: ") + effect.name());
             effect.description().forEach(line -> lines.add("§e " + line));
         }
         int slots = content.rule(def.grade()).runeSlots();

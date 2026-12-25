@@ -49,9 +49,13 @@ public final class RecipeBook {
     public void load(Content newContent) throws IOException, InvalidConfigurationException {
         YamlConfiguration next = new YamlConfiguration();
         next.loadFromString(saver.read(file));
-        content = newContent;
         yaml = next;
+        use(newContent);
+    }
 
+    /** 파일은 그대로 두고, 장비가 바뀐 새 내용으로 레시피를 다시 확인한다. */
+    public void use(Content newContent) {
+        content = newContent;
         Map<String, Recipe> parsed = new LinkedHashMap<>();
         ConfigurationSection section = yaml.getConfigurationSection("recipes");
         if (section != null) {
