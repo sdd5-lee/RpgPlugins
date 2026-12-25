@@ -5,6 +5,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgClass.api.RpgClassApi;
 import org.rpg.rpgClass.item.ChangeTicket;
@@ -16,14 +17,18 @@ import org.rpg.rpgStat.api.StatModifier;
 import org.rpg.rpgStat.api.StatSnapshot;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 /** 직업 선택, 전직, 직업 보너스를 관리한다. {@link #shown}을 빼고는 메인 스레드에서만 쓴다. */
 public final class ClassService implements RpgClassApi {
@@ -54,21 +59,23 @@ public final class ClassService implements RpgClassApi {
     private final RpgCoreApi core;
     private final RpgStatApi stats;
     private final ChangeTicket ticket;
-    /** RpgItem의 무기 종류. RpgItem 무기가 아니면 null을 돌려준다. */
-    private final Function<ItemStack, String> weaponType;
+    private final Weapons weapons;
     private final Logger logger;
     private final Map<UUID, State> players = new HashMap<>();
     private final Map<UUID, Shown> shown = new ConcurrentHashMap<>();
     /** 직업마다 단계별 조건. 읽지 못한 단계는 들어 있지 않아 전직할 수 없다. */
     private final Map<String, Map<Integer, List<Requirement>>> requirements = new HashMap<>();
+    /** 처음 골랐을 때 한 번만 주는 보상. 무기는 {@link #starters}에 따로 둔다. */
     private final Map<String, RewardSet> firstRewards = new HashMap<>();
+    /** 직업마다 처음 주는 RpgItem 무기의 이름. 잃어버리면 다시 받을 수 있다. */
+    private final Map<String, List<String>> starters = new HashMap<>();
     private ClassConfig config;
 
-    public ClassService(RpgCoreApi core, RpgStatApi stats, ChangeTicket ticket, Function<ItemStack, String> weaponType, ClassConfig config, Logger logger) {
+    public ClassService(RpgCoreApi core, RpgStatApi stats, ChangeTicket ticket, Weapons weapons, ClassConfig config, Logger logger) {
         this.core = core;
         this.stats = stats;
         this.ticket = ticket;
-        this.weaponType = weaponType;
+        this.weapons = weapons;
         this.config = config;
         this.logger = logger;
     }
@@ -94,10 +101,11 @@ public final class ClassService implements RpgClassApi {
     public Runnable prepare(ClassConfig next, Consumer<String> problems) {
         Map<String, Map<Integer, List<Requirement>>> nextRequirements = new HashMap<>();
         Map<String, RewardSet> nextRewards = new HashMap<>();
+        Map<String, List<String>> nextStarters = new HashMap<>();
         ClassConfig current = config;
         config = next; // 새로 넣은 직업을 조건에서 바로 쓸 수 있게 읽는 동안만 바꾼다
         try {
-            read(next, nextRequirements, nextRewards, problems);
+            read(next, nextRequirements, nextRewards, nextStarters, problems);
         } finally {
             config = current;
         }
@@ -107,6 +115,8 @@ public final class ClassService implements RpgClassApi {
             requirements.putAll(nextRequirements);
             firstRewards.clear();
             firstRewards.putAll(nextRewards);
+            starters.clear();
+            starters.putAll(nextStarters);
             for (Player player : Bukkit.getOnlinePlayers()) {
                 State state = players.get(player.getUniqueId());
                 if (state != null) apply(player, state);
@@ -115,7 +125,7 @@ public final class ClassService implements RpgClassApi {
     }
 
     private void read(ClassConfig next, Map<String, Map<Integer, List<Requirement>>> requirements,
-                      Map<String, RewardSet> firstRewards, Consumer<String> problems) {
+                      Map<String, RewardSet> firstRewards, Map<String, List<String>> starters, Consumer<String> problems) {
         for (ClassDefinition definition : next.classes()) {
             Map<Integer, List<Requirement>> byStage = new HashMap<>();
             for (StageRule rule : next.stages()) {
@@ -128,11 +138,20 @@ public final class ClassService implements RpgClassApi {
             requirements.put(definition.id(), byStage);
             if (definition.firstRewards().isEmpty()) continue;
             try {
-                firstRewards.put(definition.id(), core.parseRewards(definition.firstRewards()));
+                core.parseRewards(definition.firstRewards()); // 몇 번째 줄이 틀렸는지 맞게 나오도록 나누기 전에 확인한다
+                List<Map<?, ?>> weaponRewards = definition.firstRewards().stream().filter(this::isWeapon).toList();
+                List<Map<?, ?>> others = definition.firstRewards().stream().filter(raw -> !weaponRewards.contains(raw)).toList();
+                starters.put(definition.id(), weaponRewards.stream().map(raw -> raw.get("item").toString()).distinct().toList());
+                if (!others.isEmpty()) firstRewards.put(definition.id(), core.parseRewards(others));
             } catch (IllegalArgumentException e) {
                 problems.accept(definition.name() + "의 first-rewards를 읽지 못해 주지 않습니다: " + e.getMessage());
             }
         }
+    }
+
+    /** @param raw 이미 올바른 것을 확인한 보상 한 줄 */
+    private boolean isWeapon(Map<?, ?> raw) {
+        return "item".equals(raw.get("type")) && weapons.type(core.createItems(raw.get("item").toString(), 1).getFirst()) != null;
     }
 
     private List<Requirement> parse(ClassDefinition definition, StageRule rule) {
@@ -239,7 +258,7 @@ public final class ClassService implements RpgClassApi {
 
     /** 1번 칸의 아이템으로 스킬을 쓸 수 있는지. 직업이 없으면 어느 직업의 무기든 된다. */
     public boolean isClassWeapon(Player player, ItemStack item) {
-        String type = weaponType.apply(item);
+        String type = weapons.type(item);
         ClassDefinition own = definition(player);
         if (own != null) return own.canUse(type, item);
         return config.classes().stream().anyMatch(definition -> definition.canUse(type, item));
@@ -315,12 +334,66 @@ public final class ClassService implements RpgClassApi {
         RewardSet rewards = firstRewards.get(target.id());
         String source = "class:first:" + target.id();
         if (rewards != null && !core.hasClaimed(player, source)) core.claimOnce(player, source, target.name() + " 선택", rewards);
+        List<ItemStack> missing = missingWeapons(player, target);
+        String weaponProblem = missing.isEmpty() ? null : giveWeapons(player, missing);
+        if (weaponProblem != null) player.sendMessage("§c[직업] " + weaponProblem + " 비운 뒤에 §f/직업무기§c를 쓰세요.");
         return null;
     }
 
     /** 관리자가 조건 없이 바꾼다. target이 null이면 단계까지 지운다. */
     public void force(Player player, ClassDefinition target) {
         change(player, target == null ? null : target.id(), target == null ? 0 : Math.max(1, state(player).stage));
+    }
+
+    // ==========================================
+    // 직업 무기
+    // ==========================================
+
+    /** 지금 직업의 첫 무기 중 없는 것을 준다. 안내 문구를 돌려준다. 주었으면 null. */
+    public String giveWeapons(Player player) {
+        ClassDefinition own = definition(player);
+        if (own == null) return isLoaded(player) ? "먼저 직업을 골라 주세요. §f/직업" : "아직 불러오는 중입니다. 잠시 후 다시 해 주세요.";
+        if (player.isDead()) return "지금은 받을 수 없습니다.";
+        if (starters.getOrDefault(own.id(), List.of()).isEmpty()) return "받을 수 있는 직업 무기가 없습니다. 관리자에게 알려 주세요.";
+        List<ItemStack> missing = missingWeapons(player, own);
+        return missing.isEmpty() ? "이미 직업 무기가 있습니다. 인벤토리와 엔더 상자를 확인해 주세요." : giveWeapons(player, missing);
+    }
+
+    private String giveWeapons(Player player, List<ItemStack> given) {
+        // 보관함에 쌓이지 않게 자리가 있을 때만 준다
+        long empty = Arrays.stream(player.getInventory().getStorageContents()).filter(item -> item == null || item.getType().isAir()).count();
+        if (empty < given.size()) return "직업 무기를 받으려면 인벤토리에 빈칸이 " + given.size() + "칸 필요합니다.";
+        String names = given.stream().map(item -> item.getItemMeta().getDisplayName()).collect(Collectors.joining("§f, "));
+        core.giveItems(player, given, "직업 무기");
+        player.sendMessage("§a[직업] §f직업 무기를 받았습니다: " + names);
+        player.sendMessage("§7무기를 1번 칸에 두면 스킬을 쓸 수 있습니다. 이 무기는 팔거나 버릴 수 없습니다.");
+        return null;
+    }
+
+    /** 첫 무기 중 대신 쓸 것이 없는 것. 방패처럼 직업 무기가 아닌 것은 같은 종류가 있는지 본다. */
+    private List<ItemStack> missingWeapons(Player player, ClassDefinition own) {
+        Set<String> owned = new HashSet<>();
+        for (Inventory inventory : List.of(player.getInventory(), player.getEnderChest())) {
+            for (ItemStack item : inventory.getContents()) {
+                String type = item == null ? null : weapons.type(item);
+                if (type != null && weapons.canFight(player, item)) owned.add(type);
+            }
+        }
+        List<ItemStack> missing = new ArrayList<>();
+        for (String id : starters.getOrDefault(own.id(), List.of())) {
+            ItemStack item;
+            try {
+                item = core.createItems(id, 1).getFirst();
+            } catch (IllegalArgumentException e) {
+                logger.warning(own.name() + "의 첫 무기를 만들지 못했습니다: " + e.getMessage()); // 그사이 지운 장비
+                continue;
+            }
+            String type = weapons.type(item);
+            if (type == null || owned.contains(type) || own.weaponTypes().contains(type) && !Collections.disjoint(owned, own.weaponTypes())) continue;
+            weapons.bind(item);
+            missing.add(item);
+        }
+        return missing;
     }
 
     // ==========================================

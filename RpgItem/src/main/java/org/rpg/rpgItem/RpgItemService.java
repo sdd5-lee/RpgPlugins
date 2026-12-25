@@ -77,6 +77,16 @@ record RpgItemService(Supplier<Content> content, ItemFactory items, EquipmentTra
     }
 
     @Override
+    public void bind(ItemStack item) {
+        items.bind(item);
+    }
+
+    @Override
+    public boolean isBound(ItemStack item) {
+        return items.isBound(item);
+    }
+
+    @Override
     public Set<String> getActiveEffects(Player player) {
         return tracker.activeEffects(player).stream().map(EffectDef::id).collect(Collectors.toUnmodifiableSet());
     }

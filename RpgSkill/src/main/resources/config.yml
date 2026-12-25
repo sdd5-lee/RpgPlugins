@@ -8,7 +8,8 @@ default-max-level: 20    # 스킬에 max-level을 적지 않았을 때의 최고
 tier-2-level: 10
 tier-3-level: 20
 
-combat-lock: true        # 전투 중에는 장착을 바꿀 수 없음
+preview-count: 3         # 스킬 창에 미리 보여 주는 다음 스킬의 수
+combat-lock: true        # 전투 중에는 등록한 스킬을 바꿀 수 없음
 
 # 스킬 포인트를 되돌릴 수 있는 마을 구역. 지금은 미드가르드의 시작마을과 큰 나무 둘레입니다. 비워 두면 전투 중만 아니면 어디서나 됩니다.
 respec-areas:

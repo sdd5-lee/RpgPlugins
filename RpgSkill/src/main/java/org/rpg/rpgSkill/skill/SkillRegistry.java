@@ -96,6 +96,9 @@ public final class SkillRegistry {
         int maxLevel = section.getInt("max-level", defaultMaxLevel);
         if (maxLevel < 1) throw new IllegalArgumentException("max-level은 1 이상이어야 합니다");
 
+        int level = section.getInt("level", 1);
+        if (level < 1) throw new IllegalArgumentException("level은 1 이상이어야 합니다");
+
         String kindName = section.getString("kind", "higher");
         DamageKind kind = DamageKind.find(kindName);
         if (kind == null && !kindName.equals("higher")) throw new IllegalArgumentException("kind는 physical, magic, higher 중 하나여야 합니다");
@@ -134,7 +137,7 @@ public final class SkillRegistry {
         if (!acquire.equals("auto") && !acquire.equals("grant")) throw new IllegalArgumentException("acquire는 auto나 grant여야 합니다");
 
         return new SkillDefinition(id, section.getString("name", id), category, type, icon,
-                List.copyOf(section.getStringList("description")), List.copyOf(section.getMapList("conditions")),
+                List.copyOf(section.getStringList("description")), level, List.copyOf(section.getMapList("conditions")),
                 List.copyOf(section.getMapList("cast-conditions")), acquire.equals("auto"), section.getString("source", ""),
                 maxLevel, kind, cooldown, target, Collections.unmodifiableMap(values), mythic,
                 section.getBoolean("ignore-silence"), section.getBoolean("heal"), List.copyOf(effects));

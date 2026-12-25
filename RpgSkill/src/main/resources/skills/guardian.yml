@@ -8,6 +8,7 @@ shield-bash:
   description:
     - "{damage}% 피해, 기절"
     - "효과 단계: {tier}"
+  level: 5
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -27,6 +28,7 @@ taunt:
   description:
     - "주변 적 5명에게 {damage}% 피해"
     - "5초 동안 자신을 노리게 한다"
+  level: 10
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -44,6 +46,7 @@ spear-thrust:
   icon: IRON_SWORD
   description:
     - "앞 5칸에 늘어선 적 2명까지 {damage}% 피해"
+  level: 1
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -62,6 +65,7 @@ shield-wall:
   description:
     - "반경 6칸의 파티원에게 보호막 8초"
     - "효과 단계: {tier}"
+  level: 25
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -77,6 +81,7 @@ endure:
   description:
     - "불굴 8초"
     - "효과 단계: {tier}"
+  level: 15
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -91,6 +96,7 @@ shield-mastery:
   icon: SHIELD
   description:
     - "방어력 +{value}%"
+  level: 20
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 1}
@@ -107,6 +113,7 @@ shield-throw:
   icon: HEART_OF_THE_SEA
   description:
     - "적 3명 사이를 튕기며 {damage}% 피해"
+  level: 30
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -126,6 +133,7 @@ ground-shaker:
   description:
     - "주변 6칸에 {damage}% 피해, 둔화 5초"
     - "효과 단계: {tier}"
+  level: 34
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -143,6 +151,7 @@ push-away:
   icon: PISTON
   description:
     - "{damage}% 피해를 주고 6칸 밀어낸다"
+  level: 54
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -161,6 +170,7 @@ spearpoint-rain:
   icon: ARROW
   description:
     - "앞쪽 적 4명을 빠르게 찔러 {damage}% 피해"
+  level: 46
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -178,6 +188,7 @@ take-the-blow:
   icon: TOTEM_OF_UNDYING
   description:
     - "파티원 한 명이 받는 피해의 30%를 8초 동안 대신 받는다"
+  level: 38
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -194,6 +205,7 @@ break-morale:
   description:
     - "적 한 명에게 무력 10초"
     - "효과 단계: {tier}"
+  level: 50
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -209,6 +221,7 @@ sturdy-body:
   icon: GOLDEN_APPLE
   description:
     - "최대 체력 +{value}%"
+  level: 42
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -225,6 +238,7 @@ counterblow:
   icon: IRON_AXE
   description:
     - "방패로 막은 뒤 3초 안의 첫 공격 피해 +{value}%"
+  level: 58
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 2}
@@ -241,6 +255,7 @@ rainbow-spear:
   icon: TRIDENT
   description:
     - "일곱 빛깔의 창이 적 5명에게 {damage}% 피해"
+  level: 60
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -260,6 +275,7 @@ watchmans-strike:
   description:
     - "{damage}% 피해를 주고 균열 8초"
     - "효과 단계: {tier}"
+  level: 68
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -278,6 +294,7 @@ chain-spear:
   icon: IRON_BARS
   description:
     - "적 4명을 앞으로 끌어오며 {damage}% 피해"
+  level: 76
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -296,6 +313,7 @@ hold-the-bridge:
   description:
     - "앞쪽 폭 9칸을 막는 빛의 벽을 4초 세운다"
     - "닿은 적에게 {damage}% 피해"
+  level: 84
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -314,6 +332,7 @@ piercing-gaze:
   description:
     - "적 8명에게 {damage}% 피해"
     - "6초 동안 자신을 노리게 한다"
+  level: 96
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -332,6 +351,7 @@ cover-ally:
   description:
     - "파티원 한 명에게 뛰어가 보호막과 철벽 8초"
     - "효과 단계: {tier}"
+  level: 64
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -348,6 +368,7 @@ watchmans-vow:
   description:
     - "파티원 한 명에게 불굴 10초"
     - "효과 단계: {tier}"
+  level: 80
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -364,6 +385,7 @@ horn-warning:
   description:
     - "반경 12칸의 파티원에게 철벽 15초"
     - "효과 단계: {tier}"
+  level: 92
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -378,6 +400,7 @@ sleepless-watch:
   icon: CLOCK
   description:
     - "상태 저항 +{value}%"
+  level: 72
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -394,6 +417,7 @@ firm-shield:
   icon: NETHERITE_INGOT
   description:
     - "자신이 거는 보호막의 시간 +{value}%"
+  level: 88
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 3}
@@ -411,6 +435,7 @@ gjallarhorn:
   description:
     - "뿔피리를 불어 주변 10칸에 {damage}% 피해, 기절"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 4}
@@ -428,6 +453,7 @@ nine-waves:
   icon: NAUTILUS_SHELL
   description:
     - "파도 아홉 줄기가 적 9명에게 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 4}
@@ -446,6 +472,7 @@ last-gatekeeper:
   description:
     - "불굴과 가시갑옷 12초"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 4}
@@ -461,6 +488,7 @@ heimdalls-shield:
   description:
     - "반경 8칸의 다른 파티원이 받는 피해 −{value}%"
     - "수호자가 여럿이어도 한 번만"
+  level: 100
   conditions:
     - {type: class, class: guardian}
     - {type: class-stage, min: 4}

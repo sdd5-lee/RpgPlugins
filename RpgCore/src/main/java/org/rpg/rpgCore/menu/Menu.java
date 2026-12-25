@@ -45,6 +45,7 @@ public abstract class Menu implements InventoryHolder {
 
     public final void open(Player player) {
         refresh(player);
+        lastClick = System.nanoTime(); // 빠르게 두 번 누른 것의 두 번째가 방금 열린 창의 버튼을 누르지 않게 한다
         player.openInventory(inventory);
     }
 
