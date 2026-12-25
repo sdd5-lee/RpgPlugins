@@ -26,6 +26,7 @@ import org.rpg.rpgMob.content.Settings;
 import org.rpg.rpgMob.ground.Ground;
 import org.rpg.rpgMob.ground.Grounds;
 import org.rpg.rpgMob.ground.IdleTracker;
+import org.rpg.rpgMob.ground.Spot;
 import org.rpg.rpgMob.gui.MobMenus;
 import org.rpg.rpgMob.link.EconomyMoney;
 import org.rpg.rpgMob.link.ItemNames;
@@ -37,6 +38,7 @@ import org.rpg.rpgMob.listener.PlayerListener;
 import org.rpg.rpgMob.mob.MobSpawns;
 import org.rpg.rpgMob.mob.MobStats;
 import org.rpg.rpgMob.mob.Owners;
+import org.rpg.rpgMob.mob.SpotSpawner;
 import org.rpg.rpgMob.mythic.MobPack;
 import org.rpg.rpgMob.mythic.MythicEngine;
 import org.rpg.rpgMob.reward.ExpService;
@@ -62,6 +64,7 @@ public final class RpgMob extends JavaPlugin {
     private Grounds grounds;
     private MobStats mobStats;
     private MobSpawns spawns;
+    private SpotSpawner spots;
     private ExpService exp;
     private ItemNames items;
     private MobMenus menus;
@@ -95,6 +98,7 @@ public final class RpgMob extends JavaPlugin {
         exp = new ExpService(core, stats, files::table);
         mobStats = new MobStats(mobs(), this::settings);
         spawns = new MobSpawns(this, stats, mobs(), grounds, this::settings);
+        spots = new SpotSpawner(grounds, idle, spawns);
         Owners owners = new Owners(() -> settings().ownerSeconds(), System::nanoTime);
         KillRewards rewards = new KillRewards(core, stats, this::settings, grounds, idle, owners, exp,
                 new LootRoller(items, this::settings, getLogger()), connectParty(), connectMoney());
@@ -119,6 +123,7 @@ public final class RpgMob extends JavaPlugin {
         register("사냥터관리", new GroundAdminCommand(this));
 
         Bukkit.getScheduler().runTaskTimer(this, players, SECOND, SECOND);
+        Bukkit.getScheduler().runTaskTimer(this, spots, SECOND, SECOND);
         Bukkit.getScheduler().runTask(this, () -> {
             for (World world : Bukkit.getWorlds()) world.getLivingEntities().forEach(spawns::loaded);
             getLogger().info("몬스터 " + mobs().all().size() + "종, 사냥터 " + grounds.store().all().size() + "곳을 불러왔습니다.");
@@ -130,6 +135,7 @@ public final class RpgMob extends JavaPlugin {
     @Override
     public void onDisable() {
         if (players != null) {
+            spots.clear();
             if (settings().expBar()) players.restoreBars();
             stats.unregisterMobProvider(mobStats);
         }
@@ -157,6 +163,10 @@ public final class RpgMob extends JavaPlugin {
 
     public MobSpawns spawns() {
         return spawns;
+    }
+
+    public SpotSpawner spots() {
+        return spots;
     }
 
     public ExpService exp() {
@@ -192,17 +202,6 @@ public final class RpgMob extends JavaPlugin {
         spawns.refreshAll();
     }
 
-    /**
-     * 사냥터에 스포너를 만든다.
-     *
-     * @return 스포너의 이름
-     * @throws IllegalArgumentException 사냥터 밖이거나 만들 수 없으면
-     */
-    public String createSpawner(Ground ground, MobDef mob, Location at, int max, int cooldownSeconds) {
-        if (!ground.contains(at)) throw new IllegalArgumentException("사냥터 구역 안에서 만들어 주세요.");
-        return spawns.engine().createSpawner(ground.id(), mob.id(), at, max, ground.minLevel(), ground.maxLevel(), cooldownSeconds);
-    }
-
     /** 사냥하는 데 빠진 것. */
     public List<String> findProblems() {
         List<String> problems = new ArrayList<>();
@@ -213,10 +212,22 @@ public final class RpgMob extends JavaPlugin {
         }
         for (Ground ground : grounds.store().all()) {
             if (ground.area() == null) problems.add(ground.name() + "의 구역이 없습니다: /사냥터관리 구역 " + ground.id() + " 1");
-            else if (mythic != null && mythic.spawners(ground.id()).isEmpty()) problems.add(ground.name() + "에 스포너가 없습니다: /사냥터관리 스폰 " + ground.id());
+            else if (ground.spots().isEmpty()) problems.add(ground.name() + "에 몬스터가 나오는 자리가 없습니다: /사냥터관리 자리추가 " + ground.id());
+            for (Spot spot : ground.spots()) findSpotProblem(ground, spot, problems);
             findMissingItems(ground.id(), ground.drops(), problems);
         }
+        int old = spawns.engine().oldSpawners();
+        if (old > 0) problems.add("예전 방식의 스포너가 " + old + "개 남아 있습니다. 자리를 정했으면 지워 주세요: /사냥터관리 스포너정리");
         return problems;
+    }
+
+    private void findSpotProblem(Ground ground, Spot spot, List<String> problems) {
+        String where = ground.name() + "의 " + spot.id() + " 자리";
+        Location center = spot.center();
+        if (center == null) problems.add(where + (spot.at() == null ? "를 정하지 않았습니다: /사냥터관리 자리이동 " + ground.id() + " " + spot.id() : "의 월드가 없습니다: " + spot.at().world()));
+        else if (ground.area() != null && !ground.contains(center)) problems.add(where + "가 구역 밖에 있어서 공통 드롭이 나오지 않습니다.");
+        if (spot.mobs().isEmpty()) problems.add(where + "에 나올 몬스터가 없습니다.");
+        for (String mob : spot.mobs().keySet()) if (mobs().get(mob) == null) problems.add(where + "에 등록하지 않은 몬스터: " + mob);
     }
 
     private void findMissingItems(String where, List<Drop> drops, List<String> problems) {

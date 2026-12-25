@@ -27,6 +27,13 @@ public final class Yaml {
         return section.contains(key) ? number(section, key, 0) : 1;
     }
 
+    /** 적지 않았으면 {@code fallback}. */
+    public static int whole(ConfigurationSection section, String key, int fallback, int minimum) {
+        if (!section.contains(key)) return fallback;
+        if (!(section.get(key) instanceof Integer value) || value < minimum) throw new IllegalArgumentException(key + "에는 " + minimum + " 이상의 정수가 필요합니다");
+        return value;
+    }
+
     static DetailStat stat(String id) {
         DetailStat stat = DetailStat.find(id);
         if (stat == null) throw new IllegalArgumentException("없는 스탯입니다: " + id);

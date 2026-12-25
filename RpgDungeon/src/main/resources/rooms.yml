@@ -12,19 +12,19 @@
 lindwurm_den:
   name: 린드부름의 골짜기
   radius: 26
-  area: {world: world, from: [-44, 84, -476], to: [44, 140, -390]}
-  entrance: {x: 0.5, y: 93, z: -406.5, yaw: 180}
-  center: {x: 0.5, y: 93, z: -431.5}
+  area: {world: world, from: [-44, 84, -320], to: [44, 140, -214]}
+  entrance: {x: 0.5, y: 93, z: -230.5, yaw: 180}
+  center: {x: 0.5, y: 93, z: -261.5}
 
 barrow:
   name: 돌무덤
   radius: 18
-  area: {world: world, from: [372, 78, -31], to: [450, 108, 46]}
-  entrance: {x: 393.5, y: 85, z: 8.5, yaw: -90}
-  center: {x: 412.5, y: 85, z: 16.5}
+  area: {world: world, from: [196, 78, -39], to: [274, 108, 38]}
+  entrance: {x: 217.5, y: 85, z: 0.5, yaw: -90}
+  center: {x: 236.5, y: 85, z: 8.5}
   spots:
     # 룬 돌에서 글이 새겨진 블록
-    runes: [[412, 88, -6], [424, 88, 1], [424, 88, 15], [412, 88, 22], [400, 88, 15], [400, 88, 1]]
+    runes: [[236, 88, -14], [248, 88, -7], [248, 88, 7], [236, 88, 14], [224, 88, 7], [224, 88, -7]]
 
 valhalla_gate:
   name: 발할라의 문 앞

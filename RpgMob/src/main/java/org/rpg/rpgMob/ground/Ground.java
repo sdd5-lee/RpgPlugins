@@ -5,18 +5,21 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.rpg.rpgMob.content.Drop;
 import org.rpg.rpgMob.content.Yaml;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 사냥터.
  *
  * @param area  아직 정하지 않았으면 null
+ * @param spots 몬스터가 나오는 자리
  * @param drops 이 사냥터의 일반 몬스터가 모두 떨어뜨리는 것
  */
 public record Ground(String id, String name, int minLevel, int maxLevel, int baseMobs, int mobsPerPlayer, int mobLimit,
-                     Area area, List<Drop> drops) {
+                     Area area, List<Spot> spots, List<Drop> drops) {
 
     public Ground {
+        spots = List.copyOf(spots);
         drops = List.copyOf(drops);
     }
 
@@ -47,7 +50,22 @@ public record Ground(String id, String name, int minLevel, int maxLevel, int bas
         if (mobs == null) throw new IllegalArgumentException("max-mobs 항목이 없습니다");
         return new Ground(id, section.getString("name", id), levels[0], levels[1],
                 whole(mobs, "base"), whole(mobs, "per-player"), whole(mobs, "limit"),
-                area(section.getConfigurationSection("area")), Drop.parseAll(section.getList("drops")));
+                area(section.getConfigurationSection("area")), spots(section.getConfigurationSection("spots")), Drop.parseAll(section.getList("drops")));
+    }
+
+    private static List<Spot> spots(ConfigurationSection section) {
+        List<Spot> spots = new ArrayList<>();
+        if (section == null) return spots;
+        for (String id : section.getKeys(false)) {
+            ConfigurationSection spot = section.getConfigurationSection(id);
+            if (spot == null) throw new IllegalArgumentException("spots의 " + id + ": 항목의 형식이 잘못되었습니다");
+            try {
+                spots.add(Spot.read(id, spot));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("spots의 " + id + ": " + e.getMessage(), e);
+            }
+        }
+        return spots;
     }
 
     private static int whole(ConfigurationSection section, String key) {
