@@ -10,4 +10,9 @@ public interface ItemSource {
 
     /** 이 아이템이 그 이름의 아이템인지. 개수와 랜덤 옵션은 보지 않는다. */
     boolean matches(String name, ItemStack item);
+
+    /** 이 아이템의 이름. 여기서 만든 아이템이 아니면 null. 게임 안에서 아이템을 고를 때 쓴다. */
+    default String nameOf(ItemStack item) {
+        return null;
+    }
 }

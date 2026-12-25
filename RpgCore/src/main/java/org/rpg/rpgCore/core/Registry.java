@@ -1,5 +1,6 @@
 package org.rpg.rpgCore.core;
 
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgCore.api.Condition;
@@ -8,10 +9,13 @@ import org.rpg.rpgCore.api.Entry;
 import org.rpg.rpgCore.api.ItemSource;
 import org.rpg.rpgCore.api.Reward;
 import org.rpg.rpgCore.api.RewardSet;
+import org.rpg.rpgCore.settings.EntryType;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,14 +26,27 @@ final class Registry {
 
     private final Map<String, Function<Entry, Condition>> conditions = new HashMap<>();
     private final Map<String, Function<Entry, Reward>> rewards = new HashMap<>();
+    /** 설정 창에 등록한 순서대로 보인다. */
+    private final Map<String, EntryType> conditionTypes = new LinkedHashMap<>();
+    private final Map<String, EntryType> rewardTypes = new LinkedHashMap<>();
     private final Map<String, ItemSource> items = new HashMap<>();
 
-    void condition(String type, Function<Entry, Condition> factory) {
-        put(conditions, type, factory);
+    void condition(EntryType type, Function<Entry, Condition> factory) {
+        put(conditions, type.id(), factory);
+        conditionTypes.put(type.id(), type);
     }
 
-    void reward(String type, Function<Entry, Reward> factory) {
-        put(rewards, type, factory);
+    void reward(EntryType type, Function<Entry, Reward> factory) {
+        put(rewards, type.id(), factory);
+        rewardTypes.put(type.id(), type);
+    }
+
+    Collection<EntryType> conditionTypes() {
+        return List.copyOf(conditionTypes.values());
+    }
+
+    Collection<EntryType> rewardTypes() {
+        return List.copyOf(rewardTypes.values());
     }
 
     void items(String namespace, ItemSource source) {
@@ -102,6 +119,19 @@ final class Registry {
         ItemSource source = items.get(id.substring(0, colon));
         if (source == null) throw new IllegalArgumentException("아이템을 만들 플러그인이 없습니다: " + id);
         return call.run(source, id.substring(colon + 1));
+    }
+
+    /** 이름으로 다시 만들 수 없는 아이템이면 null. */
+    String findId(ItemStack item) {
+        String vanilla = null;
+        for (Map.Entry<String, ItemSource> source : items.entrySet()) {
+            String name = source.getValue().nameOf(item);
+            if (name == null) continue;
+            // 다른 플러그인이 만든 아이템의 이름이 바닐라 이름보다 정확하다
+            if (source.getKey().equals(NamespacedKey.MINECRAFT)) vanilla = source.getKey() + ":" + name;
+            else return source.getKey() + ":" + name;
+        }
+        return vanilla;
     }
 
     ItemStack createOne(String id) {

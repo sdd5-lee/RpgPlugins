@@ -3,7 +3,11 @@ package org.rpg.rpgCore.api;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgCore.settings.ConfigFile;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.SettingsPage;
 
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -36,7 +40,15 @@ public interface RpgCoreApi {
 
     // ---- 조건 ----
 
-    void registerCondition(String type, Function<Entry, Condition> factory);
+    default void registerCondition(String type, Function<Entry, Condition> factory) {
+        registerCondition(EntryType.raw(type), factory);
+    }
+
+    /** @param type 게임 안의 설정 창에서 고를 때 보여 줄 이름과 입력할 칸 */
+    void registerCondition(EntryType type, Function<Entry, Condition> factory);
+
+    /** 등록한 조건의 종류. */
+    Collection<EntryType> conditionTypes();
 
     /**
      * 설정 파일의 조건 목록을 읽는다.
@@ -47,7 +59,15 @@ public interface RpgCoreApi {
 
     // ---- 보상 ----
 
-    void registerReward(String type, Function<Entry, Reward> factory);
+    default void registerReward(String type, Function<Entry, Reward> factory) {
+        registerReward(EntryType.raw(type), factory);
+    }
+
+    /** @param type 게임 안의 설정 창에서 고를 때 보여 줄 이름과 입력할 칸 */
+    void registerReward(EntryType type, Function<Entry, Reward> factory);
+
+    /** 등록한 보상의 종류. */
+    Collection<EntryType> rewardTypes();
 
     /** @throws IllegalArgumentException 하나라도 잘못되면 */
     RewardSet parseRewards(List<?> raw);
@@ -81,6 +101,9 @@ public interface RpgCoreApi {
      */
     List<ItemStack> createItems(String id, int amount);
 
+    /** 아이템을 다시 만들 수 있는 이름. 이름이나 인챈트를 붙인 바닐라 아이템처럼 다시 만들 수 없으면 null. */
+    String findItemId(ItemStack item);
+
     /** 인벤토리에 있는 개수. */
     int countItems(Player player, String id);
 
@@ -97,6 +120,21 @@ public interface RpgCoreApi {
 
     /** 전투가 풀릴 때까지 남은 시간(초). 전투 중이 아니면 0. */
     int combatSecondsLeft(Player player);
+
+    // ---- 게임 안에서 설정 고치기 ----
+
+    /** 게임 안에서 고칠 설정 파일을 연다. 읽기만 하고 적용하지는 않는다. */
+    ConfigFile openConfig(Path file, ConfigFile.Reader reader);
+
+    /** /서버설정에 넣는다. 같은 플러그인이 다시 등록하면 바꾼다. */
+    void registerSettings(SettingsPage page);
+
+    /**
+     * 모듈의 설정 창을 연다. 권한이 없거나 등록하지 않은 모듈이면 유저에게 알린다.
+     *
+     * @param id 플러그인 이름
+     */
+    void openSettings(Player player, String id);
 
     // ---- 안내 ----
 

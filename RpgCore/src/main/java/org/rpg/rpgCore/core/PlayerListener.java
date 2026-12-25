@@ -9,6 +9,7 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
+import org.rpg.rpgCore.file.FileSaver;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -26,6 +27,7 @@ public final class PlayerListener implements Listener {
 
     private final Plugin plugin;
     private final PlayerStore store;
+    private final FileSaver configs;
     private final CoreService service;
     private final Map<UUID, PlayerData> loaded = new ConcurrentHashMap<>();
     /** 불러온 뒤에 파일이 바뀐 유저. 접속할 때 다시 읽는다. */
@@ -34,7 +36,8 @@ public final class PlayerListener implements Listener {
     public PlayerListener(Plugin plugin, Path folder, CombatTracker combat) throws IOException {
         this.plugin = plugin;
         this.store = new PlayerStore(folder, plugin.getLogger());
-        this.service = new CoreService(plugin, store, combat, changed::add);
+        this.configs = new FileSaver(plugin.getLogger(), "RpgCore-설정");
+        this.service = new CoreService(plugin, store, combat, configs, changed::add);
     }
 
     public CoreService service() {
@@ -102,5 +105,6 @@ public final class PlayerListener implements Listener {
     public void close() {
         Bukkit.getOnlinePlayers().forEach(service::quit);
         store.close();
+        configs.close();
     }
 }
