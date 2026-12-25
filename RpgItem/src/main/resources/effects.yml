@@ -1,6 +1,6 @@
 # 장비에 넣는 능력. 장비의 effects 에 이름을 적거나, 게임에서 /장비관리 수정 → 능력 → 준비된 능력 고르기 로 넣습니다.
 # 게임에서 확률이나 수치를 바꾸면 그 장비에만 적용되고 이 파일은 바뀌지 않습니다.
-# min-grade: 넣을 수 있는 가장 낮은 등급. 적지 않으면 legendary 이고, 전설부터인 능력은 "고유 효과"로 보입니다.
+# 여기 있는 능력은 모두 일반부터 신화까지 어떤 등급의 장비에도 넣을 수 있습니다.
 # description: 적지 않으면 수치에 맞춰 저절로 씁니다.
 # trigger: hit(기본 공격 적중), skill-hit(스킬 적중), crit(치명타), hurt(피격), kill(처치), skill-cast(스킬 사용), dodge(회피),
 #          right-click(우클릭), left-click(좌클릭), sneak-right-click(쉬프트+우클릭), sneak-left-click(쉬프트+좌클릭), drop(버리기 키 Q)
@@ -21,11 +21,10 @@
 #   sound:    sound, volume, pitch
 #   particle: particle, count
 
-# ---- 모든 등급에 넣는 능력 ----
+# ---- 어디에나 어울리는 능력 ----
 
 lightning_strike:
   name: 벼락
-  min-grade: common
   trigger: hit
   chance: 15
   cooldown: 5
@@ -34,7 +33,6 @@ lightning_strike:
     - {type: damage, power: 80}
 whirl:
   name: 휘돌아 베기
-  min-grade: common
   trigger: hit
   chance: 20
   cooldown: 6
@@ -43,7 +41,6 @@ whirl:
     - {type: particle, particle: SWEEP_ATTACK, count: 5}
 venom_edge:
   name: 독 바른 날
-  min-grade: common
   trigger: hit
   chance: 25
   cooldown: 8
@@ -51,7 +48,6 @@ venom_edge:
     - {type: buff, buff: poison, tier: 1, seconds: 5, target: target}
 jagged_edge:
   name: 톱니 날
-  min-grade: common
   trigger: hit
   chance: 25
   cooldown: 8
@@ -59,7 +55,6 @@ jagged_edge:
     - {type: buff, buff: bleed, tier: 1, seconds: 5, target: target}
 heavy_blow:
   name: 묵직한 일격
-  min-grade: common
   trigger: hit
   chance: 10
   cooldown: 15
@@ -67,7 +62,6 @@ heavy_blow:
     - {type: buff, buff: stun, tier: 1, seconds: 1, target: target}
 shove:
   name: 밀쳐내기
-  min-grade: common
   trigger: hit
   chance: 20
   cooldown: 5
@@ -75,7 +69,6 @@ shove:
     - {type: push, power: 1}
 slowing_touch:
   name: 발목 잡기
-  min-grade: common
   trigger: hit
   chance: 25
   cooldown: 8
@@ -83,7 +76,6 @@ slowing_touch:
     - {type: buff, buff: sluggish, tier: 1, seconds: 5, target: target}
 last_blow:
   name: 숨통 끊기
-  min-grade: common
   trigger: hit
   cooldown: 10
   target-health-below: 30
@@ -91,14 +83,12 @@ last_blow:
     - {type: damage, power: 100}
 spoils_of_war:
   name: 승자의 숨
-  min-grade: common
   trigger: kill
   cooldown: 5
   actions:
     - {type: heal, percent: 3}
 last_stand:
   name: 버티기
-  min-grade: common
   trigger: hurt
   cooldown: 60
   self-health-below: 30
@@ -106,7 +96,6 @@ last_stand:
     - {type: buff, buff: barrier, tier: 1, seconds: 8, target: self}
 spiked_guard:
   name: 가시 돋친 방어
-  min-grade: common
   trigger: hurt
   chance: 20
   cooldown: 15
@@ -114,14 +103,12 @@ spiked_guard:
     - {type: buff, buff: thorns, tier: 1, seconds: 6, target: self}
 swift_feet:
   name: 빠른 발
-  min-grade: common
   trigger: right-click
   cooldown: 30
   actions:
     - {type: buff, buff: gale, tier: 1, seconds: 8, target: self}
 war_shout:
   name: 전투 함성
-  min-grade: common
   trigger: right-click
   cooldown: 45
   actions:
@@ -129,14 +116,12 @@ war_shout:
     - {type: sound, sound: entity.ravager.roar}
 second_wind:
   name: 숨 고르기
-  min-grade: common
   trigger: right-click
   cooldown: 60
   actions:
     - {type: heal, percent: 10}
 ground_slam:
   name: 땅 내려치기
-  min-grade: common
   trigger: right-click
   cooldown: 15
   actions:
@@ -145,14 +130,13 @@ ground_slam:
     - {type: sound, sound: entity.generic.explode, volume: 0.6}
 thunder_call:
   name: 벼락 부르기
-  min-grade: common
   trigger: right-click
   cooldown: 20
   actions:
     - {type: lightning}
     - {type: damage, power: 150}
 
-# ---- 신화 무기 ----
+# ---- 신화 무기에 넣어 둔 능력 ----
 
 laevateinn:
   name: 마르지 않는 불꽃
@@ -315,7 +299,7 @@ geirrod_iron:
     - {type: buff, buff: insight, tier: 3, seconds: 10, target: self}
     - {type: mark, mark: skill-echo, seconds: 10}
 
-# ---- 전설 무기 ----
+# ---- 전설 무기에 넣어 둔 능력 ----
 
 skofnung:
   name: 열두 광전사의 혼
