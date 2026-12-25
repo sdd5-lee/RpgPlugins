@@ -1,0 +1,76 @@
+# RpgItem 설정. 바꾼 뒤 /장비관리 리로드 를 쓰면 적용됩니다.
+# 이미 유저가 가진 장비의 수치도 함께 바뀝니다.
+
+# 제작하는 곳. 유저가 /제작 <장소> 로 직접 열려면 rpgitem.forge.<장소> 권한이 필요합니다.
+# 보통은 대장장이 NPC가 콘솔 명령어 /제작관리 열기 <유저> <장소> 를 실행하게 합니다.
+forges: [미드가르드, 니다벨리르, 아스가르드]
+# 레시피에 장소를 직접 적은 것만 나오는 곳. 등급별 장소를 따르지 않습니다.
+exchange-forges: [조각교환]
+shard-exchange-amount: 10      # /제작관리 조각교환 으로 만드는 레시피의 조각 개수
+
+option-roll-min: 0.5           # 랜덤 옵션의 최솟값. 0.5면 최댓값의 50%부터 100%까지 나옴
+ranged-melee-multiplier: 0.3   # 활을 들고 직접 때릴 때의 피해 배율
+dismantle-recipe-rate: 0.2     # 분해할 때 레시피 재료에서 돌려주는 비율. 재료로 쓴 장비와 보스 조각은 돌려주지 않음
+
+# options: 랜덤 옵션 수, option-multiplier: 옵션 수치 배율, rune-slots: 룬 칸 수, forges: 만들 수 있는 곳
+# dismantle: 분해하면 받는 돈 = money + money-per-level x 아이템 레벨
+grades:
+  common:
+    name: 일반
+    color: "&f"
+    options: 0
+    option-multiplier: 1.0
+    rune-slots: 1
+    forges: [미드가르드, 니다벨리르]
+    dismantle: {money: 5, money-per-level: 0.5}
+  uncommon:
+    name: 고급
+    color: "&a"
+    options: 1
+    option-multiplier: 1.0
+    rune-slots: 1
+    forges: [미드가르드, 니다벨리르]
+    dismantle: {money: 10, money-per-level: 1}
+  rare:
+    name: 희귀
+    color: "&b"
+    options: 2
+    option-multiplier: 1.1
+    rune-slots: 2
+    forges: [미드가르드, 니다벨리르]
+    dismantle: {money: 30, money-per-level: 2}
+  epic:
+    name: 영웅
+    color: "&5"
+    options: 3
+    option-multiplier: 1.2
+    rune-slots: 2
+    forges: [미드가르드, 니다벨리르]
+    dismantle: {money: 100, money-per-level: 5}
+  legendary:
+    name: 전설
+    color: "&6"
+    options: 4
+    option-multiplier: 1.35
+    rune-slots: 3
+    forges: [미드가르드, 니다벨리르]
+    dismantle: {money: 300, money-per-level: 10}
+  mythic:
+    name: 신화
+    color: "&c"
+    options: 5
+    option-multiplier: 1.5
+    rune-slots: 3
+    forges: [아스가르드]
+    dismantle: {money: 1000, money-per-level: 30}
+
+# 무기 종류. attack-speed는 1초에 휘두르는 횟수(적지 않으면 바탕 아이템 그대로), damage-kind는 기본 공격의 피해 종류
+weapon-types:
+  sword:      {name: 검, attack-speed: 1.6}
+  greatsword: {name: 양날검, attack-speed: 1.2}
+  axe:        {name: 도끼, attack-speed: 1.0}
+  bow:        {name: 활, ranged: true}
+  staff:      {name: 지팡이, attack-speed: 1.4, damage-kind: magic}
+  spear:      {name: 창, attack-speed: 1.3}
+  shield:     {name: 방패}
+  mace:       {name: 메이스, attack-speed: 1.2, damage-kind: magic}
