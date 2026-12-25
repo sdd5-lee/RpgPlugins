@@ -468,7 +468,7 @@ public final class SkillService implements RpgSkillApi {
         SkillDefinition skill = equipped(player, slot);
         if (skill == null) return null;
         ItemStack weapon = player.getInventory().getItem(0);
-        if (!isWeapon(player, weapon)) return weaponCheck == null ? "1번 칸에 무기가 필요합니다" : "1번 칸에 직업 무기가 필요합니다";
+        if (!isWeapon(player, weapon)) return weaponCheck == null ? "1번 칸에 무기가 필요합니다" : "1번 칸에 직업 무기가 필요합니다. 없으면 /직업무기";
         if (!items.isUsable(player, weapon)) return "이 무기를 쓰기에는 레벨이 모자랍니다";
         double left = getCooldown(player, skill.id());
         if (left > 0) return skill.name() + " 재사용 대기 " + SkillDefinition.format(Math.max(0.1, left)) + "초";

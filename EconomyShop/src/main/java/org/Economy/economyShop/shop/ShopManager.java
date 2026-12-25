@@ -130,6 +130,11 @@ public class ShopManager {
         return data.getItemId() != null && namedItems.isEquipment(data.getItemId());
     }
 
+    /** 유저가 팔 수 없게 묶인 장비인지. 직업 무기처럼 공짜로 다시 받을 수 있는 것이다. */
+    public boolean isBound(ItemStack item) {
+        return namedItems.isBound(item);
+    }
+
     /** 유저가 살 수 없는 이유. 살 수 있으면 null. */
     public String getRefusal(ShopItemData data) {
         return data.getItemId() == null ? null : namedItems.refusal(data.getItemId());

@@ -17,6 +17,11 @@ commands:
     description: "플러그인들의 설정을 게임 안에서 고칩니다."
     usage: "/서버설정 [플러그인]"
     permission: rpgcore.settings
+  관리자:
+    description: "관리자 명령어를 모아 보고 실행합니다."
+    usage: "/관리자 [찾을 말]"
+    aliases: [명령어모음]
+    permission: rpgcore.commands
 permissions:
   rpgcore.mailbox:
     description: "보관함을 열 수 있는 권한입니다."
@@ -29,4 +34,10 @@ permissions:
     default: op
   rpgcore.settings:
     description: "/서버설정을 열 수 있는 권한입니다. 모듈마다 그 모듈의 관리자 권한이 따로 필요합니다."
+    default: op
+  rpgcore.commands:
+    description: "/관리자를 열 수 있는 권한입니다. 권한이 없는 명령어는 창에 나오지 않습니다."
+    default: op
+  rpgcore.build:
+    description: "블록 보호가 켜져 있어도 크리에이티브 모드에서 블록을 고칠 수 있는 권한입니다."
     default: op

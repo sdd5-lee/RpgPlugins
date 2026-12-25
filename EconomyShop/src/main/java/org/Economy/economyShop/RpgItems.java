@@ -47,6 +47,11 @@ final class RpgItems implements NamedItems {
     }
 
     @Override
+    public boolean isBound(ItemStack item) {
+        return equipment != null && equipment.isBound(item);
+    }
+
+    @Override
     public String refusal(String id) {
         if (sample(id) == null) return NONE.refusal(id);
         return isEquipment(id) && equipment.isTooHigh(id) ? "상점에서는 희귀 이하의 장비만 팔 수 있습니다." : null;

@@ -47,6 +47,7 @@ final class DismantleMenu extends Menu {
             lines.add(" §6" + result.money() + "원");
             result.materials().forEach((id, amount) ->
                     lines.add(" " + ItemText.name(menus.content().get(), menus.content().get().item(id)) + " §f" + amount + "개"));
+            if (selected.values().stream().anyMatch(menus.items()::isBound)) lines.add("§7거래 불가 장비는 아무것도 주지 않고 사라집니다.");
             lines.add("§c장비에 넣은 룬은 사라집니다.");
         }
         set(DISMANTLE_SLOT, button(Material.GRINDSTONE, "§a분해하기 (" + selected.size() + "개)", lines));
