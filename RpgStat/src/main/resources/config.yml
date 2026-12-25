@@ -193,6 +193,11 @@ buffs:
     harmful: true
     duration: [8, 8, 8]
     healing-received: [-30, -40, -50]
+  mark:
+    name: 표식
+    harmful: true
+    duration: [10, 10, 10]
+    damage-taken: [10, 15, 20]
   silence:
     name: 침묵
     harmful: true
