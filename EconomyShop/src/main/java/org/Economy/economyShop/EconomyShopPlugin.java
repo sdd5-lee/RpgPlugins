@@ -37,10 +37,12 @@ public class EconomyShopPlugin extends JavaPlugin {
         // RpgCore 클래스를 쓰므로 플러그인이 있을 때만 불러온다
         if (Bukkit.getPluginManager().isPluginEnabled("RpgCore")) {
             shopList = SettingsHook.register(this, shopManager, shopSettingsManager);
+            // 아이템을 만드는 플러그인이 모두 켜진 뒤에 찾는다
+            Bukkit.getScheduler().runTask(this, () -> shopManager.useNamedItems(new RpgItems()));
         }
 
         // ==========================================
-        // 🚀 자동 저장 타이머 (5분 = 6000틱 마다 실행, 안전망 - 거래는 이미 즉시 저장됨)
+        // 🚀 자동 저장 타이머 (5분 = 6000틱 마다 실행, 안전망 - 거래는 1초 안에 저장됨)
         // ==========================================
         getServer().getScheduler().runTaskTimer(this, () -> {
             if (shopManager != null) {

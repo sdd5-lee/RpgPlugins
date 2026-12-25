@@ -116,7 +116,7 @@ public class ItemBookCommand implements CommandExecutor, TabCompleter {
             }
             case "책" -> {
                 if (sender instanceof Player p) {
-                    ItemGiver.give(p, bm.createBookItem(book));
+                    ItemGiver.give(p, bm.createBookItem(book), "도감");
                     p.sendMessage("§a" + book + "도감 책을 지급했습니다.");
                 }
             }

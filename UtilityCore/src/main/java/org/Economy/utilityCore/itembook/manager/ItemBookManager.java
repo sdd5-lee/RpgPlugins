@@ -1,14 +1,15 @@
 package org.Economy.utilityCore.itembook.manager;
 
 import org.Economy.utilityCore.Base64Util;
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.UtilityCore;
+import org.Economy.utilityCore.YamlFiles;
 import org.farmPlugin.bankSystem.BankSystem;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -16,7 +17,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.*;
 
 public class ItemBookManager {
@@ -55,16 +55,10 @@ public class ItemBookManager {
 
     private void load() {
         file = new File(plugin.getDataFolder(), "itembooks.yml");
-        if (!file.exists()) {
-            try {
-                if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
-                file.createNewFile();
-            } catch (IOException e) { e.printStackTrace(); }
-        }
-        data = YamlConfiguration.loadConfiguration(file);
+        data = YamlFiles.read(plugin, file);
     }
 
-    public void save() { try { data.save(file); } catch (IOException ignored) {} }
+    public void save() { YamlFiles.write(plugin, data, file); }
 
     public List<String> getBookList() {
         return data.contains("books") ? new ArrayList<>(data.getConfigurationSection("books").getKeys(false)) : new ArrayList<>();
@@ -363,16 +357,12 @@ public class ItemBookManager {
             if (b64 != null) {
                 ItemStack item = Base64Util.itemStackFromBase64(b64);
                 if (item != null) {
-                    // 아이템을 지급하고 인벤토리가 꽉 차서 남은 아이템은 바닥에 드롭
-                    HashMap<Integer, ItemStack> leftover = p.getInventory().addItem(item.clone());
-                    for (ItemStack left : leftover.values()) {
-                        p.getWorld().dropItem(p.getLocation(), left);
-                    }
+                    ItemGiver.give(p, item, "도감");
                     count++;
                 }
             }
         }
-        p.sendMessage("§a[" + book + "] 도감에 필요한 아이템 " + count + "종을 지급했습니다. (인벤토리 부족 시 바닥에 드롭됨)");
+        p.sendMessage("§a[" + book + "] 도감에 필요한 아이템 " + count + "종을 지급했습니다.");
     }
 
     public int getTotalItems(String book) {

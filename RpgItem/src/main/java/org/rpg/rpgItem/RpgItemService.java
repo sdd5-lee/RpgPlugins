@@ -36,6 +36,17 @@ record RpgItemService(Supplier<Content> content, ItemFactory items, EquipmentTra
     }
 
     @Override
+    public ItemStack createSample(String id) {
+        ItemDef def = content.get().item(id);
+        return def == null ? null : items.sample(def);
+    }
+
+    @Override
+    public boolean isEquipment(String id) {
+        return content.get().item(id) instanceof ItemDef.Equipment;
+    }
+
+    @Override
     public String getId(ItemStack item) {
         return items.id(item);
     }

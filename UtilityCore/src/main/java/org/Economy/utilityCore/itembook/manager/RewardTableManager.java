@@ -1,17 +1,17 @@
 package org.Economy.utilityCore.itembook.manager;
 
 import org.Economy.utilityCore.Base64Util;
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.UtilityCore;
+import org.Economy.utilityCore.YamlFiles;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,10 +27,11 @@ public class RewardTableManager {
 
     private void loadTables() {
         file = new File(plugin.getDataFolder(), "rewardtables.yml");
-        if (!file.exists()) {
-            try { file.createNewFile(); } catch (IOException ignored) {}
-        }
-        config = YamlConfiguration.loadConfiguration(file);
+        config = YamlFiles.read(plugin, file);
+    }
+
+    private void save() {
+        YamlFiles.write(plugin, config, file);
     }
 
     public void saveTable(String tableName, ItemStack[] contents) {
@@ -42,20 +43,20 @@ public class RewardTableManager {
             }
         }
         config.set("tables." + tableName, b64List);
-        try { config.save(file); } catch (IOException ignored) {}
+        save();
     }
 
     public boolean createTable(String tableName) {
         if (config.contains("tables." + tableName)) return false;
         config.set("tables." + tableName, new ArrayList<String>());
-        try { config.save(file); } catch (IOException ignored) {}
+        save();
         return true;
     }
 
     public boolean deleteTable(String tableName) {
         if (!config.contains("tables." + tableName)) return false;
         config.set("tables." + tableName, null);
-        try { config.save(file); } catch (IOException ignored) {}
+        save();
         return true;
     }
 
@@ -81,11 +82,7 @@ public class RewardTableManager {
         List<String> b64List = config.getStringList("tables." + tableName);
         for (String b64 : b64List) {
             ItemStack item = Base64Util.itemStackFromBase64(b64);
-            if (item != null) {
-                for (ItemStack left : player.getInventory().addItem(item).values()) {
-                    player.getWorld().dropItemNaturally(player.getLocation(), left);
-                }
-            }
+            if (item != null) ItemGiver.give(player, item, "보상");
         }
     }
 }

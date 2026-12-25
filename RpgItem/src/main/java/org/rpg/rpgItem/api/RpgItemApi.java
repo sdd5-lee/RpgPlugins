@@ -20,6 +20,12 @@ public interface RpgItemApi {
     /** 장비는 하나마다 옵션을 새로 뽑고, 재료와 룬은 최대 개수로 나눠 담는다. 없는 이름이면 빈 목록. */
     List<ItemStack> createItems(String id, int amount);
 
+    /** 옵션을 뽑지 않은 견본. 창에 보여 줄 때만 쓰고 유저에게 주지 않는다. 없는 이름이면 null. */
+    ItemStack createSample(String id);
+
+    /** 하나마다 옵션이 다른 장비의 이름이면 true. 재료와 룬은 false. */
+    boolean isEquipment(String id);
+
     /** RpgItem 아이템이 아니면 null. */
     String getId(ItemStack item);
 

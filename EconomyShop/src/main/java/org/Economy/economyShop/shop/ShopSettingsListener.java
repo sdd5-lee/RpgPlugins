@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -37,7 +38,8 @@ public class ShopSettingsListener implements Listener {
         // 💡 [수정된 핵심 로직] 하단(내 인벤토리) 클릭인지 먼저 확인!
         if (event.getRawSlot() >= top.getSize()) {
             // 내 가방에서 쉬프트 클릭으로 상점 창에 아이템이 날아가는 것만 막음
-            if (event.isShiftClick()) {
+            // 더블클릭으로 같은 아이템을 모을 때 창에 진열된 아이템이 딸려 오는 것도 막는다
+            if (event.isShiftClick() || event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
                 event.setCancelled(true);
             }
             // 일반 클릭(마우스로 내 가방의 아이템을 집는 행위)은 허용해야 하므로 여기서 바로 종료(return)

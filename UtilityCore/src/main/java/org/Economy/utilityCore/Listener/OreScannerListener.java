@@ -1,145 +1,174 @@
 package org.Economy.utilityCore.Listener;
 
+import org.Economy.utilityCore.UtilitySettings;
+import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.Color;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
-public class OreScannerListener implements Listener {
+/** 광물 탐지기. RPG 서버에서는 꺼 두고, 설정으로 켤 수 있다. */
+public final class OreScannerListener implements Listener {
 
-    private final HashMap<String, Long> cooldowns = new HashMap<>();
+    private static final NamespacedKey KEY = new NamespacedKey("utilitycore", "ore_scanner");
+    private static final int RADIUS = 10;
+    private static final int MAX_SHOWN = 3;
 
-    @EventHandler
-    public void onScan(PlayerInteractEvent event) {
-        // 왼손(보조장비) 클릭 무시
-        if (event.getHand() == EquipmentSlot.OFF_HAND) return;
+    /** 탐지기마다 찾는 광물. */
+    public enum Ore {
+        DIAMOND("다이아몬드", Material.DIAMOND_ORE, Material.DEEPSLATE_DIAMOND_ORE, Color.AQUA, 60),
+        GOLD("금", Material.GOLD_ORE, Material.DEEPSLATE_GOLD_ORE, Color.YELLOW, 30),
+        IRON("철", Material.IRON_ORE, Material.DEEPSLATE_IRON_ORE, Color.GRAY, 30),
+        COAL("석탄", Material.COAL_ORE, Material.DEEPSLATE_COAL_ORE, Color.BLACK, 3),
+        COPPER("구리", Material.COPPER_ORE, Material.DEEPSLATE_COPPER_ORE, Color.ORANGE, 3),
+        REDSTONE("레드스톤", Material.REDSTONE_ORE, Material.DEEPSLATE_REDSTONE_ORE, Color.RED, 3),
+        LAPIS("청금석", Material.LAPIS_ORE, Material.DEEPSLATE_LAPIS_ORE, Color.BLUE, 3),
+        ANCIENT_DEBRIS("고대잔해", Material.ANCIENT_DEBRIS, Material.ANCIENT_DEBRIS, Color.PURPLE, 120);
 
-        // 우클릭 확인
-        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        private final String label;
+        private final Material block;
+        private final Material deepBlock;
+        private final Color color;
+        private final int cooldownSeconds;
 
-        Player player = event.getPlayer();
-        ItemStack item = event.getItem();
-
-        if (item == null || !item.hasItemMeta() || !item.getItemMeta().hasDisplayName()) return;
-
-        String itemName = item.getItemMeta().getDisplayName();
-        Material targetOre = null;
-        Color particleColor = Color.WHITE;
-        long times = 0;
-
-        // 광물 인식 및 설정
-        if (itemName.contains("다이아몬드 탐지기")) {
-            targetOre = Material.DIAMOND_ORE; particleColor = Color.AQUA; times = 60000;
-        } else if (itemName.contains("금 탐지기")) {
-            targetOre = Material.GOLD_ORE; particleColor = Color.YELLOW; times = 30000;
-        } else if (itemName.contains("철 탐지기")) {
-            targetOre = Material.IRON_ORE; particleColor = Color.GRAY; times = 30000;
-        } else if (itemName.contains("석탄 탐지기")) {
-            targetOre = Material.COAL_ORE; particleColor = Color.BLACK; times = 3000;
-        } else if (itemName.contains("구리 탐지기")) {
-            targetOre = Material.COPPER_ORE; particleColor = Color.ORANGE; times = 3000;
-        } else if (itemName.contains("레드스톤 탐지기")) {
-            targetOre = Material.REDSTONE_ORE; particleColor = Color.RED; times = 3000;
-        } else if (itemName.contains("청금석 탐지기")) {
-            targetOre = Material.LAPIS_ORE; particleColor = Color.BLUE; times = 3000;
-        } else if (itemName.contains("고대잔해 탐지기")) {
-            targetOre = Material.ANCIENT_DEBRIS; particleColor = Color.PURPLE; times = 120000;
+        Ore(String label, Material block, Material deepBlock, Color color, int cooldownSeconds) {
+            this.label = label;
+            this.block = block;
+            this.deepBlock = deepBlock;
+            this.color = color;
+            this.cooldownSeconds = cooldownSeconds;
         }
 
-        if (targetOre == null) return;
-
-        String cooldownKey = player.getUniqueId() + "_" + targetOre.name();
-        long currentTime = System.currentTimeMillis();
-
-        // 쿨타임 체크
-        if (cooldowns.containsKey(cooldownKey)) {
-            long passedTime = currentTime - cooldowns.get(cooldownKey);
-            if (passedTime < times) {
-                long timeLeft = (times - passedTime) / 1000;
-                player.sendMessage("§c탐지기를 충전 중입니다... (" + timeLeft + "초 남음)");
-                return;
-            }
+        /** 없는 이름이면 null. */
+        public static Ore find(String label) {
+            return Arrays.stream(values()).filter(ore -> ore.label.equals(label)).findFirst().orElse(null);
         }
 
-        int radius = 10;
-        Location playerLoc = player.getLocation();
-
-        // 🌟 발견한 모든 광물의 좌표를 저장할 리스트 생성
-        List<Location> foundOres = new ArrayList<>();
-
-        for (int x = -radius; x <= radius; x++) {
-            for (int y = -radius; y <= radius; y++) {
-                for (int z = -radius; z <= radius; z++) {
-                    Location checkLoc = playerLoc.clone().add(x, y, z);
-                    Material blockType = checkLoc.getBlock().getType();
-
-                    if (blockType == targetOre || blockType.name().equals("DEEPSLATE_" + targetOre.name())) {
-                        foundOres.add(checkLoc); // 광물을 찾을 때마다 리스트에 추가
-                    }
-                }
-            }
-        }
-
-        // 🌟 리스트에 광물이 1개 이상 들어있다면
-        if (!foundOres.isEmpty()) {
-
-            // 플레이어와의 거리가 가까운 순서대로 정렬(Sort)
-            foundOres.sort(Comparator.comparingDouble(loc -> playerLoc.distance(loc)));
-
-            // 발견한 광물 갯수와 3 중 더 작은 값을 선택 (주변에 2개밖에 없으면 2개만 띄우기 위함)
-            int maxDetect = Math.min(3, foundOres.size());
-
-            player.sendMessage("§a주변에서 " + maxDetect + "개의 광물을 발견했습니다!");
-            player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
-
-            // 가장 가까운 최대 3개의 광물에 각각 레이저 발사
-            for (int i = 0; i < maxDetect; i++) {
-                Location oreLoc = foundOres.get(i);
-                drawLaser(player.getEyeLocation(), oreLoc.add(0.5, 0.5, 0.5), particleColor);
-            }
-
-            // 성공 시에만 쿨타임 적용
-            cooldowns.put(cooldownKey, System.currentTimeMillis());
-
-        } else {
-            // 발견하지 못했을 때
-            player.sendMessage("§c주변 " + radius + "칸 이내에 해당 광물이 없습니다.");
-            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 0.5f);
+        public static String labels() {
+            return Arrays.stream(values()).map(ore -> ore.label).collect(Collectors.joining(", "));
         }
     }
 
-    // 🌟 1.21.1 호환 + 5초 유지 레이저 스케줄러
+    private record Use(UUID player, Ore ore) {
+    }
+
+    private final Plugin plugin;
+    private final UtilitySettings settings;
+    /** 다시 쓸 수 있는 시각. */
+    private final Map<Use, Long> cooldowns = new HashMap<>();
+
+    public OreScannerListener(Plugin plugin, UtilitySettings settings) {
+        this.plugin = plugin;
+        this.settings = settings;
+    }
+
+    public static ItemStack createScanner(Ore ore, int amount) {
+        ItemStack item = new ItemStack(Material.BLAZE_ROD, amount);
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName("§f" + ore.label + " 탐지기");
+        meta.setLore(List.of("§7우클릭 시 주변 " + RADIUS + "칸 이내의", "§7가까운 " + ore.label + " 광물을 탐지합니다."));
+        meta.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, ore.name());
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /** 탐지기가 아니면 null. */
+    private static Ore oreOf(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return null;
+        String name = item.getItemMeta().getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
+        return Arrays.stream(Ore.values()).filter(ore -> ore.name().equals(name)).findFirst().orElse(null);
+    }
+
+    // 허공 클릭은 처음부터 취소된 상태로 들어오므로 ignoreCancelled를 쓰지 않는다
+    @EventHandler
+    public void onScan(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.useItemInHand() == Event.Result.DENY) return;
+        Ore ore = oreOf(event.getItem());
+        if (ore == null) return;
+
+        Player player = event.getPlayer();
+        if (!settings.isScannerEnabled()) {
+            player.sendMessage("§c이 서버에서는 광물 탐지기를 쓸 수 없습니다.");
+            return;
+        }
+        Use use = new Use(player.getUniqueId(), ore);
+        long now = System.currentTimeMillis();
+        long left = cooldowns.getOrDefault(use, 0L) - now;
+        if (left > 0) {
+            player.sendMessage("§c탐지기를 충전 중입니다... (" + (left + 999) / 1000 + "초 남음)");
+            return;
+        }
+
+        Location eye = player.getEyeLocation();
+        List<Location> found = findOres(player.getLocation(), ore);
+        if (found.isEmpty()) {
+            player.sendMessage("§c주변 " + RADIUS + "칸 이내에 해당 광물이 없습니다.");
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 0.5f);
+            return;
+        }
+        cooldowns.put(use, now + ore.cooldownSeconds * 1000L);
+        found.sort(Comparator.comparingDouble(eye::distanceSquared));
+        List<Location> shown = found.subList(0, Math.min(MAX_SHOWN, found.size()));
+        player.sendMessage("§a주변에서 " + shown.size() + "개의 광물을 발견했습니다!");
+        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+        shown.forEach(target -> drawLaser(eye, target, ore.color));
+    }
+
+    /** 찾은 블록의 가운데. */
+    private static List<Location> findOres(Location center, Ore ore) {
+        List<Location> found = new ArrayList<>();
+        Block middle = center.getBlock();
+        for (int x = -RADIUS; x <= RADIUS; x++) {
+            for (int y = -RADIUS; y <= RADIUS; y++) {
+                for (int z = -RADIUS; z <= RADIUS; z++) {
+                    Block block = middle.getRelative(x, y, z);
+                    Material type = block.getType();
+                    if (type == ore.block || type == ore.deepBlock) found.add(block.getLocation().add(0.5, 0.5, 0.5));
+                }
+            }
+        }
+        return found;
+    }
+
+    /** 5초 동안 보이는 선. */
     private void drawLaser(Location start, Location end, Color color) {
         Vector direction = end.toVector().subtract(start.toVector());
         double distance = direction.length();
         direction.normalize().multiply(0.5);
         Particle.DustOptions dustOptions = new Particle.DustOptions(color, 1.2F);
 
-        Plugin plugin = JavaPlugin.getProvidingPlugin(OreScannerListener.class);
-
         new BukkitRunnable() {
             int timePassed = 0;
 
             @Override
             public void run() {
-                if (timePassed >= 100) { // 100틱(5초) 후 종료
+                if (timePassed >= 100) {
                     this.cancel();
                     return;
                 }
@@ -150,7 +179,7 @@ public class OreScannerListener implements Listener {
                     current.add(direction);
                 }
 
-                timePassed += 5; // 5틱(0.25초) 간격 증가
+                timePassed += 5;
             }
         }.runTaskTimer(plugin, 0L, 5L);
     }

@@ -49,12 +49,15 @@ public final class VanillaGuard implements Listener {
             List.of(Tag.CAMPFIRES, Tag.CAULDRONS, Tag.ALL_SIGNS, Tag.CANDLES, Tag.CANDLE_CAKES, Tag.WOODEN_SHELVES);
 
     /**
-     * 종이, 책, 상자로 만든 다른 모듈의 아이템에 든 표시. 스탯 초기화권과 조절권, 직업 변경권, 스킬북, 수표, 보호권, 귀환권, 랜덤상자.
+     * 종이, 책, 상자로 만든 다른 모듈의 아이템에 든 표시. 스탯 초기화권과 조절권, 직업 변경권, 스킬북, 수표, 보호권, 귀환권, 랜덤상자,
+     * 광물 탐지기, 도감 책, 인챈트 책.
      * 누르면 쓰이는 아이템이라 설치와 사용은 그 모듈이 맡고, 여기서는 재료로 들어가 사라지는 것만 막는다.
      */
     private static final Set<NamespacedKey> TOKENS = Set.of(new NamespacedKey("rpgstat", "ticket"), new NamespacedKey("rpgclass", "ticket"),
             new NamespacedKey("rpgskill", "book"), new NamespacedKey("banksystem", "cheque_amount"), new NamespacedKey("utilitycore", "protect_ticket"),
-            new NamespacedKey("utilitycore", "return_ticket"), new NamespacedKey("utilitycore", "random_box_id"));
+            new NamespacedKey("utilitycore", "return_ticket"), new NamespacedKey("utilitycore", "random_box_id"),
+            new NamespacedKey("utilitycore", "ore_scanner"), new NamespacedKey("utilitycore", "itembook_name"),
+            new NamespacedKey("utilitycore", "book_enchant_name"), new NamespacedKey("utilitycore", "multi_enchant_data"));
 
     private final ItemFactory items;
 

@@ -2,6 +2,7 @@ package org.Economy.utilityCore.command;
 
 import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.manager.RandomBoxManager;
+import org.Economy.utilityCore.manager.RandomBoxManager.BoxItem;
 import org.Economy.utilityCore.manager.RandomBoxBlockManager;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
@@ -37,6 +38,8 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("§e[랜덤상자 명령어 안내]");
             sender.sendMessage("§f/랜덤상자 만들기 [상자이름]");
             sender.sendMessage("§f/랜덤상자 수정 [상자이름]");
+            sender.sendMessage("§f/랜덤상자 확률 [상자이름] §7- 아이템마다 나올 확률 보기");
+            sender.sendMessage("§f/랜덤상자 확률 [상자이름] [번호] [가중치] §7- 가중치가 클수록 잘 나옴");
             sender.sendMessage("§f/랜덤상자 삭제 [상자이름]");
             sender.sendMessage("§f/랜덤상자 목록");
             sender.sendMessage("§f/랜덤상자 주기 [상자이름] [수량]");
@@ -81,6 +84,19 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (subCommand.equalsIgnoreCase("확률")) {
+            if (args.length != 2 && args.length != 4) {
+                sender.sendMessage("§c사용법: /랜덤상자 확률 [상자이름] 또는 /랜덤상자 확률 [상자이름] [번호] [가중치]");
+            } else if (!boxManager.exists(args[1])) {
+                sender.sendMessage("§c존재하지 않는 랜덤상자입니다.");
+            } else if (args.length == 2) {
+                showChances(sender, args[1]);
+            } else {
+                setWeight(sender, args[1], args[2], args[3]);
+            }
+            return true;
+        }
+
         if (subCommand.equalsIgnoreCase("삭제")) {
             if (args.length < 2) {
                 sender.sendMessage("§c사용법: /랜덤상자 삭제 [상자이름]");
@@ -122,7 +138,7 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
             }
 
             ItemStack boxItem = boxManager.createBoxItem(boxName, amount);
-            ItemGiver.give(player, boxItem);
+            ItemGiver.give(player, boxItem, "랜덤상자");
             player.sendMessage("§a[랜덤상자] " + boxName + " 상자를 " + amount + "개 지급받았습니다.");
             return true;
         }
@@ -185,15 +201,39 @@ public class RandomBoxCommand implements CommandExecutor, TabCompleter {
         return false;
     }
 
+    private void showChances(CommandSender sender, String boxName) {
+        List<BoxItem> items = boxManager.getItems(boxName);
+        sender.sendMessage("§e[랜덤상자 " + boxName + "] §f" + items.size() + "칸");
+        for (int i = 0; i < items.size(); i++) {
+            BoxItem item = items.get(i);
+            sender.sendMessage("§7" + (i + 1) + ". " + item.name() + " §7x" + item.item().getAmount()
+                    + " §8| §7가중치 §f" + item.weight() + " §8| §e" + boxManager.getChance(boxName, item));
+        }
+    }
+
+    private void setWeight(CommandSender sender, String boxName, String number, String weight) {
+        List<BoxItem> items = boxManager.getItems(boxName);
+        try {
+            int index = Integer.parseInt(number) - 1;
+            if (index < 0 || index >= items.size()) throw new NumberFormatException();
+            boxManager.setWeight(boxName, index, items.get(index), RandomBoxManager.parseWeight(weight));
+            showChances(sender, boxName);
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§c번호는 1부터 " + items.size() + "까지 쓸 수 있습니다.");
+        } catch (IllegalArgumentException e) {
+            sender.sendMessage("§c" + e.getMessage());
+        }
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> completions = new ArrayList<>();
         if (!sender.isOp()) return completions;
 
         if (args.length == 1) {
-            completions.addAll(Arrays.asList("만들기", "수정", "삭제", "목록", "주기", "블록등록", "블록해제"));
+            completions.addAll(Arrays.asList("만들기", "수정", "확률", "삭제", "목록", "주기", "블록등록", "블록해제"));
         } else if (args.length == 2) {
-            if (args[0].equalsIgnoreCase("수정") || args[0].equalsIgnoreCase("삭제") || args[0].equalsIgnoreCase("주기") || args[0].equalsIgnoreCase("블록등록")) {
+            if (args[0].equalsIgnoreCase("수정") || args[0].equalsIgnoreCase("확률") || args[0].equalsIgnoreCase("삭제") || args[0].equalsIgnoreCase("주기") || args[0].equalsIgnoreCase("블록등록")) {
                 completions.addAll(boxManager.getBoxNames());
             }
         } else if (args.length == 3) {

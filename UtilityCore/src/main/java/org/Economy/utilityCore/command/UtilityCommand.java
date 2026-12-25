@@ -1,6 +1,9 @@
 package org.Economy.utilityCore.command;
 
 import org.Economy.utilityCore.ItemGiver;
+import org.Economy.utilityCore.Listener.OreScannerListener;
+import org.Economy.utilityCore.Listener.OreScannerListener.Ore;
+import org.Economy.utilityCore.Listener.ReturnTicketListener;
 import org.Economy.utilityCore.UtilitySettings;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -35,7 +38,7 @@ public class UtilityCommand implements CommandExecutor {
         if (label.equalsIgnoreCase("보호권지급")) {
             if (sender instanceof Player) {
                 Player player = (Player) sender;
-                ItemGiver.give(player, createProtectTicket());
+                ItemGiver.give(player, createProtectTicket(), "보호권");
                 player.sendMessage("§a[알림] 인벤토리 보호권을 지급받았습니다.");
                 return true;
             }
@@ -90,9 +93,7 @@ public class UtilityCommand implements CommandExecutor {
 
                 try {
                     int amount = Integer.parseInt(args[0]);
-                    ItemStack returnTicket = createReturnTicket();
-                    returnTicket.setAmount(amount);
-                    ItemGiver.give(player, returnTicket);
+                    ItemGiver.give(player, ReturnTicketListener.createTicket(amount), "귀환권");
                     player.sendMessage("§b[🌀] §f귀환권을 " + amount + "개 지급받았습니다.");
                 } catch (NumberFormatException e) {
                     player.sendMessage("§c올바른 숫자를 입력하거나 '좌표지정'을 입력해주세요.");
@@ -107,7 +108,8 @@ public class UtilityCommand implements CommandExecutor {
                 Player player = (Player) sender;
 
                 if (args.length < 1) {
-                    player.sendMessage("§c사용법: /탐지기지급 [다이아몬드|금|철|석탄|구리|레드스톤|청금석|고대잔해] [갯수]");
+                    player.sendMessage("§c사용법: /탐지기지급 [광물이름] [갯수]");
+                    player.sendMessage("§7광물: " + Ore.labels());
                     return true;
                 }
 
@@ -123,15 +125,15 @@ public class UtilityCommand implements CommandExecutor {
                     }
                 }
 
-                ItemStack scannerItem = createOreScanner(oreType);
-                if (scannerItem == null) {
-                    player.sendMessage("§c존재하지 않는 탐지기입니다. (다이아몬드, 금, 철, 석탄, 구리, 레드스톤, 청금석, 고대잔해 중 선택)");
+                Ore ore = Ore.find(oreType);
+                if (ore == null) {
+                    player.sendMessage("§c존재하지 않는 탐지기입니다. (" + Ore.labels() + " 중 선택)");
                     return true;
                 }
 
-                scannerItem.setAmount(amount);
-                ItemGiver.give(player, scannerItem);
+                ItemGiver.give(player, OreScannerListener.createScanner(ore, amount), "탐지기");
                 player.sendMessage("§a[알림] " + oreType + " 탐지기를 " + amount + "개 지급받았습니다.");
+                if (!settings.isScannerEnabled()) player.sendMessage("§e지금은 탐지기가 꺼져 있어 쓸 수 없습니다. config.yml의 " + UtilitySettings.SCANNER_ENABLED + "를 true로 바꾸면 켜집니다.");
                 return true;
             }
         }
@@ -150,38 +152,6 @@ public class UtilityCommand implements CommandExecutor {
         ));
         NamespacedKey protectKey = new NamespacedKey(plugin, "protect_ticket");
         meta.getPersistentDataContainer().set(protectKey, org.bukkit.persistence.PersistentDataType.STRING, "true");
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    private ItemStack createReturnTicket() {
-        ItemStack item = new ItemStack(Material.PAPER);
-        ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName("§b[🌀] 귀환권");
-        meta.setLore(Arrays.asList(
-                "§7우클릭 시 지정된 귀환 장소로 이동합니다.",
-                "§7사용 시 1장이 소모됩니다."
-        ));
-        NamespacedKey returnKey = new NamespacedKey(plugin, "return_ticket");
-        meta.getPersistentDataContainer().set(returnKey, org.bukkit.persistence.PersistentDataType.STRING, "true");
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    private ItemStack createOreScanner(String oreType) {
-        String[] validTypes = {"다이아몬드", "금", "철", "석탄", "구리", "레드스톤", "청금석", "고대잔해"};
-        if (!Arrays.asList(validTypes).contains(oreType)) return null;
-
-        ItemStack item = new ItemStack(Material.BLAZE_ROD); // 블레이즈 막대기
-        ItemMeta meta = item.getItemMeta();
-
-        // 색깔 없이 순수 텍스트로 지정
-        meta.setDisplayName(oreType + " 탐지기");
-        meta.setLore(Arrays.asList(
-                "우클릭 시 주변 12칸 이내의",
-                "가장 가까운 " + oreType + " 광물을 탐지합니다."
-        ));
-
         item.setItemMeta(meta);
         return item;
     }

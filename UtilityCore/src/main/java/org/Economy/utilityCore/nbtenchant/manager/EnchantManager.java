@@ -6,7 +6,6 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.EquipmentSlotGroup;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -24,7 +23,7 @@ public class EnchantManager {
     private static final String LINE_DELIM = "\u0000"; // 저장용 구분자, 화면엔 절대 안 나감 (PDC 내부 데이터일 뿐)
     /** 전투 인챈트가 예전에 아이템에 직접 붙이던 속성. 지금은 RpgStat 스탯으로 적용하므로 남아 있으면 두 번 적용된다. */
     private static final List<String> LEGACY_COMBAT_MODIFIERS = List.of("mod_attack_", "mod_adv_attack_", "mod_health_",
-            "mod_armor_", "mod_adv_armor_", "mod_adv_toughness_", "mod_speed_", "mod_eff_to_damage_");
+            "mod_armor_", "mod_adv_armor_", "mod_adv_toughness_", "mod_speed_", "mod_eff_to_damage_", "mod_mining_efficiency_");
     private final Set<String> refreshExcluded = new HashSet<>();
 
     private Map<EnchantValue, Double> values = Map.of();
@@ -273,7 +272,7 @@ public class EnchantManager {
             case "기다란팔" ->
                     updateSpecificAttribute(meta, Attribute.BLOCK_INTERACTION_RANGE, "mod_reach", level * 1.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ARMOR);
             case "장인의손놀림" ->
-                    updateSpecificAttribute(meta, Attribute.MINING_EFFICIENCY, "mod_mining_efficiency", 0.3, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.MAINHAND);
+                    updateSpecificAttribute(meta, Attribute.BLOCK_BREAK_SPEED, "mod_artisan_hands", level * 0.3, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.MAINHAND);
             case "상위효율" ->
                     updateSpecificAttribute(meta, Attribute.MINING_EFFICIENCY, "mod_adv_efficiency", level * 1.0, AttributeModifier.Operation.ADD_SCALAR, EquipmentSlotGroup.MAINHAND);
         }

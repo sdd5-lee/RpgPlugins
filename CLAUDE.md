@@ -13,7 +13,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 |---|---|---|
 | EconomyCorePlugin | - | `IEconomyProvider` 인터페이스, 타이머, PlaceholderAPI |
 | BankSystem | EconomyCorePlugin, RpgCore (RpgCore는 없어도 켜짐) | 돈, 수표. 실제 잔액을 가짐 |
-| EconomyShop | EconomyCorePlugin, RpgCore (RpgCore는 없어도 켜짐) | GUI 상점 |
+| EconomyShop | EconomyCorePlugin, RpgCore, RpgItem (뒤의 둘은 없어도 켜짐) | GUI 상점. 옵션이 랜덤인 장비도 사고판다 |
 | TeamPlugin | RpgCore | 파티. 초대, 파티 찾기, 점수판. 다른 모듈은 `PartyApi`를 쓴다 |
 | RpgStat | - | 스탯, 레벨 포인트, 데미지 공식, 버프와 보스전 디버프 |
 | RpgCore | RpgStat, EconomyCorePlugin (둘 다 없어도 켜짐) | 유저 데이터, 조건과 보상, 한 번만 주기, 안전 지급과 보관함, 전투 중 확인, 공용 창, 게임 안에서 모든 플러그인의 설정을 고치는 `/서버설정` |
@@ -23,10 +23,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 | RpgMob | RpgStat, RpgCore, MythicMobs, RpgItem, TeamPlugin, EconomyCorePlugin (뒤의 넷은 없어도 켜짐) | 몬스터 스탯, 전리품 주인, 경험치와 레벨업, 드롭과 행운, 사냥터와 몬스터 수 한도, 자리 비움 확인. 몬스터의 모습과 스킬은 MythicMobs 팩에 있음 |
 | RpgQuest | RpgStat, RpgCore, RpgMob (RpgMob은 없어도 켜짐) | 퀘스트와 연계 퀘스트, 대화, 신화 도감, 세계 열기와 포털, 종족, 불씨와 두 결말, 게임 안 편집 창. NPC는 FancyNpcs에 명령어로 연결한다 |
 | RpgDungeon | RpgStat, RpgCore, RpgItem, RpgMob, RpgQuest, TeamPlugin, RpgSkill (RpgSkill은 없어도 켜짐) | 보스 던전, 불씨, 초월 시험. 파티마다 맵의 방을 복사한 공간, 보스의 공격과 기믹, 쓰러짐, 퍼즐, 보상 상자와 하루 횟수, 게임 안 편집 창. 보스의 모습은 MythicMobs 팩에 있음 |
-| UtilityCore | BankSystem, Jobs, RpgStat, RpgCore (RpgCore는 없어도 켜짐) | 커스텀 인챈트, 랜덤상자, 도감, 보상테이블, 명령어블럭, 귀환권 |
-| Jobs | - | 예전 직업 플러그인. `UtilityCore`가 `IFarmerPassiveProvider`를 참조해서 컴파일용으로만 둠. 서버에 배포하지 않음 |
-
-`Jobs`는 보상이 없는 `kubejs:` 아이템에 묶여 있어서 새로 만든다. `UtilityCore`의 참조를 끊으면 모듈째 지울 수 있다.
+| UtilityCore | BankSystem, RpgStat, RpgCore (모두 없어도 켜짐) | 커스텀 인챈트, 랜덤상자, 도감, 보상테이블, 명령어블럭, 귀환권 |
 
 맵은 `maps/ninerealms`의 파이썬 코드로 만든다(계획서 11-2, 11-3). 장소와 포털의 좌표를 바꾸면 `RpgQuest`, `RpgMob`, `RpgClass`, `RpgSkill`, `RpgDungeon`의 기본 설정도 같이 맞춘다. 월드 파일은 저장소에 넣지 않는다.
 

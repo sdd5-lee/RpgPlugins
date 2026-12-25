@@ -1,13 +1,12 @@
 package org.Economy.utilityCore.commandblacks;
 
 import org.Economy.utilityCore.UtilityCore;
+import org.Economy.utilityCore.YamlFiles;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,10 +33,7 @@ public class CommandBlockManager {
     public void load() {
         blockCommandsMap.clear();
         file = new File(plugin.getDataFolder(), "command_blocks.yml");
-        if (!file.exists()) {
-            try { file.createNewFile(); } catch (IOException e) { e.printStackTrace(); }
-        }
-        config = YamlConfiguration.loadConfiguration(file);
+        config = YamlFiles.read(plugin, file);
 
         if (config.contains("blocks")) {
             for (String key : config.getConfigurationSection("blocks").getKeys(false)) {
@@ -48,11 +44,7 @@ public class CommandBlockManager {
     }
 
     private void save() {
-        try {
-            config.save(file);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        YamlFiles.write(plugin, config, file);
     }
 
     /** 블록에 명령어 목록을 새로 등록합니다 (기존 것은 덮어씀). */

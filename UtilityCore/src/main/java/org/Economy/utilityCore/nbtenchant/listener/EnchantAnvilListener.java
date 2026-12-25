@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.nbtenchant.listener;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -16,12 +17,13 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class EnchantAnvilListener implements Listener {
+    private static final String ORIGIN = "인챈트 모루";
+
     private final EnchantManager manager;
     private final JavaPlugin plugin;
 
@@ -168,15 +170,12 @@ public class EnchantAnvilListener implements Listener {
             manager.applyCustomEnchant(result, entry.getKey(), entry.getValue());
         }
 
-        // 🌟 강화 완료 후 플레이어에게 즉시 지급
-        HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(result);
-        for(ItemStack left : leftover.values()) {
-            player.getWorld().dropItem(player.getLocation(), left); // 인벤토리가 꽉 찼다면 바닥에 드롭
-        }
-
         // 재료 소모 처리 (슬롯 비우기)
         top.setItem(11, null);
         top.setItem(13, null);
+
+        // 🌟 강화 완료 후 플레이어에게 즉시 지급
+        ItemGiver.give(player, result, ORIGIN);
 
         // 성공 사운드 및 메시지
         player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_ANVIL_USE, 1f, 1f);
@@ -200,21 +199,13 @@ public class EnchantAnvilListener implements Listener {
         }
     }
 
-    // 올려둔 장비와 책을 돌려주고, 인벤토리에 못 들어간 나머지는 발밑에 떨어뜨린다.
+    // 올려둔 장비와 책을 돌려준다.
     private void returnInputs(Player p, Inventory top) {
         for (int slot : new int[]{11, 13}) {
             ItemStack item = top.getItem(slot);
             if (item == null || item.getType().isAir()) continue;
             top.setItem(slot, null);
-
-            // 사망으로 창이 닫힌 경우 인벤토리에 넣으면 곧바로 비워지므로 바닥에 떨어뜨린다.
-            if (p.isDead()) {
-                p.getWorld().dropItem(p.getLocation(), item);
-                continue;
-            }
-            for (ItemStack left : p.getInventory().addItem(item).values()) {
-                p.getWorld().dropItem(p.getLocation(), left);
-            }
+            ItemGiver.give(p, item, ORIGIN);
         }
     }
 }
