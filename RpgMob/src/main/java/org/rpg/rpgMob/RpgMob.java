@@ -23,6 +23,7 @@ import org.rpg.rpgMob.content.Drop;
 import org.rpg.rpgMob.content.MobDef;
 import org.rpg.rpgMob.content.MobFiles;
 import org.rpg.rpgMob.content.Settings;
+import org.rpg.rpgMob.effect.Effects;
 import org.rpg.rpgMob.ground.Ground;
 import org.rpg.rpgMob.ground.Grounds;
 import org.rpg.rpgMob.ground.IdleTracker;
@@ -51,12 +52,15 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 /** MythicMobs 몬스터에 RPG 스탯, 주인, 경험치, 전리품을 붙인다. */
 public final class RpgMob extends JavaPlugin {
 
     /** 기본 몬스터 파일. mobs 폴더와 mythic 폴더에 같은 이름으로 들어 있다. */
     private static final List<String> BUNDLED = List.of("midgard", "boss");
+    /** 보스 패턴의 이펙트. mythic 폴더에만 있다. */
+    private static final String EFFECTS = "boss.skill.yml";
     private static final int SECOND = 20;
 
     private MobFiles files;
@@ -65,6 +69,7 @@ public final class RpgMob extends JavaPlugin {
     private MobStats mobStats;
     private MobSpawns spawns;
     private SpotSpawner spots;
+    private Effects effects;
     private ExpService exp;
     private ItemNames items;
     private MobMenus menus;
@@ -99,6 +104,7 @@ public final class RpgMob extends JavaPlugin {
         mobStats = new MobStats(mobs(), this::settings);
         spawns = new MobSpawns(this, stats, mobs(), grounds, this::settings);
         spots = new SpotSpawner(grounds, idle, spawns);
+        effects = new Effects(this);
         Owners owners = new Owners(() -> settings().ownerSeconds(), System::nanoTime);
         KillRewards rewards = new KillRewards(core, stats, this::settings, grounds, idle, owners, exp,
                 new LootRoller(items, this::settings, getLogger()), connectParty(), connectMoney());
@@ -112,7 +118,7 @@ public final class RpgMob extends JavaPlugin {
                 player.sendMessage("§a[보상] §f경험치 " + amount + "을(를) 받았습니다.");
             };
         });
-        getServer().getServicesManager().register(RpgMobApi.class, new MobApi(mobs(), spawns, exp, grounds, idle), this, ServicePriority.Normal);
+        getServer().getServicesManager().register(RpgMobApi.class, new MobApi(mobs(), spawns, exp, grounds, idle, effects), this, ServicePriority.Normal);
         players = new PlayerListener(stats, this::settings, grounds, idle, exp);
         getServer().getPluginManager().registerEvents(players, this);
         getServer().getPluginManager().registerEvents(new MobListener(this, mobs(), spawns, owners, rewards), this);
@@ -138,6 +144,7 @@ public final class RpgMob extends JavaPlugin {
             spots.clear();
             if (settings().expBar()) players.restoreBars();
             stats.unregisterMobProvider(mobStats);
+            effects.clear();
         }
     }
 
@@ -262,18 +269,18 @@ public final class RpgMob extends JavaPlugin {
             return;
         }
         try {
-            packInstalled = MobPack.install(this, plugin.getDataFolder().toPath(), BUNDLED.stream().map(name -> name + ".mob.yml").toList());
+            packInstalled = MobPack.install(this, plugin.getDataFolder().toPath(), Stream.concat(BUNDLED.stream().map(name -> name + ".mob.yml"), Stream.of(EFFECTS)).toList());
         } catch (IOException e) {
             getLogger().log(Level.SEVERE, "기본 몬스터를 MythicMobs 폴더에 넣지 못했습니다.", e);
         }
-        mythic = new MythicEngine(this, spawns, new MobActions(this, stats));
+        mythic = new MythicEngine(this, spawns, new MobActions(this, stats), effects);
         spawns.setEngine(mythic);
         getServer().getPluginManager().registerEvents(mythic, this);
     }
 
     /** MythicMobs는 우리보다 먼저 켜지면서 파일을 읽는다. 방금 넣은 파일이나 우리 부품을 모르면 한 번 다시 읽게 한다. */
     private void checkMythic() {
-        boolean missing = mobs().ids().stream().anyMatch(id -> !mythic.exists(id));
+        boolean missing = mythic.skills().stream().noneMatch(name -> name.startsWith(RpgMobApi.BOSS_EFFECT)) || mobs().ids().stream().anyMatch(id -> !mythic.exists(id));
         if (mythic.registered() > 0 && !(packInstalled && missing)) {
             reportProblems();
             return;

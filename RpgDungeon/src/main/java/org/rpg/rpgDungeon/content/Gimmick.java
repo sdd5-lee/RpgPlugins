@@ -7,6 +7,7 @@ import org.bukkit.configuration.ConfigurationSection;
  * 체력이 정한 만큼 줄면 나오는 기믹. 종류마다 쓰는 값이 다르다.
  *
  * @param text     하는 방법
+ * @param look     이펙트의 이름
  * @param embers   파티가 끈 불씨가 이만큼이면 건너뛴다. 0이면 늘 나온다
  * @param warn     시작하기 전에 자리를 보여 주는 시간(틱)
  * @param time     제한 시간(틱)
@@ -23,7 +24,7 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param block    장치나 물건의 모양. 순서 맞추기와 동시에 누르기에서 null이면 맵에 있는 블록을 그대로 쓴다
  * @param to       나르기에서 갖다 놓을 자리의 이름. null이면 보스의 발밑
  */
-public record Gimmick(Type type, String name, String text, int embers, int warn, int time, double percent, boolean still, boolean guard,
+public record Gimmick(Type type, String name, String text, String look, int embers, int warn, int time, double percent, boolean still, boolean guard,
                       String spots, double distance, int each, int per, int count, int hold, int within, double range, Material block, String to) {
 
     public enum Type {
@@ -66,7 +67,7 @@ public record Gimmick(Type type, String name, String text, int embers, int warn,
         Type type = Step.find(Type.class, section.getString("type", ""), "기믹");
         String text = Yaml.optional(section, "text");
         boolean still = section.getBoolean("still", type.still());
-        return new Gimmick(type, Yaml.text(section, "name"), text == null ? type.help() : Yaml.color(text), Yaml.whole(section, "embers", 0, 0, 100),
+        return new Gimmick(type, Yaml.text(section, "name"), text == null ? type.help() : Yaml.color(text), Yaml.look(section), Yaml.whole(section, "embers", 0, 0, 100),
                 Yaml.ticks(section, "warn", 2, 30), Math.max(1, Yaml.ticks(section, "seconds", 25, 600)), Yaml.number(section, "percent", 30, 0, 500),
                 still, section.getBoolean("guard", still), Yaml.optional(section, "spots"), Yaml.number(section, "distance", 7, 1, 60),
                 Yaml.whole(section, "each", 1, 1, 8), Yaml.whole(section, "per", 4, 1, 8), Yaml.whole(section, "count", 3, 1, 20),

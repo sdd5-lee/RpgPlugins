@@ -12,6 +12,7 @@ import org.rpg.rpgCore.settings.Sections;
 import org.rpg.rpgDungeon.content.Content;
 import org.rpg.rpgDungeon.content.Dungeon;
 import org.rpg.rpgDungeon.content.Puzzle;
+import org.rpg.rpgDungeon.look.Looks;
 import org.rpg.rpgDungeon.run.Services;
 import org.rpg.rpgItem.api.Grade;
 
@@ -69,6 +70,13 @@ final class Kinds {
 
     Map<String, String> buffs() {
         return services.stats().getBuffNames();
+    }
+
+    /** 이펙트를 고르는 칸. */
+    Field look() {
+        return Fields.choice("look", "이펙트", Looks.BASIC, () -> new Looks(services.mobs()).names().stream()
+                .collect(Collectors.toMap(Function.identity(), Function.identity(), (a, b) -> a, LinkedHashMap::new)),
+                "MythicMobs의 boss.skill.yml에 있습니다.", "미리 보기: /던전관리 이펙트 <이름>");
     }
 
     private Map<String, String> labels(DefinitionStore<?> store) {

@@ -1,14 +1,14 @@
 package org.rpg.rpgDungeon.boss;
 
-import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.rpg.rpgDungeon.content.Move;
 import org.rpg.rpgDungeon.content.Step;
+import org.rpg.rpgDungeon.look.Telegraph;
+import org.rpg.rpgMob.api.EffectArea;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,9 +17,6 @@ import java.util.List;
 
 /** 보스가 쓰고 있는 패턴 하나. 동작을 차례로 한다. */
 final class Cast {
-
-    private static final int DRAW_TICKS = 4;
-    private static final Color WARN = Color.fromRGB(255, 60, 40);
 
     /** 진행 중인 동작. 끝났으면 true. */
     private interface Act {
@@ -70,7 +67,7 @@ final class Cast {
             case Step.Hit hit -> hit(hit);
             case Step.Path path -> path(path);
             case Step.Summon summon -> {
-                fight.summon(summon);
+                fight.summon(summon, move.look());
                 yield () -> true;
             }
             case Step.Husk husk -> {
@@ -90,7 +87,7 @@ final class Cast {
     // ==========================================
 
     private Act hit(Step.Hit hit) {
-        List<Zone> zones = zonesOf(hit);
+        List<Telegraph> warnings = zonesOf(hit).stream().map(zone -> warn(zone, hit.strike().warn())).toList();
         rooted = hit.aim() == Step.Aim.BOSS;
         LivingEntity boss = fight.entity();
         boss.getWorld().playSound(boss.getLocation(), Sound.ENTITY_EVOKER_PREPARE_ATTACK, 0.7f, 1.3f);
@@ -100,15 +97,23 @@ final class Cast {
             @Override
             public boolean tick() {
                 if (time < hit.strike().warn()) {
-                    if (time % DRAW_TICKS == 0) for (Zone zone : zones) zone.draw(WARN, (double) time / hit.strike().warn());
                     time++;
                     return false;
                 }
                 if (rooted) boss.swingMainHand();
-                strike(zones, hit.strike());
+                strike(warnings, hit.strike());
                 return true;
             }
+
+            @Override
+            public void stop() {
+                warnings.forEach(Telegraph::cancel);
+            }
         };
+    }
+
+    private Telegraph warn(Zone zone, int ticks) {
+        return new Telegraph(fight.looks(), fight.entity(), move.look(), zone, ticks);
     }
 
     private List<Zone> zonesOf(Step.Hit hit) {
@@ -146,28 +151,29 @@ final class Cast {
 
     private Zone moved(Zone zone, int index) {
         double angle = index * 2.4; // 겹치지 않게 돌아가며
-        Location spot = zone.origin().clone().add(Math.cos(angle) * zone.range() * 2, 0, Math.sin(angle) * zone.range() * 2);
-        return new Zone(zone.shape(), Ground.findOr(fight.run(), spot, zone.origin()), zone.yaw(), zone.range(), zone.angle(), zone.width());
+        Location spot = zone.origin().add(Math.cos(angle) * zone.range() * 2, 0, Math.sin(angle) * zone.range() * 2);
+        EffectArea area = zone.area();
+        return new Zone(new EffectArea(area.shape(), Ground.findOr(fight.run(), spot, zone.origin()), area.range(), area.angle(), area.width(), 0));
     }
 
     private static Zone zone(Step.Hit hit, Location origin, float yaw) {
-        return new Zone(hit.shape(), origin, yaw, hit.strike().range(), hit.angle(), hit.width());
+        Location facing = origin.clone();
+        facing.setYaw(yaw);
+        return Zone.of(hit, facing);
     }
 
     private static float yawTo(Location from, Location to) {
         return (float) Math.toDegrees(Math.atan2(from.getX() - to.getX(), to.getZ() - from.getZ()));
     }
 
-    private void strike(List<Zone> zones, Step.Strike strike) {
-        for (Zone zone : zones) {
-            Location center = zone.origin().clone().add(0, 0.5, 0);
-            center.getWorld().spawnParticle(Particle.EXPLOSION, center, 2, 0.8, 0.2, 0.8);
-            center.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 0.7f, 1.2f);
-            if (strike.pool() != null) fight.addPool(new Pool(fight, zone, strike, move.name()));
+    private void strike(List<Telegraph> warnings, Step.Strike strike) {
+        for (Telegraph warning : warnings) {
+            warning.strike();
+            if (strike.pool() != null) fight.addPool(new Pool(fight, warning.zone(), strike, move));
         }
         for (Player player : fight.run().standing()) {
             // 자리가 겹쳐도 한 번만 맞는다
-            if (zones.stream().noneMatch(zone -> zone.contains(player.getLocation()))) continue;
+            if (warnings.stream().noneMatch(warning -> warning.zone().contains(player.getLocation()))) continue;
             if (fight.hurt(player, strike.percent(), strike.kind(), move.name(), true)) fight.apply(strike.effect(), player);
         }
     }
@@ -178,6 +184,9 @@ final class Cast {
 
     private Act path(Step.Path path) {
         List<Zone> zones = zonesOf(path);
+        int interval = Math.max(1, path.interval());
+        List<Telegraph> warnings = new ArrayList<>();
+        for (int i = 0; i < zones.size(); i++) warnings.add(warn(zones.get(i), path.strike().warn() + i * interval));
         rooted = true;
         Act act = new Act() {
             private int time;
@@ -186,21 +195,18 @@ final class Cast {
             @Override
             public boolean tick() {
                 int since = time++ - path.strike().warn();
-                if (since < 0) {
-                    if ((time - 1) % DRAW_TICKS == 0) for (Zone zone : zones) zone.draw(WARN, (double) time / path.strike().warn());
-                    return false;
-                }
-                if (since % Math.max(1, path.interval()) != 0) return false;
-                Zone zone = zones.get(next++);
-                strike(List.of(zone), path.strike());
-                if (next < zones.size()) return false;
+                if (since < 0 || since % interval != 0) return false;
+                Telegraph warning = warnings.get(next++);
+                strike(List.of(warning), path.strike());
+                if (next < warnings.size()) return false;
                 stop();
-                fight.entity().teleport(zone.origin());
+                fight.entity().teleport(warning.zone().origin());
                 return true;
             }
 
             @Override
             public void stop() {
+                warnings.subList(next, warnings.size()).forEach(Telegraph::cancel);
                 if (path.hide()) fight.setHidden(false);
             }
         };

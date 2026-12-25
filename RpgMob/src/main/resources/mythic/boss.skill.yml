@@ -1,0 +1,587 @@
+# 보스와 패턴의 이펙트. 바꾼 뒤 /mm reload. 게임 안에서 보려면 /던전관리 이펙트 <이름>
+# 보이기만 하고, 피해와 맞는 자리는 plugins/RpgDungeon 에서 정합니다.
+#
+# 이름은 RPGBOSS_<이펙트 이름>_<때> 입니다. 보스와 패턴의 look 에 이펙트 이름을 적으면 그때마다 부릅니다. 없는 때는 아무것도 나오지 않습니다.
+#   패턴: warn(예고를 시작할 때), hit(때릴 때), pool(남은 장판, 0.5초마다), summon(부하가 나온 자리)
+#   보스: spawn(나타날 때), enrage(발악할 때), rage(발악하는 동안 1초마다), stun(쓰러진 동안 0.5초마다), death(죽을 때)
+#   기믹: start(시작), loop(하는 동안 0.5초마다, 보스에게), spot(설 자리나 붙잡힌 사람에게 0.5초마다), done(성공), fail(실패)
+#
+# rpgfx 부품은 때리는 자리의 모양과 크기를 저절로 따라갑니다. MythicMobs의 다른 부품(sound, delay 등)도 섞어 쓸 수 있습니다.
+#   rpgfxspray   자리에 흩뿌림: amount(틱마다 수), height, edge(true면 둘레에만)
+#   rpgfxwave    안에서 밖으로 퍼짐: height, gap, outward(true면 바깥으로 날아감)
+#   rpgfxring    빛의 벽이 안에서 밖으로 퍼짐: color, to, height(벽의 높이), lift(떠 있는 높이), alpha(진하기, 1~255)
+#   rpgfxslash   한쪽 끝에서 다른 쪽까지 휩쓺: height, end(끝나는 높이), inner(안쪽의 빈 곳, 0~1), left(반대로)
+#   rpgfxarc     초승달 모양의 빛이 휩쓺: color, to, core(날의 색), height, end, inner, left, alpha, fade(스러지는 틱)
+#   rpgfxorbs    네모난 빛 덩이가 날아감: color, core, amount(모두 몇 개), size, height, flight, move(in 보스에게, out 바깥으로, up 위로)
+#   rpgfxspikes  땅에서 솟음: block(A+B로 여러 개), amount, height, size, lean(기울기), spread(끝까지 퍼지는 틱), hold, edge, hanging(위에서 내려옴)
+#   rpgfxfall    하늘에서 떨어져 때리는 순간 꽂힘: item, size, height, amount, edge, hold
+#   rpgfxlaunch  보스에게서 끝까지 날아감: item, size, height
+#   rpgfxbeam    빛기둥: color, core(안쪽 색), thick, height, alpha(진하기, 1~255)
+#   rpgfxshake   가까운 유저의 화면을 흔듦: times, reach
+#   rpgfxswell   몸이 커졌다 돌아옴: scale
+#   rpgfxpose    몸짓: do(attack 때리기, stun 고개 떨구기. stun은 파괴수만)
+#   모두: time(틱. 적지 않으면 예고 시간), on=caster(보스의 발밑에), shape, range, angle, width(자리 대신 쓸 크기)
+#   spray, wave, slash: particle(적지 않으면 어두워도 빛나는 점), color, flight(점이 남는 틱), rise(떠오르는 속도), dots, blur(흩어지는 거리), 파티클에 따라 size, to, block, item
+
+# ==========================================
+# 기본. 이펙트를 정하지 않은 것이 씁니다
+# ==========================================
+
+RPGBOSS_basic_warn:
+  Skills:
+  - rpgfxorbs{color=FF5A3A;move=up;amount=8;height=1.2;size=0.25;flight=14}
+
+RPGBOSS_basic_hit:
+  Skills:
+  - rpgfxring{color=FFE0C0;to=FF7A40;time=5}
+  - rpgfxwave{particle=CLOUD;time=4;gap=1}
+  - rpgfxspray{particle=EXPLOSION;amount=3;height=1}
+  - rpgfxshake{reach=6}
+  - sound{s=entity.generic.explode;v=0.8;p=1.1}
+
+RPGBOSS_basic_pool:
+  Skills:
+  - rpgfxorbs{color=C84BE0;core=F0B0FF;move=up;amount=5;height=0.8;size=0.25;flight=14}
+  - rpgfxspray{particle=WITCH;amount=1;height=0.4}
+
+RPGBOSS_basic_summon:
+  Skills:
+  - rpgfxbeam{color=B0B0FF;thick=1.4;height=8;time=8}
+  - rpgfxspray{particle=POOF;amount=20;height=2}
+  - sound{s=entity.evoker.prepare_summon;v=0.8;p=1.2}
+
+RPGBOSS_basic_spawn:
+  Skills:
+  - rpgfxbeam{color=FFB0A0;thick=4;height=30;time=16;fade=14}
+  - rpgfxring{color=FFE0C0;to=FF7A40;range=10;time=10}
+  - rpgfxwave{particle=CLOUD;range=8;time=10;gap=0.8}
+  - rpgfxshake{times=2;reach=24}
+  - sound{s=entity.lightning_bolt.impact;v=2;p=0.7}
+
+RPGBOSS_basic_enrage:
+  Skills:
+  - rpgfxring{color=FF2010;to=FF7A20;range=8;time=8;height=2}
+  - rpgfxorbs{color=FF3A1A;core=FFE0A0;move=out;amount=24;range=6;height=4;flight=14}
+  - rpgfxshake{times=2;reach=24}
+
+RPGBOSS_basic_rage:
+  Skills:
+  - rpgfxorbs{color=FF3010;core=FFB060;move=up;amount=10;time=16;height=2.4;size=0.35;flight=16}
+
+RPGBOSS_basic_stun:
+  Skills:
+  - rpgfxslash{particle=ELECTRIC_SPARK;shape=circle;range=1.2;inner=1;height=3.2;time=10}
+  - rpgfxarc{color=FFF07A;shape=circle;range=1.2;inner=0.7;height=3.2;time=10;fade=5}
+
+RPGBOSS_basic_death:
+  Skills:
+  - rpgfxspray{particle=EXPLOSION;amount=1;height=2.5;time=20}
+  - rpgfxbeam{color=FFFFFF;thick=3;height=30;time=20;fade=20}
+  - rpgfxorbs{move=up;amount=30;height=6;time=20;flight=24}
+  - sound{s=entity.generic.explode;v=1.5;p=0.6}
+
+RPGBOSS_basic_start:
+  Skills:
+  - rpgfxring{color=FFC828;to=FFFFFF;range=9;time=10}
+
+RPGBOSS_basic_loop:
+  Skills:
+  - rpgfxarc{color=FFC828;to=FFF0A0;shape=circle;inner=0.75;height=0.5;time=10;fade=8;alpha=140}
+
+RPGBOSS_basic_spot:
+  Skills:
+  - rpgfxbeam{color=FFE070;thick=0.5;height=9;alpha=70;grow=1;fade=6}
+  - rpgfxorbs{color=FFE070;move=up;amount=3;height=1.6;size=0.22;flight=16}
+
+RPGBOSS_basic_done:
+  Skills:
+  - rpgfxring{color=FFF0A0;to=FFFFFF;range=8;time=7;height=2}
+  - rpgfxorbs{color=FFE070;move=out;amount=24;range=6;height=4;flight=14}
+  - sound{s=block.beacon.deactivate;v=1.5;p=1.6}
+
+RPGBOSS_basic_fail:
+  Skills:
+  - rpgfxring{color=FF2010;to=FF7A20;range=22;time=12;height=2.5}
+  - rpgfxwave{particle=LARGE_SMOKE;range=22;time=12;gap=1.6}
+  - rpgfxshake{times=4;reach=40}
+
+# ==========================================
+# 린드부름
+# ==========================================
+
+RPGBOSS_lindwurm_spawn:
+  Skills:
+  - rpgfxspikes{block=MUD+PACKED_MUD+ROOTED_DIRT+MOSS_BLOCK;amount=18;height=3.4;size=1.1;range=5;lean=35;hold=24;spread=3}
+  - rpgfxspray{particle=BLOCK;block=COARSE_DIRT;amount=60;height=1;dots=3;blur=0.4;range=4;time=10}
+  - rpgfxring{color=B8FF8A;to=4AE05A;range=12;time=9;height=2}
+  - rpgfxwave{particle=BLOCK;block=ROOTED_DIRT;range=11;time=9;dots=3;blur=0.2;gap=0.7}
+  - rpgfxorbs{color=7CFF5A;core=F0FFD8;move=out;amount=30;range=8;height=6;flight=18;size=0.45}
+  - rpgfxshake{times=4;reach=40}
+  - sound{s=entity.warden.emerge;v=2;p=1.3}
+  - sound{s=entity.ravager.roar;v=2;p=0.6}
+
+RPGBOSS_lindwurm_enrage:
+  Skills:
+  - rpgfxring{color=FF3A1A;to=FF8A2A;range=10;time=8;height=2.5}
+  - rpgfxorbs{color=FF4A20;core=FFE0A0;move=out;amount=30;range=7;height=5;flight=16;size=0.45}
+  - rpgfxbeam{color=FF3A1A;core=FFC080;thick=3.5;height=16;time=8;fade=10}
+  - rpgfxspray{particle=NOXIOUS_GAS;amount=3;height=3;time=10}
+  - rpgfxshake{times=3;reach=30}
+  - sound{s=entity.ender_dragon.growl;v=2;p=0.7}
+
+RPGBOSS_lindwurm_rage:
+  Skills:
+  - rpgfxorbs{color=FF4A20;core=FFC060;move=up;amount=12;time=16;height=2.6;size=0.4;flight=18}
+  - rpgfxspray{particle=CAMPFIRE_COSY_SMOKE;rise=0.05;amount=0.3;height=2}
+
+RPGBOSS_lindwurm_stun:
+  Skills:
+  - rpgfxpose{do=stun}
+  - rpgfxarc{color=FFF07A;to=FFFFFF;shape=circle;range=1.8;inner=0.7;height=3.4;time=10;fade=6}
+  - rpgfxslash{particle=ELECTRIC_SPARK;shape=circle;range=1.8;inner=1;height=3.6;time=10;gap=0.4}
+
+RPGBOSS_lindwurm_death:
+  Skills:
+  - rpgfxspray{particle=ITEM;item=TURTLE_SCUTE;amount=12;height=2.5;dots=3;blur=0.6;time=20}
+  - rpgfxspray{particle=EXPLOSION;amount=0.6;height=2.5;time=24}
+  - rpgfxbeam{color=7CFF5A;core=E8FFD8;thick=4;height=40;time=24;fade=20}
+  - rpgfxorbs{color=9CFF6A;core=F4FFE0;move=up;amount=40;height=8;time=30;flight=30;size=0.4;range=3}
+  - rpgfxshake{times=5;reach=40}
+  - sound{s=entity.ender_dragon.death;v=1.2;p=1.4}
+  - delay 20
+  - rpgfxring{color=E0FFC8;to=5AF06A;range=16;time=12;height=2.5}
+  - rpgfxwave{particle=CLOUD;range=14;time=12;gap=1}
+
+# 물기: 위아래의 이빨이 맞물립니다
+RPGBOSS_lindwurm_bite_warn:
+  Skills:
+  - rpgfxorbs{color=9CFF6A;core=E8FFD8;amount=14;height=1.5;flight=9;size=0.28}
+  - sound{s=entity.ravager.ambient;v=1.5;p=0.6}
+
+RPGBOSS_lindwurm_bite_hit:
+  Skills:
+  - rpgfxspikes{block=POINTED_DRIPSTONE;edge=true;amount=9;height=2.6;size=1.8;lean=-20;spread=0;hold=7;grow=2;sink=4}
+  - rpgfxspikes{block=POINTED_DRIPSTONE;edge=true;hanging=true;amount=8;height=2.6;size=1.8;lean=-20;spread=0;hold=7;grow=2;drop=3.5}
+  - rpgfxarc{color=E8FFD8;to=5AF06A;height=1.4;inner=0.55;time=3;core=FFFFFF}
+  - rpgfxspray{particle=BLOCK;block=MOSS_BLOCK;amount=40;height=0.6}
+  - rpgfxshake{reach=8}
+  - rpgfxpose
+  - sound{s=entity.evoker_fangs.attack;v=2;p=0.6}
+  - sound{s=entity.ravager.attack;v=2;p=0.7}
+
+# 꼬리 쓸기
+RPGBOSS_lindwurm_tail_warn:
+  Skills:
+  - rpgfxspray{particle=DUST_PLUME;amount=1.5;height=0.3;edge=true}
+  - sound{s=entity.ravager.step;v=2;p=0.5}
+
+RPGBOSS_lindwurm_tail_hit:
+  Skills:
+  - rpgfxarc{color=C8E6A0;to=6ADA4A;height=0.9;inner=0.45;time=4;core=FFFFFF;fade=8}
+  - rpgfxslash{particle=SWEEP_ATTACK;height=1;inner=0.8;time=4;gap=1.4}
+  - rpgfxslash{particle=BLOCK;block=COARSE_DIRT;dots=3;blur=0.3;height=0.3;inner=0.6;time=4;gap=0.9}
+  - rpgfxslash{particle=CLOUD;height=0.3;inner=0.9;time=4;gap=0.7}
+  - rpgfxshake{reach=10}
+  - sound{s=entity.ender_dragon.flap;v=2;p=0.6}
+  - sound{s=entity.player.attack.sweep;v=1.5;p=0.5}
+
+# 땅속 이동: 땅이 갈라지며 솟고 독 웅덩이가 남습니다
+RPGBOSS_lindwurm_burrow_warn:
+  Skills:
+  - rpgfxspray{particle=BLOCK;block=ROOTED_DIRT;amount=2;height=0.2;dots=2;blur=0.2}
+  - rpgfxspray{particle=DUST_PLUME;amount=0.2;height=0.2}
+  - sound{s=block.rooted_dirt.break;v=2;p=0.5}
+
+RPGBOSS_lindwurm_burrow_hit:
+  Skills:
+  - rpgfxspikes{block=MUD+PACKED_MUD+ROOTED_DIRT+MUDDY_MANGROVE_ROOTS;amount=9;height=2.8;size=0.9;lean=30;hold=9;grow=2;sink=7;spread=1}
+  - rpgfxspray{particle=BLOCK;block=ROOTED_DIRT;amount=25;height=2.5;dots=3;blur=0.3;time=2}
+  - rpgfxorbs{color=8CFF4A;core=F0FFC0;move=out;amount=14;height=4.5;flight=12;size=0.4}
+  - rpgfxshake{reach=6}
+  - sound{s=block.mud.break;v=2;p=0.6}
+  - sound{s=entity.generic.explode;v=0.8;p=1.4}
+
+RPGBOSS_lindwurm_burrow_pool:
+  Skills:
+  - rpgfxorbs{color=7CFF3A;core=D8FF9A;move=up;amount=4;height=0.9;size=0.26;flight=16}
+  - rpgfxspray{particle=ITEM_SLIME;amount=1;height=0.2}
+  - rpgfxspray{particle=NOXIOUS_GAS;amount=0.1;height=0.3}
+  - sound{s=block.bubble_column.bubble_pop;v=0.7;p=0.6}
+
+# 골짜기에서 죽은 전사들
+RPGBOSS_lindwurm_call_summon:
+  Skills:
+  - rpgfxbeam{color=5AD8FF;core=E0FFFF;thick=1.6;height=10;time=12;fade=10}
+  - rpgfxspikes{block=SOUL_SOIL+SOUL_SAND+BONE_BLOCK;amount=7;height=1.2;size=0.5;range=1.6;hold=16;lean=40}
+  - rpgfxspray{particle=SOUL_FIRE_FLAME;rise=0.08;amount=2;height=0.4;time=12}
+  - rpgfxspray{particle=SOUL;rise=0.12;amount=2;height=1;time=12}
+  - sound{s=entity.wither_skeleton.ambient;v=1.5;p=0.6}
+  - sound{s=block.respawn_anchor.charge;v=1;p=0.7}
+
+# 허물 벗기
+RPGBOSS_lindwurm_shed_warn:
+  Skills:
+  - rpgfxswell{scale=1.25;back=3}
+  - rpgfxorbs{color=E8FFB0;core=FFFFFF;amount=40;height=4;flight=12;size=0.4}
+  - rpgfxspray{particle=ITEM;item=TURTLE_SCUTE;amount=2;height=2.5;on=caster;range=2}
+  - sound{s=entity.ravager.stunned;v=2;p=0.6}
+
+RPGBOSS_lindwurm_shed_hit:
+  Skills:
+  - rpgfxring{color=F0FFC0;to=5AF06A;time=6;height=2.5}
+  - rpgfxwave{particle=ITEM;item=TURTLE_SCUTE;time=6;height=1;dots=2;blur=0.3;gap=0.9}
+  - rpgfxwave{particle=CLOUD;time=6;gap=0.8}
+  - rpgfxbeam{color=9CFF6A;core=F4FFE0;on=caster;thick=5;height=14;time=8;fade=10}
+  - rpgfxshake{times=2;reach=16}
+  - sound{s=entity.ender_dragon.hurt;v=2;p=0.6}
+  - sound{s=entity.generic.explode;v=1.2;p=0.8}
+
+# 똬리(기믹)
+RPGBOSS_lindwurm_coil_start:
+  Skills:
+  - rpgfxring{color=9CFF6A;to=FFFFFF;range=10;time=10;height=2}
+  - rpgfxspikes{block=MOSS_BLOCK+MOSSY_COBBLESTONE+MUD;shape=circle;edge=true;range=3.6;amount=14;height=1.6;size=1;lean=30;hold=40;grow=8}
+  - sound{s=entity.ravager.roar;v=2;p=0.5}
+
+RPGBOSS_lindwurm_coil_loop:
+  Skills:
+  - rpgfxarc{color=6AE04A;to=2AA04A;shape=circle;range=3.6;inner=0.8;height=0.3;end=1.3;time=10;fade=9}
+  - rpgfxarc{color=C8FF8A;to=5AF06A;shape=circle;range=3;inner=0.8;height=1.3;end=2.6;time=10;fade=9;left=true}
+  - sound{s=block.beacon.ambient;v=1;p=1.6}
+
+RPGBOSS_lindwurm_coil_spot:
+  Skills:
+  - rpgfxbeam{color=FFE070;core=FFFFFF;thick=0.8;height=12;alpha=70;grow=1;fade=7}
+  - rpgfxorbs{color=FFE070;move=up;amount=4;height=1.8;size=0.24;flight=16}
+
+RPGBOSS_lindwurm_coil_done:
+  Skills:
+  - rpgfxring{color=FFF0A0;to=FFFFFF;range=10;time=7;height=2.5}
+  - rpgfxbeam{color=FFF0A0;thick=4;height=20;time=10;fade=12}
+  - rpgfxorbs{color=FFE070;move=out;amount=30;range=7;height=5;flight=16;size=0.4}
+  - rpgfxwave{particle=ITEM;item=TURTLE_SCUTE;range=7;time=6;height=1.5;dots=2;blur=0.4;gap=0.8}
+  - rpgfxshake{times=2;reach=24}
+  - sound{s=block.beacon.deactivate;v=2;p=1.5}
+  - sound{s=entity.ravager.stunned;v=2;p=0.7}
+
+RPGBOSS_lindwurm_coil_fail:
+  Skills:
+  - rpgfxring{color=FF4A20;to=B8FF3A;range=24;time=14;height=3}
+  - rpgfxwave{particle=BLOCK;block=ROOTED_DIRT;range=24;time=14;dots=3;blur=0.3;gap=1.2}
+  - rpgfxshake{times=4;reach=40}
+  - sound{s=entity.ravager.roar;v=2;p=0.7}
+
+# 휘감기(기믹)
+RPGBOSS_lindwurm_wrap_start:
+  Skills:
+  - rpgfxring{color=9CFF6A;to=4AE05A;range=12;time=8;height=2}
+  - sound{s=entity.ravager.roar;v=2;p=0.8}
+
+RPGBOSS_lindwurm_wrap_loop:
+  Skills:
+  - rpgfxorbs{color=7CFF5A;core=E8FFD8;move=up;amount=5;height=2.2;size=0.3;flight=16}
+
+RPGBOSS_lindwurm_wrap_spot:
+  Skills:
+  - rpgfxarc{color=6AE04A;to=2AA04A;shape=circle;range=1;inner=0.6;height=0.3;end=1.4;time=10;fade=9}
+  - rpgfxarc{color=9CFF6A;to=2AA04A;shape=circle;range=1;inner=0.6;height=1.8;end=0.6;time=10;fade=9;left=true}
+  - rpgfxbeam{color=FFE070;thick=0.35;height=12;alpha=60;grow=1;fade=7}
+  - sound{s=block.chain.step;v=1.2;p=0.6}
+
+RPGBOSS_lindwurm_wrap_done:
+  Skills:
+  - rpgfxring{color=FFF0A0;to=FFFFFF;range=10;time=7;height=2.5}
+  - rpgfxbeam{color=FFF0A0;thick=4;height=20;time=10;fade=12}
+  - rpgfxorbs{color=FFE070;move=out;amount=30;range=7;height=5;flight=16;size=0.4}
+  - rpgfxshake{times=2;reach=24}
+  - sound{s=entity.ravager.stunned;v=2;p=0.7}
+
+RPGBOSS_lindwurm_wrap_fail:
+  Skills:
+  - rpgfxring{color=FF4A20;to=B8FF3A;range=24;time=14;height=3}
+  - rpgfxshake{times=4;reach=40}
+  - sound{s=entity.ravager.attack;v=2;p=0.5}
+
+# ==========================================
+# 돌무덤의 주인
+# ==========================================
+
+RPGBOSS_draugr_spawn:
+  Skills:
+  - rpgfxbeam{color=5AFF7A;core=E8FFE8;thick=3.5;height=20;time=20;fade=16}
+  - rpgfxspikes{block=DEEPSLATE_BRICKS+COBBLED_DEEPSLATE+MOSSY_STONE_BRICKS;shape=circle;edge=true;range=3;amount=10;height=2;size=0.9;lean=40;hold=24}
+  - rpgfxring{color=D0FFD8;to=3AE86A;range=10;time=10;height=2}
+  - rpgfxwave{particle=COPPER_FIRE_FLAME;range=9;time=10;gap=0.5;dots=2;blur=0.2}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=30;height=5;time=20;flight=20;range=3;size=0.4}
+  - rpgfxspray{particle=SOUL;rise=0.15;amount=2;height=1;time=24;range=3}
+  - rpgfxshake{times=3;reach=30}
+  - sound{s=entity.warden.emerge;v=1.5;p=0.8}
+  - sound{s=block.bell.resonate;v=2;p=0.5}
+
+RPGBOSS_draugr_enrage:
+  Skills:
+  - rpgfxring{color=D0FFD8;to=3AE86A;range=10;time=8;height=2.5}
+  - rpgfxwave{particle=COPPER_FIRE_FLAME;range=9;time=8;gap=0.4;height=0.5;dots=2;blur=0.3}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=out;amount=30;range=7;height=5;flight=16;size=0.45}
+  - rpgfxbeam{color=3AE86A;core=E8FFE8;thick=3;height=16;time=8;fade=10}
+  - rpgfxshake{times=3;reach=30}
+  - sound{s=entity.warden.roar;v=2;p=0.8}
+
+RPGBOSS_draugr_rage:
+  Skills:
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.06;amount=1.5;height=2.4;range=1}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=10;time=16;height=2.4;range=1.4;size=0.3;flight=18}
+
+RPGBOSS_draugr_stun:
+  Skills:
+  - rpgfxarc{color=FFF07A;to=FFFFFF;shape=circle;range=1.3;inner=0.7;height=3.4;time=10;fade=6}
+  - rpgfxslash{particle=ELECTRIC_SPARK;shape=circle;range=1.3;inner=1;height=3.5;time=10;gap=0.3}
+
+RPGBOSS_draugr_death:
+  Skills:
+  - rpgfxspray{particle=SCULK_SOUL;rise=0.15;amount=2;height=2;time=30}
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.12;amount=6;height=2;time=20}
+  - rpgfxbeam{color=5AFF7A;core=E8FFE8;thick=2.5;height=30;time=24;fade=20}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=40;height=8;time=30;flight=30;range=2.5;size=0.35}
+  - rpgfxshake{times=3;reach=30}
+  - sound{s=particle.soul_escape;v=3;p=0.5}
+  - sound{s=entity.warden.death;v=1.2;p=0.9}
+
+# 내려찍기: 땅이 앞으로 갈라집니다
+RPGBOSS_draugr_smash_warn:
+  Skills:
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;amount=16;height=3;flight=9;shape=circle;range=3.5;on=caster;size=0.3}
+  - rpgfxspray{particle=BLOCK;block=STONE;amount=1;height=0.1}
+  - sound{s=item.armor.equip_netherite;v=2;p=0.5}
+
+RPGBOSS_draugr_smash_hit:
+  Skills:
+  - rpgfxspikes{block=COBBLED_DEEPSLATE+DEEPSLATE+STONE+MOSSY_COBBLESTONE;amount=16;height=1.9;size=0.9;lean=35;spread=4;hold=12;grow=2}
+  - rpgfxring{color=D0FFD8;to=3AE86A;time=5;height=1.8}
+  - rpgfxwave{particle=BLOCK;block=DEEPSLATE;time=4;dots=4;blur=0.3;gap=0.5}
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.15;amount=14;height=0.3;time=4}
+  - rpgfxshake{times=2;reach=10}
+  - rpgfxpose
+  - sound{s=item.mace.smash_ground_heavy;v=2;p=0.7}
+
+# 휘두르기
+RPGBOSS_draugr_sweep_warn:
+  Skills:
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;amount=1.5;height=1.2;edge=true}
+  - sound{s=entity.husk.ambient;v=2;p=0.5}
+
+RPGBOSS_draugr_sweep_hit:
+  Skills:
+  - rpgfxarc{color=B8FFC8;to=3AE86A;height=1.8;end=0.9;inner=0.5;time=4;core=FFFFFF;fade=8}
+  - rpgfxslash{particle=COPPER_FIRE_FLAME;height=1.8;end=0.9;inner=0.85;time=4;gap=0.3;dots=2;blur=0.15}
+  - rpgfxslash{particle=SWEEP_ATTACK;height=1.6;end=0.8;inner=0.75;time=4;gap=1.2}
+  - rpgfxpose
+  - sound{s=entity.player.attack.sweep;v=2;p=0.5}
+  - sound{s=item.trident.throw;v=1.5;p=0.5}
+
+# 녹색 불꽃
+RPGBOSS_draugr_flame_warn:
+  Skills:
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.03;amount=1.5;height=0.1;edge=true}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=8;height=1;size=0.24;flight=14}
+  - sound{s=block.fire.ambient;v=2;p=0.5}
+
+RPGBOSS_draugr_flame_hit:
+  Skills:
+  - rpgfxbeam{color=3AE86A;core=E8FFE8;height=9;time=5;fade=8;alpha=130}
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.35;amount=18;height=1;time=5}
+  - rpgfxwave{particle=COPPER_FIRE_FLAME;time=4;outward=true;gap=0.6}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=out;amount=14;height=4;flight=12;size=0.36}
+  - rpgfxshake{reach=5}
+  - sound{s=entity.blaze.shoot;v=1.5;p=0.5}
+  - sound{s=item.firecharge.use;v=1.5;p=0.6}
+
+RPGBOSS_draugr_flame_pool:
+  Skills:
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.05;amount=3;height=0.1}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=2;height=1;size=0.22;flight=14}
+  - sound{s=block.fire.ambient;v=0.8;p=0.8}
+
+# 몸 부풀리기
+RPGBOSS_draugr_swell_warn:
+  Skills:
+  - rpgfxswell{scale=1.6;back=3}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;amount=50;height=4;flight=14;size=0.4}
+  - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.05;amount=1.5;height=0.3}
+  - sound{s=entity.warden.sonic_charge;v=2;p=0.7}
+
+RPGBOSS_draugr_swell_hit:
+  Skills:
+  - rpgfxring{color=D0FFD8;to=3AE86A;time=5;height=3}
+  - rpgfxwave{particle=COPPER_FIRE_FLAME;time=6;height=0.3;gap=0.4;dots=2;blur=0.3}
+  - rpgfxspikes{block=COBBLED_DEEPSLATE+DEEPSLATE+MOSSY_COBBLESTONE;amount=26;height=1.6;size=0.9;lean=45;spread=6;hold=10;grow=2}
+  - rpgfxspray{particle=EXPLOSION;amount=3;height=1.5;time=3}
+  - rpgfxshake{times=3;reach=20}
+  - sound{s=entity.generic.explode;v=2;p=0.5}
+  - sound{s=item.mace.smash_ground_heavy;v=2;p=0.5}
+
+# 무덤의 포효
+RPGBOSS_draugr_roar_warn:
+  Skills:
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;amount=60;height=5;flight=12;size=0.4}
+  - rpgfxarc{on=caster;shape=circle;range=2.5;color=3AE86A;to=E8FFE8;inner=0.8;height=0.2;fade=10}
+  - sound{s=entity.warden.angry;v=2;p=0.6}
+
+RPGBOSS_draugr_roar_hit:
+  Skills:
+  - rpgfxring{color=D0FFD8;to=3AE86A;time=8;height=3}
+  - rpgfxring{color=5AFF7A;to=E8FFE8;time=11;height=1.5;alpha=140}
+  - rpgfxwave{particle=SCULK_SOUL;time=8;height=1;gap=1.4}
+  - rpgfxspray{particle=SONIC_BOOM;amount=1;height=2;time=4;on=caster;range=2}
+  - rpgfxbeam{color=3AE86A;core=E8FFE8;on=caster;thick=4;height=16;time=8;fade=10}
+  - rpgfxshake{times=4;reach=24}
+  - sound{s=entity.warden.roar;v=2;p=0.6}
+
+# ==========================================
+# 초월 시험: 발키리
+# ==========================================
+
+RPGBOSS_valkyrie_spawn:
+  Skills:
+  - rpgfxbeam{color=FFD75A;core=FFFFFF;thick=5;height=50;time=26;fade=20}
+  - rpgfxfall{item=GOLDEN_SPEAR;amount=8;edge=true;shape=circle;range=6;size=3.5;height=24;time=14;hold=30}
+  - rpgfxring{color=FFE890;to=FFFFFF;range=13;time=12;height=2.5}
+  - rpgfxorbs{color=FFD75A;move=up;amount=40;height=7;time=24;flight=24;range=5;size=0.4}
+  - rpgfxspray{particle=END_ROD;amount=5;height=8;time=24;range=3}
+  - rpgfxshake{times=2;reach=40}
+  - sound{s=event.raid.horn;v=6;p=1}
+  - sound{s=entity.lightning_bolt.thunder;v=2;p=1.3}
+
+RPGBOSS_valkyrie_enrage:
+  Skills:
+  - rpgfxbeam{color=FFB020;core=FFFFFF;thick=4;height=40;time=14;fade=14}
+  - rpgfxring{color=FFB020;to=FFFFFF;range=10;time=8;height=2.5}
+  - rpgfxorbs{color=FFB020;move=out;amount=30;range=7;height=5;flight=16;size=0.45}
+  - rpgfxshake{times=3;reach=30}
+  - sound{s=entity.breeze.jump;v=2;p=0.6}
+  - sound{s=entity.lightning_bolt.thunder;v=2;p=1.1}
+
+RPGBOSS_valkyrie_rage:
+  Skills:
+  - rpgfxorbs{color=FFC83A;move=up;amount=10;time=16;height=2.4;range=1.3;size=0.3;flight=18}
+  - rpgfxspray{particle=ELECTRIC_SPARK;amount=1;height=2.6;range=1}
+
+RPGBOSS_valkyrie_stun:
+  Skills:
+  - rpgfxarc{color=FFF07A;to=FFFFFF;shape=circle;range=1.1;inner=0.7;height=2.6;time=10;fade=6}
+  - rpgfxslash{particle=ELECTRIC_SPARK;shape=circle;range=1.1;inner=1;height=2.7;time=10;gap=0.3}
+
+RPGBOSS_valkyrie_death:
+  Skills:
+  - rpgfxbeam{color=FFE890;core=FFFFFF;thick=4;height=60;time=36;fade=24}
+  - rpgfxorbs{color=FFE890;move=up;amount=50;height=9;time=36;flight=30;range=3;size=0.35}
+  - rpgfxspray{particle=END_ROD;rise=0.25;amount=4;height=2;time=36}
+  - rpgfxspray{particle=WHITE_ASH;amount=10;height=6;time=36;range=5}
+  - rpgfxring{color=FFE890;to=FFFFFF;range=15;time=12;height=2.5}
+  - sound{s=block.beacon.power_select;v=2;p=0.7}
+  - sound{s=ui.toast.challenge_complete;v=1;p=1}
+
+# 창 찌르기: 빛의 창이 끝까지 날아갑니다
+RPGBOSS_valkyrie_thrust_warn:
+  Skills:
+  - rpgfxorbs{color=FFE070;amount=14;height=2;flight=8;shape=circle;range=3;on=caster;size=0.28}
+  - sound{s=item.trident.return;v=1.5;p=1.2}
+
+RPGBOSS_valkyrie_thrust_hit:
+  Skills:
+  - rpgfxlaunch{item=GOLDEN_SPEAR;size=4;height=1.4;time=4}
+  - rpgfxring{color=FFF4C0;to=FFB020;time=4;height=2.4}
+  - rpgfxwave{particle=ELECTRIC_SPARK;time=3;height=0.5;gap=0.3;dots=2;blur=0.3}
+  - rpgfxpose
+  - sound{s=item.trident.riptide_1;v=1.5;p=1.5}
+  - sound{s=item.trident.thunder;v=0.6;p=1.8}
+
+# 창 휘두르기
+RPGBOSS_valkyrie_sweep_warn:
+  Skills:
+  - rpgfxspray{particle=END_ROD;amount=1;height=1.2;edge=true}
+  - sound{s=item.armor.equip_gold;v=2;p=0.8}
+
+RPGBOSS_valkyrie_sweep_hit:
+  Skills:
+  - rpgfxarc{color=FFE890;to=FFB020;height=0.8;end=1.8;inner=0.5;time=3;core=FFFFFF;fade=8}
+  - rpgfxslash{particle=ELECTRIC_SPARK;height=0.9;end=1.9;inner=0.9;time=3;gap=0.3;dots=2;blur=0.15}
+  - rpgfxslash{particle=SWEEP_ATTACK;height=0.9;end=1.7;inner=0.75;time=3;gap=1.2}
+  - rpgfxpose
+  - sound{s=entity.player.attack.sweep;v=2;p=1}
+  - sound{s=item.trident.throw;v=1.5;p=1.3}
+
+# 하늘에서 떨어지는 창
+RPGBOSS_valkyrie_spear_warn:
+  Skills:
+  - rpgfxfall{item=GOLDEN_SPEAR;size=7;height=26;drop=7;hold=16}
+  - rpgfxbeam{color=FFE070;thick=0.3;height=30;alpha=70}
+  - rpgfxorbs{color=FFE070;move=up;amount=8;height=1.4;size=0.24;flight=14}
+  - sound{s=item.trident.return;v=2;p=0.6}
+
+RPGBOSS_valkyrie_spear_hit:
+  Skills:
+  - rpgfxbeam{color=FFD75A;core=FFFFFF;thick=2;height=30;time=3;fade=9;alpha=150}
+  - rpgfxring{color=FFF4C0;to=FFB020;time=5;height=1.8}
+  - rpgfxwave{particle=ELECTRIC_SPARK;time=4;gap=0.4;outward=true}
+  - rpgfxspikes{block=GOLD_BLOCK+QUARTZ_BLOCK+SMOOTH_QUARTZ;amount=8;height=1.3;size=0.45;lean=50;hold=12;grow=2;spread=1}
+  - rpgfxshake{reach=7}
+  - sound{s=item.trident.thunder;v=2;p=1.2}
+  - sound{s=entity.lightning_bolt.impact;v=1.5;p=1.3}
+
+# 말을 몰아 돌진
+RPGBOSS_valkyrie_charge_warn:
+  Skills:
+  - rpgfxorbs{color=FFE070;move=up;amount=5;height=1.2;size=0.24;flight=14}
+  - sound{s=entity.horse.gallop;v=2;p=0.8}
+
+RPGBOSS_valkyrie_charge_hit:
+  Skills:
+  - rpgfxbeam{color=FFD75A;core=FFFFFF;thick=1.6;height=7;time=2;fade=7;alpha=130}
+  - rpgfxring{color=FFF4C0;to=FFB020;time=4;height=1.4}
+  - rpgfxspray{particle=CLOUD;amount=8;height=1;time=2}
+  - rpgfxspray{particle=END_ROD;amount=6;height=2;rise=0.08}
+  - rpgfxshake{reach=5}
+  - sound{s=entity.horse.gallop;v=2;p=0.6}
+  - sound{s=entity.lightning_bolt.impact;v=1;p=1.6}
+
+# 고르는 자의 심판: 둘레에 창이 꽂히고 빛이 내려옵니다
+RPGBOSS_valkyrie_judgement_warn:
+  Skills:
+  - rpgfxfall{item=GOLDEN_SPEAR;amount=12;edge=true;size=4.5;height=26;drop=8;hold=16}
+  - rpgfxorbs{color=FFE070;amount=60;height=6;flight=12;size=0.4}
+  - rpgfxbeam{color=FFE070;on=caster;thick=1;height=40;alpha=80}
+  - sound{s=block.beacon.power_select;v=2;p=0.6}
+
+RPGBOSS_valkyrie_judgement_hit:
+  Skills:
+  - rpgfxbeam{color=FFD75A;core=FFFFFF;on=caster;thick=9;height=40;time=5;fade=14;alpha=120}
+  - rpgfxring{color=FFFFFF;to=FFB020;time=6;height=3}
+  - rpgfxwave{particle=END_ROD;time=6;height=1;gap=2;outward=true}
+  - rpgfxspray{particle=ELECTRIC_SPARK;amount=30;height=2;time=4}
+  - rpgfxshake{times=4;reach=24}
+  - sound{s=entity.lightning_bolt.thunder;v=3;p=1.2}
+  - sound{s=item.trident.thunder;v=2;p=0.8}
+
+# ==========================================
+# 초월 시험: 에인헤랴르. boss.mob.yml의 Skills가 부릅니다
+# ==========================================
+
+RPGBOSS_einherjar_spawn:
+  Skills:
+  - rpgfxbeam{color=FFD75A;core=FFFFFF;thick=1.4;height=24;time=12;fade=12}
+  - rpgfxorbs{color=FFD75A;move=up;amount=10;height=3;time=10;flight=16;range=0.9;size=0.26}
+  - rpgfxring{color=FFE890;to=FFB020;range=3;time=5;height=1}
+  - sound{s=block.beacon.activate;v=1;p=1.6}
+
+RPGBOSS_einherjar_attack:
+  Skills:
+  - rpgfxarc{on=caster;shape=cone;range=2.6;angle=130;color=FFF4C0;to=FFB020;height=1.5;end=0.8;inner=0.55;time=3}
+  - sound{s=entity.player.attack.sweep;v=1;p=0.9}
+
+RPGBOSS_einherjar_death:
+  Skills:
+  - rpgfxorbs{color=FFE890;move=up;amount=14;height=4;time=14;flight=20;range=0.8;size=0.24}
+  - rpgfxspray{particle=END_ROD;rise=0.2;amount=2;height=1.8;time=16;range=0.7}
+  - rpgfxbeam{color=FFE890;thick=0.8;height=30;time=12;fade=14;alpha=90}
+  - sound{s=block.beacon.deactivate;v=0.8;p=1.8}

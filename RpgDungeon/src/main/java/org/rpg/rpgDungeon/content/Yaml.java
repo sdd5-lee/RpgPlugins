@@ -8,6 +8,7 @@ import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.file.DefinitionStore;
 import org.rpg.rpgCore.settings.Sections;
+import org.rpg.rpgDungeon.look.Looks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,12 @@ final class Yaml {
     static String optional(ConfigurationSection section, String key) {
         String text = section.getString(key, "");
         return text.isBlank() ? null : text;
+    }
+
+    /** 이펙트의 이름. 적지 않았으면 기본 이펙트. */
+    static String look(ConfigurationSection section) {
+        String look = optional(section, "look");
+        return look == null ? Looks.BASIC : look;
     }
 
     // ==========================================

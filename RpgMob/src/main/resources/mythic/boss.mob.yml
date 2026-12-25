@@ -1,4 +1,5 @@
 # 던전의 보스와 부하. 이름과 겉모습, 움직임만 정합니다.
+# 패턴의 이펙트는 boss.skill.yml 에 있습니다.
 # 체력은 plugins/RpgMob, 공격과 보상은 plugins/RpgDungeon 에서 정하므로 Health, Damage, Drops 는 적지 마세요.
 # 보스가 멀어졌다고 사라지지 않게 Despawn: false 를 적습니다.
 #
@@ -79,6 +80,11 @@ einherjar:
     PreventSunburn: true
     PreventJockeyMounts: true
     PreventOtherDrops: true
+  # 패턴이 없는 전사라서 이펙트를 여기서 부릅니다. 이펙트는 boss.skill.yml 에 있습니다
+  Skills:
+  - skill{s=RPGBOSS_einherjar_spawn} @self ~onSpawn
+  - skill{s=RPGBOSS_einherjar_attack} @self ~onAttack
+  - skill{s=RPGBOSS_einherjar_death} @self ~onDeath
 
 valkyrie:
   Type: SKELETON
