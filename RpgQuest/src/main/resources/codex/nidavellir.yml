@@ -1,0 +1,76 @@
+# 니다벨리르의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+gnoll_miner:
+  group: nidavellir
+  kind: monster
+  name: 놀 광부
+
+burrow_hyena:
+  group: nidavellir
+  kind: monster
+  name: 굴 하이에나
+
+gnoll_javelineer:
+  group: nidavellir
+  kind: monster
+  name: 놀 투창병
+
+ore_gnoll:
+  group: nidavellir
+  kind: monster
+  name: 광물 갑옷 놀
+
+gnoll_royal_guard:
+  group: nidavellir
+  kind: monster
+  name: 놀 근위병
+
+vein_devourer:
+  group: nidavellir
+  kind: monster
+  name: 광맥 포식자
+
+gnoll_king:
+  group: nidavellir
+  kind: boss
+  name: 놀 왕
+  clue-place: gnoll_throne
+  clue: "드워프들은 놀이 삼킨 광물이 갑옷처럼 몸 밖으로 돋는다고 말한다."
+
+fafnir:
+  group: nidavellir
+  kind: boss
+  name: 파프니르
+  clue-place: fafnir_den
+  clue: "시구르드는 구덩이에 숨어 파프니르의 배를 찔렀다. 노인은 구덩이를 여러 개 파서 피가 흘러가게 하라고 일러 주었다."
+  hidden: true
+
+dwarf_wager:
+  group: nidavellir
+  kind: story
+  name: 드워프의 내기
+  open: place
+  target: underground_city
+  text:
+    - "로키는 머리를 걸고 드워프와 내기했다."
+    - "묠니르의 자루가 짧은 것은 로키가 파리로 변해 방해했기 때문이다."
+
+gleipnir:
+  group: nidavellir
+  kind: story
+  name: 글레이프니르
+  open: place
+  target: smith_street
+  text:
+    - "늑대 펜리르를 묶은 끈은 고양이 발소리, 여자의 수염, 산의 뿌리처럼 세상에 없는 여섯 가지로 만들었다."
+
+andvari_gold:
+  group: nidavellir
+  kind: story
+  name: 안드바리의 금
+  open: place
+  target: hidden_writing
+  text:
+    - "로키가 드워프 안드바리에게서 빼앗은 금에는 가진 사람을 망치는 저주가 걸렸다."
+    - "그 금이 파프니르에게 갔다."

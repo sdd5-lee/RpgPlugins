@@ -1,0 +1,31 @@
+# 유저가 한 편이 될 수 있는 종족. 고른 종족의 몬스터와는 서로 싸우지 않습니다.
+#   mobs: RpgMob의 몬스터 이름
+#   boss: 이 종족의 왕. 세계 완성을 셀 때 뺍니다
+
+goblin:
+  name: 고블린
+  icon: GOLD_NUGGET
+  description: ["나루터 동쪽 숲에 삽니다.", "싸움에서 이기는 것보다 보물을 먼저 생각합니다.", "몬스터 레벨 20~65"]
+  mobs: [goblin_blade, goblin_bomber, goblin_wolf_rider, goblin_shaman]
+  boss: goblin_king
+
+orc:
+  name: 오크
+  icon: IRON_AXE
+  description: ["나루터 북쪽 평원에 삽니다. 수가 가장 많습니다.", "깃발이 서 있는 동안 물러서지 않습니다.", "몬스터 레벨 30~60"]
+  mobs: [orc_warrior, orc_axe_thrower, orc_shieldbearer, orc_champion]
+  boss: orc_king
+
+troll:
+  name: 트롤
+  icon: MOSS_BLOCK
+  description: ["나루터 서쪽 늪에 삽니다. 수가 적습니다.", "햇빛을 싫어합니다.", "몬스터 레벨 50~70"]
+  mobs: [troll_hunter, swamp_troll, old_troll]
+  boss: troll_king
+
+ogre:
+  name: 오거
+  icon: BONE
+  description: ["평원과 늪 너머 고원에 삽니다. 수가 적습니다.", "늘 배가 고픕니다.", "몬스터 레벨 60~75"]
+  mobs: [ogre_crusher, ogre_rock_thrower, ogre_gatekeeper]
+  boss: ogre_king

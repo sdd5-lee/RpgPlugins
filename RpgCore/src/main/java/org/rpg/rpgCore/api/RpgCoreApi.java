@@ -107,6 +107,9 @@ public interface RpgCoreApi {
     /** 인벤토리에 있는 개수. */
     int countItems(Player player, String id);
 
+    /** 인벤토리에서 정한 개수를 가져간다. 모자라면 아무것도 가져가지 않고 false. */
+    boolean takeItems(Player player, String id, int amount);
+
     /** 인벤토리에 넣고, 들어가지 않은 만큼 보관함에 넣는다. 받은 아이템은 바꾸지 않는다. */
     void giveItems(Player player, Collection<ItemStack> items, String origin);
 

@@ -1,0 +1,129 @@
+# 바나헤임의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+goblin_blade:
+  group: vanaheim
+  kind: monster
+  name: 고블린 칼잡이
+
+goblin_bomber:
+  group: vanaheim
+  kind: monster
+  name: 고블린 투척병
+
+goblin_wolf_rider:
+  group: vanaheim
+  kind: monster
+  name: 고블린 늑대 기수
+
+goblin_shaman:
+  group: vanaheim
+  kind: monster
+  name: 고블린 주술사
+
+orc_warrior:
+  group: vanaheim
+  kind: monster
+  name: 오크 전사
+
+orc_axe_thrower:
+  group: vanaheim
+  kind: monster
+  name: 오크 도끼 투척병
+
+orc_shieldbearer:
+  group: vanaheim
+  kind: monster
+  name: 오크 방패병
+
+orc_champion:
+  group: vanaheim
+  kind: monster
+  name: 오크 싸움대장
+
+troll_hunter:
+  group: vanaheim
+  kind: monster
+  name: 트롤 사냥꾼
+
+swamp_troll:
+  group: vanaheim
+  kind: monster
+  name: 늪 트롤
+
+old_troll:
+  group: vanaheim
+  kind: monster
+  name: 늙은 트롤
+
+ogre_crusher:
+  group: vanaheim
+  kind: monster
+  name: 오거 파괴자
+
+ogre_rock_thrower:
+  group: vanaheim
+  kind: monster
+  name: 오거 바위꾼
+
+ogre_gatekeeper:
+  group: vanaheim
+  kind: monster
+  name: 오거 문지기
+
+goblin_king:
+  group: vanaheim
+  kind: boss
+  name: 고블린 왕
+  clue-place: goblin_throne
+  clue: "고블린은 싸움에서 이기는 것보다 보물을 지키는 것을 먼저 생각한다."
+
+orc_king:
+  group: vanaheim
+  kind: boss
+  name: 오크 왕
+  clue-place: orc_throne
+  clue: "오크는 깃발이 서 있는 동안 물러서지 않는다."
+
+troll_king:
+  group: vanaheim
+  kind: boss
+  name: 트롤 왕
+  clue-place: troll_throne
+  clue: "트롤은 햇빛을 받으면 돌이 된다."
+
+ogre_king:
+  group: vanaheim
+  kind: boss
+  name: 오거 왕
+  clue-place: ogre_throne
+  clue: "오거 왕은 배가 부르면 아픈 것도 모른다."
+
+aesir_vanir_war:
+  group: vanaheim
+  kind: story
+  name: 두 신족의 전쟁
+  open: place
+  target: war_ruins
+  text:
+    - "아스 신족과 반 신족은 오래 싸우다 서로 사람을 보내 화해했다."
+    - "냐르드와 프레이르가 그때 아스가르드로 갔다."
+
+njord_and_skadi:
+  group: vanaheim
+  kind: story
+  name: 냐르드와 스카디
+  open: npc
+  target: njord
+  text:
+    - "스카디는 신들의 발만 보고 남편을 골랐다."
+    - "가장 고운 발은 발두르가 아니라 바다의 신 냐르드의 것이었다."
+
+freyja_tears:
+  group: vanaheim
+  kind: story
+  name: 프레이야의 눈물
+  open: npc
+  target: freyja
+  text:
+    - "프레이야는 떠난 남편 오드를 찾아다니며 붉은 금을 눈물로 흘렸다."

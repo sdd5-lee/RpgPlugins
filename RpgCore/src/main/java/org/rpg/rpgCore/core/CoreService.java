@@ -306,6 +306,11 @@ public final class CoreService implements RpgCoreApi {
     }
 
     @Override
+    public boolean takeItems(Player player, String id, int amount) {
+        return registry.take(player, id, amount);
+    }
+
+    @Override
     public void giveItems(Player player, Collection<ItemStack> items, String origin) {
         List<ItemStack> left = insert(player, split(items));
         if (left.isEmpty()) return;

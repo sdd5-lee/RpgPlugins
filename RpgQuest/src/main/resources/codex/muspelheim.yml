@@ -1,0 +1,68 @@
+# 무스펠헤임의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+ash_hound:
+  group: muspelheim
+  kind: monster
+  name: 재의 사냥개
+
+fire_giant_soldier:
+  group: muspelheim
+  kind: monster
+  name: 불의 거인 병사
+
+flame_thrower:
+  group: muspelheim
+  kind: monster
+  name: 화염 투척병
+
+obsidian_giant:
+  group: muspelheim
+  kind: monster
+  name: 흑요석 거인
+
+fire_giant_swordsman:
+  group: muspelheim
+  kind: monster
+  name: 불의 거인 검사
+
+fire_rider:
+  group: muspelheim
+  kind: monster
+  name: 불의 기수
+
+surtr:
+  group: muspelheim
+  kind: boss
+  name: 수르트
+  clue-place: volcano
+  clue: "수르트는 태양보다 밝은 검을 들고 온다. 검을 내준 프레이르는 맨손으로 그와 맞섰고, 무스펠의 아들들이 달리자 비프로스트가 무너졌다."
+
+world_of_fire:
+  group: muspelheim
+  kind: story
+  name: 불의 세계
+  open: place
+  target: ash_camp
+  text:
+    - "무스펠헤임은 가장 먼저 있던 세계다."
+    - "이곳에서 튄 불꽃으로 신들은 해와 달과 별을 만들었다."
+
+sons_of_muspell:
+  group: muspelheim
+  kind: story
+  name: 무스펠의 아들들
+  open: place
+  target: fire_gate
+  text:
+    - "라그나로크에 무스펠의 아들들이 말을 달려 비프로스트를 건너고, 다리는 그 아래에서 부서진다."
+
+world_after_fire:
+  group: muspelheim
+  kind: story
+  name: 불탄 뒤의 세계
+  open: condition
+  conditions:
+    - {type: ending}
+  text:
+    - "수르트의 불이 지나간 뒤 바다에서 푸른 땅이 다시 솟고, 살아남은 신들이 풀밭에서 황금 말판을 찾는다."

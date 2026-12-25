@@ -1,0 +1,66 @@
+# 니플헤임의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+frozen_zombie:
+  group: niflheim
+  kind: monster
+  name: 얼어붙은 좀비
+
+frost_hound:
+  group: niflheim
+  kind: monster
+  name: 서리 사냥개
+
+ice_skeleton_archer:
+  group: niflheim
+  kind: monster
+  name: 얼음 해골 궁수
+
+icebound_zombie:
+  group: niflheim
+  kind: monster
+  name: 얼음에 갇힌 좀비
+
+frozen_warrior:
+  group: niflheim
+  kind: monster
+  name: 얼어 죽은 전사
+
+frost_giant_corpse:
+  group: niflheim
+  kind: monster
+  name: 서리 거인의 시체
+
+giant_zombie:
+  group: niflheim
+  kind: boss
+  name: 거인족 좀비
+  clue-place: giant_tomb
+  clue: "엘리바가르의 강물이 얼어 쌓인 서리에서 첫 거인 위미르가 태어났다."
+
+elivagar:
+  group: niflheim
+  kind: story
+  name: 엘리바가르
+  open: place
+  target: elivagar_bank
+  text:
+    - "샘 흐베르겔미르에서 솟은 강 열하나가 얼어 서리가 되었고, 그 서리가 무스펠의 불을 만나 첫 생명이 되었다."
+
+hermod_ride:
+  group: niflheim
+  kind: story
+  name: 헤르모드의 길
+  open: npc
+  target: hermod
+  text:
+    - "헤르모드는 오딘의 말 슬레이프니르를 타고 아홉 밤을 달려 죽은 발두르를 데리러 갔다."
+
+nidhogg:
+  group: niflheim
+  kind: story
+  name: 니드호그
+  open: place
+  target: exposed_root
+  text:
+    - "이그드라실의 뿌리 하나는 니플헤임에 닿아 있고, 그 아래에서 니드호그가 뿌리를 갉는다."

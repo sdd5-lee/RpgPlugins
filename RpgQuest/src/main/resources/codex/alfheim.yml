@@ -1,0 +1,68 @@
+# 알브헤임의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+# 몬스터 설명(text)은 몬스터를 만들 때 씁니다. 몬스터 이름을 다르게 정하면 여기도 고칩니다.
+
+shadow_butterfly:
+  group: alfheim
+  kind: monster
+  name: 그림자 나비
+
+faded_soldier:
+  group: alfheim
+  kind: monster
+  name: 빛을 잃은 병사
+
+faded_archer:
+  group: alfheim
+  kind: monster
+  name: 빛을 잃은 궁수
+
+crystal_golem:
+  group: alfheim
+  kind: monster
+  name: 수정 골렘
+
+feather_guard:
+  group: alfheim
+  kind: monster
+  name: 깃털 갑옷 병사
+
+winged_sentinel:
+  group: alfheim
+  kind: monster
+  name: 날개 단 파수꾼
+
+volund:
+  group: alfheim
+  kind: boss
+  name: 볼룬드
+  clue-place: volund_island
+  clue: "왕에게 붙잡힌 볼룬드는 반지 칠백 개 중 하나가 사라진 것을 알아챘고, 날개를 만들어 날아갔다."
+
+freyr_tooth_gift:
+  group: alfheim
+  kind: story
+  name: 프레이르의 첫니 선물
+  open: place
+  target: light_harbor
+  text:
+    - "신들은 프레이르에게 첫니가 난 선물로 알브헤임을 주었다."
+
+freyr_sword:
+  group: alfheim
+  kind: story
+  name: 프레이르의 검
+  open: npc
+  target: freyr
+  text:
+    - "프레이르는 거인 게르드를 얻으려고 스스로 싸우는 검을 내주었다."
+    - "그래서 라그나로크에는 검이 없다."
+
+swan_wife:
+  group: alfheim
+  kind: story
+  name: 백조 아내
+  open: place
+  target: volund_island
+  text:
+    - "볼룬드의 아내는 백조 옷을 입는 여인이었다."
+    - "일곱 해를 함께 살고 여덟째 해에 그리움이 자라 아홉째 해에 떠났다."
