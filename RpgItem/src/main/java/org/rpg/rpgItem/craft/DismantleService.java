@@ -44,7 +44,8 @@ public final class DismantleService {
         Map<String, Integer> materials = new TreeMap<>();
         for (ItemStack item : equipment) {
             ItemDef.Equipment def = items.equipment(item);
-            if (def == null) continue;
+            // 거래할 수 없는 장비는 다시 받을 수 있는 것이라 값이 없다. 버릴 수 없으니 분해로 없앤다
+            if (def == null || items.isBound(item)) continue;
             total += content.get().rule(def.grade()).money(def.level());
             Recipe recipe = book.producing(def.id());
             if (recipe == null) continue;

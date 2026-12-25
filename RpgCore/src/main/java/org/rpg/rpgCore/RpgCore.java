@@ -11,12 +11,15 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.rpg.rpgCore.api.ConditionSet;
 import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgCore.command.AdminCommand;
 import org.rpg.rpgCore.command.CoreCommand;
 import org.rpg.rpgCore.command.MailboxCommand;
 import org.rpg.rpgCore.command.SettingsCommand;
 import org.rpg.rpgCore.core.CombatTracker;
 import org.rpg.rpgCore.core.CoreService;
 import org.rpg.rpgCore.core.PlayerListener;
+import org.rpg.rpgCore.core.WorldRules;
+import org.rpg.rpgCore.guide.AdminGuide;
 import org.rpg.rpgCore.hook.MoneyHook;
 import org.rpg.rpgCore.hook.StatHook;
 import org.rpg.rpgCore.hook.StatSettings;
@@ -66,32 +69,41 @@ public final class RpgCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         getServer().getPluginManager().registerEvents(new ChatPrompt(), this);
+        WorldRules rules = new WorldRules();
+        getServer().getPluginManager().registerEvents(rules, this);
 
         Map<String, ConditionSet> conditions = new LinkedHashMap<>();
         Map<String, RewardSet> rewards = new LinkedHashMap<>();
         register("보관함", new MailboxCommand(this, service));
         register("코어관리", new CoreCommand(service, conditions, rewards));
         register("서버설정", new SettingsCommand(this, service));
+        register("관리자", new AdminCommand(this, AdminGuide.load(this)));
         Bukkit.getOnlinePlayers().forEach(players::join);
 
         // 다른 모듈이 조건과 보상을 모두 등록한 뒤에 읽는다
         Bukkit.getScheduler().runTask(this, () -> {
             ConfigFile file = service.openConfig(getDataFolder().toPath().resolve("config.yml"), (yaml, problems) -> {
                 int seconds = Math.max(0, yaml.getInt("combat.seconds", DEFAULT_COMBAT_SECONDS));
+                boolean keepInventory = yaml.getBoolean("world.keep-inventory", true);
+                boolean protectBlocks = yaml.getBoolean("world.protect-blocks", true);
                 Map<String, ConditionSet> nextConditions = readSets(yaml, "condition-sets", service::parseConditions, problems);
                 Map<String, RewardSet> nextRewards = readSets(yaml, "reward-sets", service::parseRewards, problems);
                 return () -> {
                     combat.setSeconds(seconds);
+                    rules.set(keepInventory, protectBlocks);
                     replace(conditions, nextConditions);
                     replace(rewards, nextRewards);
                 };
             });
             file.load(getLogger());
-            service.registerSettings(SettingsPage.of(this, service, "공통, 보상 묶음", Material.CHEST, "rpgcore.admin", file, List.of(
+            service.registerSettings(SettingsPage.of(this, service, "공통, 월드 규칙, 보상 묶음", Material.CHEST, "rpgcore.admin", file, List.of(
                     Fields.integer("combat.seconds", "전투 시간(초)", DEFAULT_COMBAT_SECONDS, 0, 600, "마지막으로 때리거나 맞은 뒤", "전투 중으로 보는 시간입니다."),
+                    Fields.toggle("world.keep-inventory", "인벤토리 세이브", true, "모든 월드에서 죽어도 아이템과", "경험치를 잃지 않습니다."),
+                    Fields.toggle("world.protect-blocks", "블록 보호", true, "모든 월드에서 블록을 부수거나 놓지 못합니다.",
+                            "크리에이티브 모드의 관리자는 할 수 있습니다."),
                     Fields.entrySets("reward-sets", "보상 묶음", EntryKind.REWARD, "/코어관리 보상 <유저> <묶음> 으로 줍니다."),
                     Fields.entrySets("condition-sets", "조건 묶음", EntryKind.CONDITION, "/코어관리 조건 <유저> <묶음> 으로 확인합니다.")),
-                    "전투 시간, 보상 묶음, 조건 묶음"));
+                    "전투 시간, 인벤토리 세이브, 블록 보호, 보상 묶음, 조건 묶음"));
             Plugin stat = getServer().getPluginManager().getPlugin("RpgStat");
             if (stat != null && stat.isEnabled()) StatSettings.register(stat, service);
         });
