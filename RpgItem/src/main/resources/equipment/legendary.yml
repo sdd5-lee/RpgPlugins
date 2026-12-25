@@ -1,0 +1,109 @@
+# 전설 무기 8가지. 무기 종류마다 하나씩이고, 신화 무기의 재료로도 쓰입니다. 계획서 6-2의 표와 같습니다.
+
+skofnung:
+  name: 스코프눙
+  material: DIAMOND_SWORD
+  grade: legendary
+  slot: mainhand
+  weapon-type: sword
+  level: 70
+  stats: {attack: 78, crit-damage: 12}
+  effects: [skofnung]
+  lore:
+    - '흐롤프 크라키 왕의 검. 무덤에서 꺼냈다.'
+    - '열두 광전사의 혼이 깃들었고,'
+    - '이 검에 베인 상처는 짝이 되는 돌로만 낫는다'
+
+kvernbitr:
+  name: 크베른비트
+  material: DIAMOND_SWORD
+  grade: legendary
+  slot: mainhand
+  weapon-type: greatsword
+  level: 85
+  stats: {attack: 98, armor-penetration: 6}
+  effects: [kvernbitr]
+  lore:
+    - '애설스탠 왕이 호콘에게 준 검.'
+    - '맷돌을 한가운데 구멍까지 베어'
+    - '"맷돌을 무는 것"이라 불렸다'
+
+eirik_axe:
+  name: 에이리크 왕의 도끼
+  material: DIAMOND_AXE
+  grade: legendary
+  slot: mainhand
+  weapon-type: axe
+  level: 75
+  stats: {attack: 86, max-health: 90}
+  effects: [eirik_axe]
+  lore:
+    - '에이리크 왕이 스칼라그림에게 보낸 도끼.'
+    - '스칼라그림은 황소 두 마리의 목을 한 번에 쳤다'
+
+einar_bow:
+  name: 에이나르의 활
+  material: BOW
+  grade: legendary
+  slot: mainhand
+  weapon-type: bow
+  level: 75
+  stats: {attack: 80, crit-chance: 5}
+  effects: [einar_bow]
+  lore:
+    - '명궁 에이나르가 바다 싸움에서 당긴 활.'
+    - '시위를 당기던 순간 화살에 맞아 두 동강이 났다'
+
+thorbjorg_staff:
+  name: 토르비요르그의 지팡이
+  material: BREEZE_ROD
+  grade: legendary
+  slot: mainhand
+  weapon-type: staff
+  level: 70
+  stats: {magic-attack: 78, cooldown-reduction: 3}
+  effects: [thorbjorg_staff]
+  lore:
+    - '그린란드에 굶주림이 들었을 때'
+    - '예언자 토르비요르그가 짚고 온 지팡이.'
+    - '놋쇠를 두른 머리에 돌이 박혀 있다'
+
+asbjorn_spear:
+  name: 아스비요른의 창
+  material: DIAMOND_SPEAR
+  grade: legendary
+  slot: mainhand
+  weapon-type: spear
+  level: 70
+  stats: {attack: 72, defense: 18}
+  effects: [asbjorn_spear]
+  lore:
+    - '아스비요른을 죽인 창끝을 토리르가 다시 달아 썼다.'
+    - '토리르는 이 창으로 조카의 원수를 갚았다'
+
+hrungnir_shield:
+  name: 흐룽그니르의 돌방패
+  material: SHIELD
+  grade: legendary
+  slot: offhand
+  weapon-type: shield
+  level: 85
+  stats: {defense: 60, magic-defense: 60, max-health: 200}
+  effects: [hrungnir_shield]
+  lore:
+    - '거인 흐룽그니르의 돌로 된 방패.'
+    - '토르가 땅속으로 온다는 말에 속아'
+    - '발밑에 깔고 섰다가 묠니르를 막지 못했다'
+
+lyfjaberg:
+  name: 리프야베르그
+  material: MACE
+  grade: legendary
+  slot: mainhand
+  weapon-type: mace
+  level: 70
+  stats: {magic-attack: 70, max-health: 160}
+  effects: [lyfjaberg]
+  lore:
+    - '멩글로드가 아홉 처녀와 함께 지내는 치유의 바위산.'
+    - '오르는 사람은 병이 낫는다. 그 바위로 만든 메이스'
