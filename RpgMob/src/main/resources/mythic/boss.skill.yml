@@ -13,13 +13,13 @@
 #   rpgfxslash   한쪽 끝에서 다른 쪽까지 휩쓺: height, end(끝나는 높이), inner(안쪽의 빈 곳, 0~1), left(반대로)
 #   rpgfxarc     초승달 모양의 빛이 휩쓺: color, to, core(날의 색), height, end, inner, left, alpha, fade(스러지는 틱)
 #   rpgfxorbs    네모난 빛 덩이가 날아감: color, core, amount(모두 몇 개), size, height, flight, move(in 보스에게, out 바깥으로, up 위로)
-#   rpgfxgather  둘레에서 보스에게 빨려 듦: color, amount, height, flight(날아가는 틱)
 #   rpgfxspikes  땅에서 솟음: block(A+B로 여러 개), amount, height, size, lean(기울기), spread(끝까지 퍼지는 틱), hold, edge, hanging(위에서 내려옴)
 #   rpgfxfall    하늘에서 떨어져 때리는 순간 꽂힘: item, size, height, amount, edge, hold
 #   rpgfxlaunch  보스에게서 끝까지 날아감: item, size, height
 #   rpgfxbeam    빛기둥: color, core(안쪽 색), thick, height, alpha(진하기, 1~255)
 #   rpgfxshake   가까운 유저의 화면을 흔듦: times, reach
 #   rpgfxswell   몸이 커졌다 돌아옴: scale
+#   rpgfxpose    몸짓: do(attack 때리기, stun 고개 떨구기. stun은 파괴수만)
 #   모두: time(틱. 적지 않으면 예고 시간), on=caster(보스의 발밑에), shape, range, angle, width(자리 대신 쓸 크기)
 #   spray, wave, slash: particle(적지 않으면 어두워도 빛나는 점), color, flight(점이 남는 틱), rise(떠오르는 속도), dots, blur(흩어지는 거리), 파티클에 따라 size, to, block, item
 
@@ -66,7 +66,7 @@ RPGBOSS_basic_enrage:
 
 RPGBOSS_basic_rage:
   Skills:
-  - rpgfxorbs{color=FF3010;core=FFB060;move=up;amount=5;height=2.2;size=0.3;flight=16}
+  - rpgfxorbs{color=FF3010;core=FFB060;move=up;amount=10;time=16;height=2.4;size=0.35;flight=16}
 
 RPGBOSS_basic_stun:
   Skills:
@@ -131,11 +131,12 @@ RPGBOSS_lindwurm_enrage:
 
 RPGBOSS_lindwurm_rage:
   Skills:
-  - rpgfxorbs{color=FF4A20;core=FFC060;move=up;amount=6;height=2.4;size=0.32;flight=18}
+  - rpgfxorbs{color=FF4A20;core=FFC060;move=up;amount=12;time=16;height=2.6;size=0.4;flight=18}
   - rpgfxspray{particle=CAMPFIRE_COSY_SMOKE;rise=0.05;amount=0.3;height=2}
 
 RPGBOSS_lindwurm_stun:
   Skills:
+  - rpgfxpose{do=stun}
   - rpgfxarc{color=FFF07A;to=FFFFFF;shape=circle;range=1.8;inner=0.7;height=3.4;time=10;fade=6}
   - rpgfxslash{particle=ELECTRIC_SPARK;shape=circle;range=1.8;inner=1;height=3.6;time=10;gap=0.4}
 
@@ -164,7 +165,7 @@ RPGBOSS_lindwurm_bite_hit:
   - rpgfxarc{color=E8FFD8;to=5AF06A;height=1.4;inner=0.55;time=3;core=FFFFFF}
   - rpgfxspray{particle=BLOCK;block=MOSS_BLOCK;amount=40;height=0.6}
   - rpgfxshake{reach=8}
-  - playanimation{a=4}
+  - rpgfxpose
   - sound{s=entity.evoker_fangs.attack;v=2;p=0.6}
   - sound{s=entity.ravager.attack;v=2;p=0.7}
 
@@ -329,7 +330,7 @@ RPGBOSS_draugr_enrage:
 RPGBOSS_draugr_rage:
   Skills:
   - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.06;amount=1.5;height=2.4;range=1}
-  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=5;height=2.4;range=1.4;size=0.28;flight=18}
+  - rpgfxorbs{color=5AFF7A;core=E8FFE8;move=up;amount=10;time=16;height=2.4;range=1.4;size=0.3;flight=18}
 
 RPGBOSS_draugr_stun:
   Skills:
@@ -360,7 +361,7 @@ RPGBOSS_draugr_smash_hit:
   - rpgfxwave{particle=BLOCK;block=DEEPSLATE;time=4;dots=4;blur=0.3;gap=0.5}
   - rpgfxspray{particle=COPPER_FIRE_FLAME;rise=0.15;amount=14;height=0.3;time=4}
   - rpgfxshake{times=2;reach=10}
-  - armanimation
+  - rpgfxpose
   - sound{s=item.mace.smash_ground_heavy;v=2;p=0.7}
 
 # 휘두르기
@@ -374,7 +375,7 @@ RPGBOSS_draugr_sweep_hit:
   - rpgfxarc{color=B8FFC8;to=3AE86A;height=1.8;end=0.9;inner=0.5;time=4;core=FFFFFF;fade=8}
   - rpgfxslash{particle=COPPER_FIRE_FLAME;height=1.8;end=0.9;inner=0.85;time=4;gap=0.3;dots=2;blur=0.15}
   - rpgfxslash{particle=SWEEP_ATTACK;height=1.6;end=0.8;inner=0.75;time=4;gap=1.2}
-  - armanimation
+  - rpgfxpose
   - sound{s=entity.player.attack.sweep;v=2;p=0.5}
   - sound{s=item.trident.throw;v=1.5;p=0.5}
 
@@ -462,7 +463,7 @@ RPGBOSS_valkyrie_enrage:
 
 RPGBOSS_valkyrie_rage:
   Skills:
-  - rpgfxorbs{color=FFC83A;move=up;amount=5;height=2.4;range=1.3;size=0.28;flight=18}
+  - rpgfxorbs{color=FFC83A;move=up;amount=10;time=16;height=2.4;range=1.3;size=0.3;flight=18}
   - rpgfxspray{particle=ELECTRIC_SPARK;amount=1;height=2.6;range=1}
 
 RPGBOSS_valkyrie_stun:
@@ -490,9 +491,8 @@ RPGBOSS_valkyrie_thrust_hit:
   Skills:
   - rpgfxlaunch{item=GOLDEN_SPEAR;size=4;height=1.4;time=4}
   - rpgfxring{color=FFF4C0;to=FFB020;time=4;height=2.4}
-  - rpgfxwave{particle=END_ROD;time=4;height=1.2;gap=0.7;outward=true;rise=0.2}
   - rpgfxwave{particle=ELECTRIC_SPARK;time=3;height=0.5;gap=0.3;dots=2;blur=0.3}
-  - armanimation
+  - rpgfxpose
   - sound{s=item.trident.riptide_1;v=1.5;p=1.5}
   - sound{s=item.trident.thunder;v=0.6;p=1.8}
 
@@ -505,9 +505,9 @@ RPGBOSS_valkyrie_sweep_warn:
 RPGBOSS_valkyrie_sweep_hit:
   Skills:
   - rpgfxarc{color=FFE890;to=FFB020;height=0.8;end=1.8;inner=0.5;time=3;core=FFFFFF;fade=8}
-  - rpgfxslash{particle=END_ROD;height=0.9;end=1.9;inner=0.9;time=3;gap=0.4}
+  - rpgfxslash{particle=ELECTRIC_SPARK;height=0.9;end=1.9;inner=0.9;time=3;gap=0.3;dots=2;blur=0.15}
   - rpgfxslash{particle=SWEEP_ATTACK;height=0.9;end=1.7;inner=0.75;time=3;gap=1.2}
-  - armanimation
+  - rpgfxpose
   - sound{s=entity.player.attack.sweep;v=2;p=1}
   - sound{s=item.trident.throw;v=1.5;p=1.3}
 
@@ -557,7 +557,7 @@ RPGBOSS_valkyrie_judgement_hit:
   Skills:
   - rpgfxbeam{color=FFD75A;core=FFFFFF;on=caster;thick=9;height=40;time=5;fade=14;alpha=120}
   - rpgfxring{color=FFFFFF;to=FFB020;time=6;height=3}
-  - rpgfxwave{particle=END_ROD;time=6;height=1;gap=0.8}
+  - rpgfxwave{particle=END_ROD;time=6;height=1;gap=2;outward=true}
   - rpgfxspray{particle=ELECTRIC_SPARK;amount=30;height=2;time=4}
   - rpgfxshake{times=4;reach=24}
   - sound{s=entity.lightning_bolt.thunder;v=3;p=1.2}

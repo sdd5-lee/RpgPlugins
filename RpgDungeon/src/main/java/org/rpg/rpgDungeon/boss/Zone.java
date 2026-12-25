@@ -20,7 +20,7 @@ public record Zone(EffectArea area) {
     }
 
     public Location origin() {
-        return area.origin().clone();
+        return area.origin();
     }
 
     /** 반지름이나 길이. */

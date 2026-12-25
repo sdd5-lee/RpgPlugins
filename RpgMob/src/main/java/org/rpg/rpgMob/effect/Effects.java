@@ -1,6 +1,7 @@
 package org.rpg.rpgMob.effect;
 
 import org.bukkit.Color;
+import org.bukkit.EntityEffect;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -15,6 +16,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Ravager;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
@@ -82,7 +84,6 @@ public final class Effects {
             case "rpgfxring" -> ring(options);
             case "rpgfxslash" -> slash(options);
             case "rpgfxarc" -> arc(options);
-            case "rpgfxgather" -> gather(options);
             case "rpgfxorbs" -> orbs(options);
             case "rpgfxspikes" -> spikes(options);
             case "rpgfxfall" -> fall(options);
@@ -90,6 +91,7 @@ public final class Effects {
             case "rpgfxbeam" -> beam(options);
             case "rpgfxshake" -> shake(options);
             case "rpgfxswell" -> swell(options);
+            case "rpgfxpose" -> pose(options);
             default -> null;
         };
         return effect == null ? null : resized(options, effect);
@@ -209,23 +211,6 @@ public final class Effects {
                 }
             });
         };
-    }
-
-    /** 자리의 둘레에서 몬스터에게 빨려 든다. */
-    private Effect gather(Options options) {
-        Color color = options.color("color", "FFFFFF");
-        double amount = options.number("amount", 3, 0.01, 100);
-        double height = options.number("height", 3, 0, 30);
-        int flight = options.whole("flight", 12, 1, 100);
-        return (caster, area) -> props.every(time(options, area, 20), tick -> {
-            if (!caster.isValid()) return;
-            Location heart = caster.getLocation().add(0, caster.getHeight() * 0.6, 0);
-            int count = (int) amount + (Math.random() < amount % 1 ? 1 : 0);
-            for (int i = 0; i < count; i++) {
-                Location spot = randomSpot(area, true).add(0, Math.random() * height, 0);
-                spot.getWorld().spawnParticle(Particle.TRAIL, spot, 1, 0.1, 0.1, 0.1, 0, new Particle.Trail(heart, color, flight), true);
-            }
-        });
     }
 
     // ==========================================
@@ -444,7 +429,7 @@ public final class Effects {
         int amount = options.whole("amount", 1, 1, 40);
         double height = options.number("height", 16, 0, 100);
         double size = options.number("size", 4, 0.1, 20);
-        double turn = options.number("turn", 135, -360, 360);
+        double turn = options.number("turn", -135, -360, 360); // 오른쪽 위를 보는 무기 그림의 끝이 아래로 온다
         double deep = options.number("deep", 0.3, -10, 10);
         int drop = options.whole("drop", 6, 1, 100);
         int hold = options.whole("hold", 15, 1, MAX_TIME);
@@ -553,6 +538,17 @@ public final class Effects {
                 double progress = tick < time ? (double) (tick + 1) / time : 1 - (double) (tick - time + 1) / back;
                 if (progress > 0) size.addModifier(new AttributeModifier(key, (scale - 1) * progress, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
             });
+        };
+    }
+
+    private enum Pose { ATTACK, STUN }
+
+    /** 몬스터의 몸짓. ATTACK은 팔을 휘두르거나 물고, STUN은 고개를 떨군다(파괴수만). */
+    private static Effect pose(Options options) {
+        Pose pose = options.choice(Pose.class, "do", Pose.ATTACK);
+        return (caster, area) -> {
+            if (caster instanceof Ravager) caster.playEffect(pose == Pose.ATTACK ? EntityEffect.RAVAGER_ATTACK : EntityEffect.RAVAGER_STUNNED);
+            else if (pose == Pose.ATTACK) caster.swingMainHand();
         };
     }
 }

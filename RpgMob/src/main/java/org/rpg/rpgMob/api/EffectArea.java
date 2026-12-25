@@ -23,6 +23,12 @@ public record EffectArea(Shape shape, Location origin, double range, double angl
         origin.setPitch(0);
     }
 
+    /** 고쳐도 자리는 바뀌지 않는다. */
+    @Override
+    public Location origin() {
+        return origin.clone();
+    }
+
     public static EffectArea circle(Location center, double radius, int ticks) {
         return new EffectArea(Shape.CIRCLE, center, radius, 360, 0, ticks);
     }
