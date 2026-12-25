@@ -1,23 +1,27 @@
-# 다른 세계로 보내는 포털. 위치는 게임 안에서 /퀘스트관리 → 포털에서 서 있는 곳으로 정합니다.
+# 다른 세계로 보내는 포털. 위치는 만들어 둔 아홉 세계 맵에 맞춰져 있습니다.
+# 게임 안에서 /퀘스트관리 → 포털에서 서 있는 곳으로 바꿀 수 있습니다.
 #   to: 가는 세계. 열지 않은 유저는 막힙니다
 #   at: {world: world, x: 0, y: 64, z: 0, radius: 2}
 
 # 시작마을 큰 나무 아래에서 다른 세계로
-midgard_to_alfheim: {to: alfheim}
-midgard_to_nidavellir: {to: nidavellir}
-midgard_to_vanaheim: {to: vanaheim}
-midgard_to_niflheim: {to: niflheim}
-midgard_to_helheim: {to: helheim}
-midgard_to_jotunheim: {to: jotunheim}
-midgard_to_muspelheim: {to: muspelheim}
-midgard_to_asgard: {to: asgard}
+midgard_to_alfheim: {to: alfheim, at: {world: world, x: 20.5, y: 81, z: 94.5, radius: 3}}
+midgard_to_nidavellir: {to: nidavellir, at: {world: world, x: 31.5, y: 81, z: 113.5, radius: 3}}
+midgard_to_vanaheim: {to: vanaheim, at: {world: world, x: 27.5, y: 81, z: 134.5, radius: 3}}
+midgard_to_niflheim: {to: niflheim, at: {world: world, x: 11.5, y: 81, z: 147.5, radius: 3}}
+midgard_to_helheim: {to: helheim, at: {world: world, x: -10.5, y: 81, z: 147.5, radius: 3}}
+midgard_to_jotunheim: {to: jotunheim, at: {world: world, x: -26.5, y: 81, z: 134.5, radius: 3}}
+midgard_to_muspelheim: {to: muspelheim, at: {world: world, x: -30.5, y: 81, z: 113.5, radius: 3}}
+midgard_to_asgard: {to: asgard, at: {world: world, x: -19.5, y: 81, z: 94.5, radius: 3}}
 
 # 다른 세계에서 미드가르드로
-alfheim_to_midgard: {to: midgard}
-nidavellir_to_midgard: {to: midgard}
-vanaheim_to_midgard: {to: midgard}
-niflheim_to_midgard: {to: midgard}
-helheim_to_midgard: {to: midgard}
-jotunheim_to_midgard: {to: midgard}
-muspelheim_to_midgard: {to: midgard}
-asgard_to_midgard: {to: midgard}
+alfheim_to_midgard: {to: midgard, at: {world: world_rpg_alfheim, x: 0.5, y: 68, z: 254.5, radius: 3}}
+nidavellir_to_midgard: {to: midgard, at: {world: world_rpg_nidavellir, x: 0.5, y: 151, z: 74.5, radius: 3}}
+vanaheim_to_midgard: {to: midgard, at: {world: world_rpg_vanaheim, x: -21.5, y: 68, z: 306.5, radius: 3}}
+niflheim_to_midgard: {to: midgard, at: {world: world_rpg_niflheim, x: -13.5, y: 71, z: 378.5, radius: 3}}
+helheim_to_midgard: {to: midgard, at: {world: world_rpg_helheim, x: 0.5, y: 73, z: 334.5, radius: 3}}
+jotunheim_to_midgard: {to: midgard, at: {world: world_rpg_jotunheim, x: 200.5, y: 95, z: 238.5, radius: 3}}
+muspelheim_to_midgard: {to: midgard, at: {world: world_rpg_muspelheim, x: 0.5, y: 77, z: 424.5, radius: 3}}
+asgard_to_midgard: {to: midgard, at: {world: world_rpg_asgard, x: 0.5, y: 125, z: 340.5, radius: 3}}
+
+# 니플헤임 북쪽 끝에서 헬로 내려가는 다리
+niflheim_to_helheim: {to: helheim, at: {world: world_rpg_niflheim, x: 0.5, y: 73, z: -477.5, radius: 3}}
