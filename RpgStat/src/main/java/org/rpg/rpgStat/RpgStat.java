@@ -84,7 +84,8 @@ public final class RpgStat extends JavaPlugin {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             service.regenerate();
             Bukkit.getOnlinePlayers().forEach(service::tickBossRules);
-            if (service.settings().buffActionBar) Bukkit.getOnlinePlayers().forEach(this::showBuffs);
+            // RpgHud가 있으면 거기서 체력바와 함께 그린다
+            if (service.settings().buffActionBar && !Bukkit.getPluginManager().isPluginEnabled("RpgHud")) Bukkit.getOnlinePlayers().forEach(this::showBuffs);
         }, SECOND, SECOND);
         Bukkit.getScheduler().runTaskTimer(this, service::saveDirty, SAVE_TICKS, SAVE_TICKS);
     }

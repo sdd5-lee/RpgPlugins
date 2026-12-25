@@ -17,6 +17,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.persistence.PersistentDataType;
 import org.rpg.rpgDungeon.boss.gimmick.GimmickPlay;
 import org.rpg.rpgDungeon.content.Boss;
 import org.rpg.rpgDungeon.content.Gimmick;
@@ -42,6 +43,8 @@ import java.util.concurrent.ThreadLocalRandom;
 /** 보스와의 싸움. 공격과 스킬을 차례로 쓰고, 정한 체력마다 기믹을 한다. */
 public final class BossFight implements Stage {
 
+    /** 체력바를 여기서 따로 보여 준다는 표시. RpgHud가 같은 체력을 두 번 그리지 않는다. */
+    private static final NamespacedKey OWN_BAR = new NamespacedKey("rpghud", "own_bar");
     private static final int BAR_TICKS = 5;
     private static final int TARGET_TICKS = 10;
     private static final int STAR_TICKS = 5;
@@ -108,6 +111,7 @@ public final class BossFight implements Stage {
     public boolean start() {
         entity = run.spawn(boss.mob(), run.center(), boss.level(), run.settings().healthFor(run.players()) * boss.health());
         if (entity == null) return false;
+        entity.getPersistentDataContainer().set(OWN_BAR, PersistentDataType.BYTE, (byte) 1);
         entity.getWorld().strikeLightningEffect(entity.getLocation());
         run.title("§c" + boss.name(), "", 40);
         run.bar().setColor(BarColor.RED);
@@ -183,7 +187,12 @@ public final class BossFight implements Stage {
     private void updateBar() {
         double percent = percent();
         run.bar().setProgress(Math.clamp(percent / 100, 0, 1));
-        run.bar().setTitle("§c" + boss.name() + " §f" + (int) Math.ceil(percent) + "%" + (stunned > 0 ? " §e쓰러짐 " + Text.seconds(stunned) + "초" : enraged ? " §4발악" : ""));
+        run.bar().setTitle("§c" + boss.name() + " §f" + (int) Math.ceil(percent) + "% §7" + number(entity.getHealth()) + "/" + number(maxHealth())
+                + (stunned > 0 ? " §e쓰러짐 " + Text.seconds(stunned) + "초" : enraged ? " §4발악" : ""));
+    }
+
+    private static String number(double health) {
+        return String.format("%,d", (long) Math.ceil(health));
     }
 
     private double percent() {

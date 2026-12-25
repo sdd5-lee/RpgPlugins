@@ -92,6 +92,9 @@ public interface RpgStatApi {
 
     List<BuffView> getBuffs(LivingEntity target);
 
+    /** 보호막이 앞으로 대신 받을 수 있는 피해. 보호막이 없으면 0. */
+    double getShield(LivingEntity target);
+
     /** 침묵이나 기절 상태면 false. 스킬을 쓰기 전에 확인한다. */
     boolean canUseSkill(LivingEntity entity);
 

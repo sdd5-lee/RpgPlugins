@@ -1,0 +1,23 @@
+name: RpgHud
+version: '${version}'
+main: org.rpg.rpgHud.RpgHud
+api-version: '1.21'
+depend: [RpgStat, RpgCore]
+softdepend: [RpgMob]
+
+commands:
+  리소스팩:
+    description: "체력바와 버프 그림이 든 리소스팩을 다시 받습니다."
+    usage: "/리소스팩"
+    permission: rpghud.use
+  화면관리:
+    description: "체력바, 버프 표시, 리소스팩을 관리합니다."
+    usage: "/화면관리 <확인|설정|다시만들기>"
+    permission: rpghud.admin
+permissions:
+  rpghud.use:
+    description: "리소스팩을 다시 받을 수 있는 권한입니다."
+    default: true
+  rpghud.admin:
+    description: "RpgHud의 관리자 명령어를 쓸 수 있는 권한입니다."
+    default: op

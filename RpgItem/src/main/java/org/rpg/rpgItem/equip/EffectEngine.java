@@ -1,7 +1,5 @@
 package org.rpg.rpgItem.equip;
 
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -30,6 +28,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.rpg.rpgCore.api.ActionBar;
 import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.EquipSlot;
@@ -198,7 +197,7 @@ public final class EffectEngine implements Listener {
 
     /** 좌클릭은 공격할 때마다 누르므로 알리지 않는다. */
     private static void notice(Player player, Trigger trigger, String text) {
-        if (trigger != Trigger.LEFT_CLICK) player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacy("§c" + text));
+        if (trigger != Trigger.LEFT_CLICK) ActionBar.send(player, "§c" + text);
     }
 
     /** 바라보는 곳에 있는 적이나 유저. 벽에 가리면 null. */
