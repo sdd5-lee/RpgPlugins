@@ -30,6 +30,8 @@ public final class ItemFactory {
     private static final NamespacedKey ID = new NamespacedKey("rpgitem", "id");
     private static final NamespacedKey OPTIONS = new NamespacedKey("rpgitem", "options");
     private static final NamespacedKey RUNES = new NamespacedKey("rpgitem", "runes");
+    /** 거래할 수 없게 묶은 장비. */
+    private static final NamespacedKey BOUND = new NamespacedKey("rpgitem", "bound");
     /** 설명에서 RpgItem이 쓴 줄 수. 그 아래에는 UtilityCore가 쓴 인챈트 설명이 있다. */
     private static final NamespacedKey LORE_LINES = new NamespacedKey("rpgitem", "lore_lines");
     private static final NamespacedKey TEXT_HASH = new NamespacedKey("rpgitem", "text_hash");
@@ -156,6 +158,14 @@ public final class ItemFactory {
         return def(item) instanceof ItemDef.Equipment equipment ? equipment : null;
     }
 
+    public boolean isBound(ItemStack item) {
+        return id(item) != null && isBound(item.getItemMeta());
+    }
+
+    private static boolean isBound(ItemMeta meta) {
+        return meta.getPersistentDataContainer().has(BOUND, PersistentDataType.BOOLEAN);
+    }
+
     public ItemData data(ItemStack item) {
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         return ItemData.parse(pdc.get(OPTIONS, PersistentDataType.STRING), pdc.get(RUNES, PersistentDataType.STRING));
@@ -174,6 +184,16 @@ public final class ItemFactory {
     }
 
     // ---- 고치기 ----
+
+    /** 거래할 수 없게 묶는다. 설정이 아니라 아이템 하나에 남으므로, 이름이 같은 다른 장비는 그대로 거래할 수 있다. */
+    public void bind(ItemStack item) {
+        ItemDef.Equipment def = equipment(item);
+        if (def == null) return;
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(BOUND, PersistentDataType.BOOLEAN, true);
+        writeText(meta, def, data(item));
+        item.setItemMeta(meta);
+    }
 
     public void setRunes(ItemStack item, List<String> runes) {
         ItemDef def = def(item);
@@ -208,6 +228,7 @@ public final class ItemFactory {
         Look look = Look.of(def);
         String name = ItemText.name(content.get(), def);
         List<String> lines = ItemText.lore(content.get(), def, data);
+        if (isBound(meta)) lines.addFirst("§c거래 불가 §7· 팔거나 버릴 수 없음");
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         int hash = Objects.hash(name, lines, look);
         Integer written = pdc.get(TEXT_HASH, PersistentDataType.INTEGER);

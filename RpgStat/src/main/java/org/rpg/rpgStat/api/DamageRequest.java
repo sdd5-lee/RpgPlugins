@@ -13,6 +13,11 @@ package org.rpg.rpgStat.api;
 public record DamageRequest(DamageKind kind, double coefficient, double fixedAttack, boolean canCrit,
                             boolean triggerEffects, boolean ignoreDefense) {
 
+    /** 실제로 쓸 피해 종류. 정하지 않았으면 높은 쪽. */
+    public DamageKind kindFor(StatSnapshot stats) {
+        return kind != null ? kind : DamageKind.higher(stats);
+    }
+
     /** 스킬 한 번. 치명타와 흡혈이 발동하고, 무기 인챈트는 발동하지 않는다. */
     public static DamageRequest skill(DamageKind kind, double coefficient) {
         return new DamageRequest(kind, coefficient, -1, true, true, false);

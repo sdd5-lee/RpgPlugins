@@ -56,14 +56,29 @@ public final class SkillFiles {
     /**
      * 플러그인이 켜질 때 스킬의 목록만 읽어 둔다.
      *
-     * @throws IOException 스킬 폴더를 읽지 못하면
+     * @param defaultLevels 기본 스킬의 배우는 레벨. 배우는 레벨이 없던 때의 파일에 채워 넣는다
+     * @throws IOException  스킬 폴더를 읽지 못하면
      */
-    public void open() throws IOException {
+    public void open(Map<String, Integer> defaultLevels) throws IOException {
         config = core.openConfig(plugin.getDataFolder().toPath().resolve("config.yml"), this::readConfig);
         Map<String, ConfigurationSection> files = new LinkedHashMap<>();
-        for (Path path : SkillRegistry.files(folder)) files.put(name(path), core.openConfig(path, (yaml, problems) -> () -> { }).get());
+        for (Path path : SkillRegistry.files(folder)) {
+            ConfigFile file = core.openConfig(path, (yaml, problems) -> () -> { });
+            fillLevels(name(path), file, defaultLevels);
+            files.put(name(path), file.get());
+        }
         Settings settings = new Settings(config.get(), ignored -> { });
         service.start(settings, SkillRegistry.read(files, settings.defaultMaxLevel, settings.defaultTier, (file, problem) -> { }));
+    }
+
+    /** 배우는 레벨이 하나도 없는 파일만 채운다. 관리자가 고친 레벨은 건드리지 않는다. */
+    private void fillLevels(String name, ConfigFile file, Map<String, Integer> defaultLevels) {
+        Set<String> ids = file.get().getKeys(false);
+        if (ids.stream().anyMatch(id -> file.get().contains(id + ".level"))) return;
+        List<String> missing = ids.stream().filter(defaultLevels::containsKey).toList();
+        if (missing.isEmpty()) return;
+        file.change(yaml -> missing.forEach(id -> yaml.set(id + ".level", defaultLevels.get(id))));
+        plugin.getLogger().info(name + "의 스킬 " + missing.size() + "개에 배우는 레벨을 넣었습니다.");
     }
 
     /**
@@ -184,9 +199,10 @@ public final class SkillFiles {
                 // 줄이면 유저가 쓴 포인트가 바로 사라지므로 잘못 눌러서는 바뀌지 않게 한다
                 Fields.typed("points-per-level", "레벨마다 스킬 포인트", 2, 0, 1000, "줄이면 이미 더 많이 쓴 유저는 모두 되돌아갑니다."),
                 Fields.integer("default-max-level", "스킬의 최고 레벨", 20, 1, 1000, "최고 레벨을 따로 정하지 않은 스킬에 씁니다."),
+                Fields.integer("preview-count", "미리 보여 줄 다음 스킬", 3, 0, 1000, "스킬 창에 나오는, 아직 배우지 않은 스킬의 수입니다."),
                 Fields.integer("tier-2-level", "버프가 II단계가 되는 레벨", 10, 2, 1000),
                 Fields.integer("tier-3-level", "버프가 III단계가 되는 레벨", 20, 2, 1000),
-                Fields.toggle("combat-lock", "전투 중 장착 바꾸기 막기", true),
+                Fields.toggle("combat-lock", "전투 중 스킬 바꾸기 막기", true),
                 Fields.areas("respec-areas", "포인트를 되돌리는 마을 구역", "없으면 전투 중만 아니면 어디서나 됩니다."),
                 Fields.materials("weapon-items", "스킬이 나가는 바닐라 무기", "직업 플러그인이 있으면 직업 무기를 대신 봅니다.", "*_SWORD처럼 적으면 끝이 같은 것을 모두 씁니다."));
     }

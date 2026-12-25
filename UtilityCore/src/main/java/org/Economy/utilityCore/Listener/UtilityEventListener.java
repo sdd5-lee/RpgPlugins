@@ -26,6 +26,8 @@ public class UtilityEventListener implements Listener {
     // ==========================================
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
+        // 인벤토리 세이브가 켜져 있으면 쓸 필요가 없다. RpgCore가 먼저(LOWEST) 정한다
+        if (event.getKeepInventory()) return;
         Player player = event.getEntity();
         boolean hasProtectTicket = false;
 

@@ -31,6 +31,11 @@ public interface NamedItems {
         }
 
         @Override
+        public boolean isBound(ItemStack item) {
+            return false;
+        }
+
+        @Override
         public String refusal(String id) {
             return "지금은 거래할 수 없는 상품입니다.";
         }
@@ -59,6 +64,9 @@ public interface NamedItems {
 
     /** 하나마다 옵션이 다른 장비인지. */
     boolean isEquipment(String id);
+
+    /** 유저가 상점에 팔 수 없게 묶인 장비인지. */
+    boolean isBound(ItemStack item);
 
     /** 상점이 유저에게 팔 수 없는 이유. 팔 수 있으면 null. */
     String refusal(String id);

@@ -34,6 +34,8 @@ public final class Settings {
     public final int defaultMaxLevel;
     public final LevelValue defaultTier;
     final boolean combatLock;
+    /** 스킬 창에 미리 보여 주는, 아직 배우지 않은 스킬의 수. */
+    final int previewCount;
     private final List<Area> respecAreas = new ArrayList<>();
     private final List<String> weaponPatterns;
 
@@ -45,6 +47,7 @@ public final class Settings {
         tiers.put(config.getInt("tier-2-level", 10), 2.0);
         tiers.put(config.getInt("tier-3-level", 20), 3.0);
         defaultTier = LevelValue.steps(tiers);
+        previewCount = Math.max(0, config.getInt("preview-count", 3));
         combatLock = config.getBoolean("combat-lock", true);
         weaponPatterns = config.getStringList("weapon-items").stream().map(name -> name.toUpperCase(Locale.ROOT)).toList();
         for (Map<?, ?> raw : config.getMapList("respec-areas")) {

@@ -25,6 +25,7 @@ import org.rpg.rpgItem.equip.EffectEngine;
 import org.rpg.rpgItem.equip.EquipmentTracker;
 import org.rpg.rpgItem.gui.ItemSettings;
 import org.rpg.rpgItem.gui.Menus;
+import org.rpg.rpgItem.item.BoundGuard;
 import org.rpg.rpgItem.item.ItemFactory;
 import org.rpg.rpgItem.item.RpgItemSource;
 import org.rpg.rpgItem.item.VanillaGuard;
@@ -92,6 +93,7 @@ public final class RpgItem extends JavaPlugin {
         getServer().getPluginManager().registerEvents(tracker, this);
         getServer().getPluginManager().registerEvents(effects, this);
         getServer().getPluginManager().registerEvents(new VanillaGuard(items), this);
+        getServer().getPluginManager().registerEvents(new BoundGuard(items, core), this);
 
         MenuCommand menuCommand = new MenuCommand(menus);
         register("제작", menuCommand);

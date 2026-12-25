@@ -7,7 +7,7 @@ softdepend: [MythicMobs, RpgItem, TeamPlugin]
 
 commands:
   스킬:
-    description: "스킬을 보고, 장착하고, 강화합니다."
+    description: "스킬을 보고, 등록하고, 강화합니다."
     usage: "/스킬"
     permission: rpgskill.use
   스킬관리:

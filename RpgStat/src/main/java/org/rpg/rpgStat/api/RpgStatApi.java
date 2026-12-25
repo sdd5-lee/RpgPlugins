@@ -118,6 +118,13 @@ public interface RpgStatApi {
     /** 공격자의 스탯으로 피해를 준다. 무적 시간의 영향을 받지 않는다. 적용되지 않으면 false. */
     boolean dealDamage(LivingEntity attacker, LivingEntity target, DamageRequest request);
 
+    /**
+     * {@link #dealDamage}로 줄 피해를 미리 계산한다. 공격자의 지금 스탯과 버프까지 넣고, 대상의 방어력과 효과는 뺀 값이다.
+     *
+     * @param critical 치명타가 났을 때의 피해를 구할지
+     */
+    double estimateDamage(LivingEntity attacker, DamageRequest request, boolean critical);
+
     /** 유저가 쏜 투사체의 공격력. 쏜 순간의 스탯과 활을 당긴 정도가 들어 있다. 알 수 없으면 0. */
     double getShotAttack(Projectile projectile);
 
