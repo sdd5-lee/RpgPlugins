@@ -1,0 +1,127 @@
+# 인물. 항목 이름은 FancyNpcs의 NPC 이름과 같고, 영문과 숫자만 씁니다.
+# NPC는 게임 안에서 /퀘스트관리 인물 <이름> 으로 서 있는 곳에 세웁니다. 스킨은 FancyNpcs의 /npc skin 으로 정합니다.
+#   name: 대화에 보일 이름
+#   talk: 퀘스트가 없을 때의 대화. 위에서부터 conditions가 맞는 첫 대화를 합니다
+#     actions: 대화가 끝날 때마다 하는 일. codex(도감 열기), world(세계 열기), faction-menu(종족 고르기), message, command만 됩니다
+#   visible: 만족하는 유저에게만 보입니다. 바꾼 뒤에는 NPC를 다시 세웁니다
+# 대사: "@ "로 시작하면 이름 없이 나오는 설명, "@인물 대사"는 다른 인물의 대사, {player}는 유저 이름
+
+halvar:
+  name: 할바르
+  talk:
+    - conditions:
+        - {type: ending, ending: hero}
+      lines:
+        - "@ 할바르가 당신 뒤에 선 사람을 한참 바라본다."
+        - "그 도끼... 너였구나. 줄곧 곁에 있었던 게."
+        - "어서 와, {player}. 이제 정말 끝났어."
+    - lines:
+        - "앞산에 갈 때는 뒤를 조심해. 늑대는 혼자 다니지 않거든."
+
+# 변장한 오딘이다. 정체가 드러나기 전까지 노인으로 보인다
+odin:
+  name: 노인
+  talk:
+    - lines:
+        - "서두를 것 없네. 길은 준비된 사람에게 열리는 법이지."
+
+# 세계 하나를 완성할 때마다 잠깐 나타난다
+stranger:
+  name: 낯선 전사
+  visible:
+    - {type: quest, quest: stranger_midgard, state: active}
+
+freyr:
+  name: 프레이르
+
+njord:
+  name: 냐르드
+  talk:
+    - conditions:
+        - {type: faction, not: true}
+      lines:
+        - "이 나루터에서는 어느 종족도 칼을 뽑지 않는다. 그게 내 규칙이지."
+        - "밖은 달라. 네 종족 중 하나의 편에 서지 않으면 어느 길도 갈 수 없을 거다."
+        - "한 번 고르면 바꿀 수 없다. 잘 생각해라."
+      actions:
+        - {type: faction-menu}
+    - lines:
+        - "편을 정했으면 끝까지 가 봐라. 배는 언제든 여기 있다."
+
+freyja:
+  name: 프레이야
+
+hermod:
+  name: 헤르모드
+
+hel:
+  name: 헬
+
+thor:
+  name: 토르
+
+heimdall:
+  name: 헤임달
+
+# 고른 종족의 몬스터와 왕은 싸울 수 없으므로, 그 종족의 마을에서 대화하면 도감이 열린다
+goblin_villager:
+  name: 고블린 마을 사람
+  talk:
+    - conditions:
+        - {type: faction, faction: goblin}
+      lines:
+        - "우리 편이라며? 그럼 우리 이야기를 들려줄게."
+      actions:
+        - {type: codex, entry: goblin_blade}
+        - {type: codex, entry: goblin_bomber}
+        - {type: codex, entry: goblin_wolf_rider}
+        - {type: codex, entry: goblin_shaman}
+        - {type: codex, entry: goblin_king}
+    - lines:
+        - "남의 편과는 할 말 없어."
+
+orc_villager:
+  name: 오크 마을 사람
+  talk:
+    - conditions:
+        - {type: faction, faction: orc}
+      lines:
+        - "깃발 아래 선 자는 형제다. 우리 전사들을 소개하지."
+      actions:
+        - {type: codex, entry: orc_warrior}
+        - {type: codex, entry: orc_axe_thrower}
+        - {type: codex, entry: orc_shieldbearer}
+        - {type: codex, entry: orc_champion}
+        - {type: codex, entry: orc_king}
+    - lines:
+        - "우리 깃발 아래 서지 않은 자다. 돌아가라."
+
+troll_villager:
+  name: 트롤 마을 사람
+  talk:
+    - conditions:
+        - {type: faction, faction: troll}
+      lines:
+        - "해가 지면 이야기하자. 우리는 낮을 좋아하지 않는다."
+      actions:
+        - {type: codex, entry: troll_hunter}
+        - {type: codex, entry: swamp_troll}
+        - {type: codex, entry: old_troll}
+        - {type: codex, entry: troll_king}
+    - lines:
+        - "늪에서 나가라."
+
+ogre_villager:
+  name: 오거 마을 사람
+  talk:
+    - conditions:
+        - {type: faction, faction: ogre}
+      lines:
+        - "먹을 것을 나누는 사이면 식구다. 앉아라."
+      actions:
+        - {type: codex, entry: ogre_crusher}
+        - {type: codex, entry: ogre_rock_thrower}
+        - {type: codex, entry: ogre_gatekeeper}
+        - {type: codex, entry: ogre_king}
+    - lines:
+        - "배고프다. 가라."

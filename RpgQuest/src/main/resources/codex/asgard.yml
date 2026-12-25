@@ -1,0 +1,29 @@
+# 아스가르드의 도감. 형식은 codex/midgard.yml 위에 적혀 있습니다.
+
+sound_of_grass:
+  group: asgard
+  kind: story
+  name: 풀이 자라는 소리
+  open: npc
+  target: heimdall
+  text:
+    - "헤임달은 새보다 적게 자고, 풀이 자라는 소리와 양털이 자라는 소리를 듣는다."
+
+wall_builder:
+  group: asgard
+  kind: story
+  name: 성벽을 쌓은 거인
+  open: place
+  target: asgard_wall
+  text:
+    - "성벽을 쌓던 거인의 말을 로키가 암말로 변해 꾀어냈다."
+    - "그렇게 태어난 것이 여덟 다리의 슬레이프니르다."
+
+day_in_valhalla:
+  group: asgard
+  kind: story
+  name: 발할라의 하루
+  open: place
+  target: valhalla_gate
+  text:
+    - "에인헤랴르는 날마다 싸우다 쓰러지고, 저녁이면 일어나 다시 먹을 수 있는 멧돼지 고기로 잔치를 한다."

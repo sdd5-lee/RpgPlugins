@@ -1,0 +1,23 @@
+# 다른 세계로 보내는 포털. 위치는 게임 안에서 /퀘스트관리 → 포털에서 서 있는 곳으로 정합니다.
+#   to: 가는 세계. 열지 않은 유저는 막힙니다
+#   at: {world: world, x: 0, y: 64, z: 0, radius: 2}
+
+# 시작마을 큰 나무 아래에서 다른 세계로
+midgard_to_alfheim: {to: alfheim}
+midgard_to_nidavellir: {to: nidavellir}
+midgard_to_vanaheim: {to: vanaheim}
+midgard_to_niflheim: {to: niflheim}
+midgard_to_helheim: {to: helheim}
+midgard_to_jotunheim: {to: jotunheim}
+midgard_to_muspelheim: {to: muspelheim}
+midgard_to_asgard: {to: asgard}
+
+# 다른 세계에서 미드가르드로
+alfheim_to_midgard: {to: midgard}
+nidavellir_to_midgard: {to: midgard}
+vanaheim_to_midgard: {to: midgard}
+niflheim_to_midgard: {to: midgard}
+helheim_to_midgard: {to: midgard}
+jotunheim_to_midgard: {to: midgard}
+muspelheim_to_midgard: {to: midgard}
+asgard_to_midgard: {to: midgard}

@@ -1,0 +1,89 @@
+# 이야기 속의 세계. 구역과 도착하는 곳은 맵을 만든 뒤 게임 안에서 /퀘스트관리 → 세계에서 정합니다.
+#   levels: 화면에 보일 레벨
+#   open: true면 처음부터 열려 있습니다. 아니면 퀘스트의 보상 {type: world, world: 이름} 으로 엽니다
+#   ember: true면 불씨가 있습니다
+#   areas: 이 세계의 구역. 열지 않은 유저는 들어올 수 없습니다
+#   arrival: 포털로 도착하는 곳 {world: world, x: 0, y: 64, z: 0, yaw: 0, pitch: 0}
+#   complete: 세계 완성의 조건. 들어가는 것은 늘 필요하고, monsters는 모든 몬스터, boss는 보스 하나입니다
+#             몬스터와 보스는 이 세계에 연결된 도감 묶음의 것이고, 고른 종족의 것은 뺍니다
+
+midgard:
+  name: 미드가르드
+  icon: GRASS_BLOCK
+  levels: 1~30
+  open: true
+  ember: true
+  areas:
+    - {world: world, from: [-30000000, -64, -30000000], to: [30000000, 320, 30000000]}
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+alfheim:
+  name: 알브헤임
+  icon: PINK_PETALS
+  levels: 20~40
+  ember: true
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+nidavellir:
+  name: 니다벨리르
+  icon: RAW_IRON
+  levels: 30~50
+  ember: true
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+vanaheim:
+  name: 바나헤임
+  icon: OAK_BOAT
+  levels: 20~75
+  ember: true
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+niflheim:
+  name: 니플헤임
+  icon: BLUE_ICE
+  levels: 15~70
+  ember: true
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+helheim:
+  name: 헬
+  icon: SOUL_LANTERN
+  levels: 60~70
+  ember: true
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+jotunheim:
+  name: 요툰헤임
+  icon: SNOW_BLOCK
+  levels: 70~85
+  ember: true
+  complete: {monsters: true, boss: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+muspelheim:
+  name: 무스펠헤임
+  icon: MAGMA_BLOCK
+  levels: 80~99
+  ember: true
+  complete: {monsters: true}
+  complete-rewards:
+    - {type: stat-points, amount: 5}
+
+asgard:
+  name: 아스가르드
+  icon: GOLD_BLOCK
+  complete-rewards:
+    - {type: stat-points, amount: 5}

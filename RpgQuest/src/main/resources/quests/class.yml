@@ -1,0 +1,166 @@
+# 전직 퀘스트. /퀘스트 창에서 받고 끝냅니다. 인물에게 맡기려면 giver를 바꿉니다.
+# 끝내면 RpgClass의 전직 조건 "quest:advance-<직업>-2", "quest:advance-<직업>-3"이 채워지므로 항목 이름을 바꾸지 않습니다.
+# 3차 전직의 몬스터는 니플헤임이 아직 없어서 레벨로만 정했습니다.
+
+advance-warrior-2:
+  name: "2차 전직: 울프헤딘"
+  kind: class
+  level: 30
+  giver: menu
+  conditions:
+    - {type: class, class: warrior}
+  description:
+    - "울프헤딘은 늑대 가죽을 쓰고 싸운 전사다."
+    - "가죽을 모으고 무덤의 파수병을 쓰러뜨려 자격을 보인다."
+  objectives:
+    - {type: item, item: "rpgitem:tough_strap", amount: 20}
+    - {type: kill, mobs: [draugr_sentinel], amount: 2}
+  rewards:
+    - {type: exp, amount: 2400}
+
+advance-warrior-3:
+  name: "3차 전직: 베르세르크"
+  kind: class
+  level: 60
+  after: [advance-warrior-2]
+  giver: menu
+  conditions:
+    - {type: class, class: warrior}
+  description:
+    - "베르세르크는 광기에 몸을 맡기고 싸운 전사다."
+    - "강한 적 사이에서 멈추지 않고 싸운다."
+  objectives:
+    - {type: kill, min-level: 55, amount: 80}
+  rewards:
+    - {type: exp, amount: 9000}
+
+advance-archer-2:
+  name: "2차 전직: 설원 사냥꾼"
+  kind: class
+  level: 30
+  giver: menu
+  conditions:
+    - {type: class, class: archer}
+  description:
+    - "설원의 사냥꾼은 먼저 상대의 활을 읽는다."
+    - "활을 쓰는 도적과 무덤의 파수병을 사냥한다."
+  objectives:
+    - {type: kill, mobs: [bandit_hunter], amount: 30}
+    - {type: kill, mobs: [draugr_sentinel], amount: 2}
+  rewards:
+    - {type: exp, amount: 2400}
+
+advance-archer-3:
+  name: "3차 전직: 스카디의 추적자"
+  kind: class
+  level: 60
+  after: [advance-archer-2]
+  giver: menu
+  conditions:
+    - {type: class, class: archer}
+  description:
+    - "스카디는 겨울과 사냥의 여신이다."
+    - "눈밭에서도 놓치지 않는 눈으로 강한 사냥감을 쫓는다."
+  objectives:
+    - {type: kill, min-level: 55, amount: 60}
+    - {type: kill, min-level: 55, elite: true, amount: 2}
+  rewards:
+    - {type: exp, amount: 9000}
+
+advance-mage-2:
+  name: "2차 전직: 룬술사"
+  kind: class
+  level: 30
+  giver: menu
+  conditions:
+    - {type: class, class: mage}
+  description:
+    - "룬술사는 돌에 새긴 글자에서 힘을 읽는다."
+    - "룬을 바치고 무덤의 파수병을 쓰러뜨려 글자의 뜻을 배운다."
+  objectives:
+    - {type: item, item: "rpgitem:uruz_1", amount: 3}
+    - {type: kill, mobs: [draugr_sentinel], amount: 2}
+  rewards:
+    - {type: exp, amount: 2400}
+
+advance-mage-3:
+  name: "3차 전직: 세이드술사"
+  kind: class
+  level: 60
+  after: [advance-mage-2]
+  giver: menu
+  conditions:
+    - {type: class, class: mage}
+  description:
+    - "세이드는 운명을 다루는 북유럽의 주술이다."
+    - "강한 적과 싸우며 더 깊은 룬을 바친다."
+  objectives:
+    - {type: kill, min-level: 55, amount: 60}
+    - {type: item, item: "rpgitem:uruz_3", amount: 1}
+  rewards:
+    - {type: exp, amount: 9000}
+
+advance-guardian-2:
+  name: "2차 전직: 방패지기"
+  kind: class
+  level: 30
+  giver: menu
+  conditions:
+    - {type: class, class: guardian}
+  description:
+    - "방패지기는 물러서지 않는 사람에게 붙는 이름이다."
+    - "단단한 트롤과 무덤의 파수병을 정면에서 받아 낸다."
+  objectives:
+    - {type: kill, mobs: [moss_troll], amount: 30}
+    - {type: kill, mobs: [draugr_sentinel], amount: 2}
+  rewards:
+    - {type: exp, amount: 2400}
+
+advance-guardian-3:
+  name: "3차 전직: 비프로스트의 파수꾼"
+  kind: class
+  level: 60
+  after: [advance-guardian-2]
+  giver: menu
+  conditions:
+    - {type: class, class: guardian}
+  description:
+    - "비프로스트는 헤임달이 지키는 무지개다리다."
+    - "가장 강한 적들을 막아서서 다리를 맡을 자격을 보인다."
+  objectives:
+    - {type: kill, min-level: 55, elite: true, amount: 4}
+  rewards:
+    - {type: exp, amount: 9000}
+
+advance-priest-2:
+  name: "2차 전직: 고디"
+  kind: class
+  level: 30
+  giver: menu
+  conditions:
+    - {type: class, class: priest}
+  description:
+    - "고디는 옛 북유럽에서 제사를 맡은 사람이다."
+    - "잠들지 못한 전사들을 다시 눕히고 무덤의 파수병을 돌려보낸다."
+  objectives:
+    - {type: kill, mobs: [risen_warrior], amount: 30}
+    - {type: kill, mobs: [draugr_sentinel], amount: 2}
+  rewards:
+    - {type: exp, amount: 2400}
+
+advance-priest-3:
+  name: "3차 전직: 에이르의 손길"
+  kind: class
+  level: 60
+  after: [advance-priest-2]
+  giver: menu
+  conditions:
+    - {type: class, class: priest}
+  description:
+    - "에이르는 치유의 여신이다."
+    - "강한 적 앞에서도 동료를 지켜 낸 손에 여신의 이름이 붙는다."
+  objectives:
+    - {type: kill, min-level: 55, amount: 60}
+    - {type: kill, min-level: 55, elite: true, amount: 2}
+  rewards:
+    - {type: exp, amount: 9000}
