@@ -165,7 +165,9 @@ public class ShopManager {
                     }
 
                     ItemStack item = Base64Util.itemStackFromBase64(base64);
-                    if (item != null) {
+                    if (item == null) {
+                        plugin.getLogger().warning(shopId + " 상점의 " + slot + "번 칸 상품 '" + itemName + "'을(를) 읽지 못해 진열하지 않았습니다. shop.yml에는 그대로 남아 있습니다.");
+                    } else {
                         inv.setItem(slot, applyShopLore(item, buyPrice, sellPrice, stock, salesLimit));
                         ShopItemData data = new ShopItemData(itemName, base64, buyPrice, sellPrice, stock, salesLimit);
                         data.setLinkConfig(linkedItemName, linkedAmount);
