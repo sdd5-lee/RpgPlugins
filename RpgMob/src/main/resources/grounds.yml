@@ -13,9 +13,9 @@ front_hill:
   area: {world: world, from: [-70, -64, -200], to: [70, 320, -88]}
   max-mobs: {base: 36, per-player: 0, limit: 36}
   spots:
-    1: {place: {world: world, x: -25.5, y: 75, z: -111.5}, level: [1, 3], mobs: {hungry_wolf: 3, forest_bandit: 3}, per-player: 2}
-    2: {place: {world: world, x: 30.5, y: 77, z: -135.5}, level: [3, 7], mobs: {hungry_wolf: 4, forest_bandit: 4}, per-player: 2}
-    3: {place: {world: world, x: -33.5, y: 83, z: -169.5}, level: [7, 10], mobs: {hungry_wolf: 5, forest_bandit: 5}, per-player: 2}
+    1: {place: {world: world, x: -25.5, y: 75, z: -111.5}, level: [1, 3], mobs: {hungry_wolf: 2, forest_bandit: 2}, per-player: 2}
+    2: {place: {world: world, x: 30.5, y: 77, z: -135.5}, level: [3, 7], mobs: {hungry_wolf: 3, forest_bandit: 3}, per-player: 2}
+    3: {place: {world: world, x: -33.5, y: 83, z: -169.5}, level: [7, 10], mobs: {hungry_wolf: 4, forest_bandit: 4}, per-player: 2}
   drops:
     - {item: "rpgitem:tough_strap", chance: 30, amount: 1, luck: amount}
     - {item: "rpgitem:uruz_1", chance: 3, amount: 1, luck: chance}
