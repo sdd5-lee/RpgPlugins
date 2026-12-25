@@ -14,13 +14,18 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.function.Predicate;
+
 public class UtilityEventListener implements Listener {
 
     private final JavaPlugin plugin;
     private final NamespacedKey protectKey;
     private final NamespacedKey returnKey;
+    /** 보스전처럼 이동이 금지된 때를 알려 준다. RpgStat이 없으면 항상 이동할 수 있다. */
+    private final Predicate<Player> canTravel;
 
-    public UtilityEventListener(JavaPlugin plugin) {
+    public UtilityEventListener(JavaPlugin plugin, Predicate<Player> canTravel) {
+        this.canTravel = canTravel;
         this.plugin = plugin;
         this.protectKey = new NamespacedKey(plugin, "protect_ticket");
         this.returnKey = new NamespacedKey(plugin, "return_ticket");
@@ -101,6 +106,11 @@ public class UtilityEventListener implements Listener {
             if (item != null && item.hasItemMeta()) {
                 if (item.getItemMeta().getPersistentDataContainer().has(returnKey, org.bukkit.persistence.PersistentDataType.STRING)) {
                     event.setCancelled(true); // 블록 설치나 상호작용 등 기본 이벤트 취소
+
+                    if (!canTravel.test(player)) {
+                        player.sendMessage("§c[보스전] 지금은 이동할 수 없습니다.");
+                        return;
+                    }
 
                     // 좌표가 설정되어 있는지 확인
                     if (!plugin.getConfig().contains("return_spawn.world")) {

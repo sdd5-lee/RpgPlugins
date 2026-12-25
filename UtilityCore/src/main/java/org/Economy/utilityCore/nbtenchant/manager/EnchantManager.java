@@ -84,7 +84,7 @@ public class EnchantManager {
 
         register("거인의생명력", 5, "giant_vitality", "방어구", "부위마다 레벨당 최대 체력 +1%");
         register("철갑", 5, "iron_armor", "방어구", "부위마다 레벨당 방어력 +1%");
-        register("상위보호", 5, "adv_protection", "방어구", "부위마다 레벨당 방어력 +2%");
+        register("상위보호", 5, "adv_protection", "방어구", "부위마다 레벨당 방어력과 마법 방어력 +2%");
         register("바람의걸음", 3, "wind_step", "방어구", "부위마다 레벨당 이동 속도 +2%");
         register("재생의기운", 3, "regeneration", "방어구", "흉갑 착용 시 지속적인 재생 효과 부여");
         register("기다란팔", 3, "long_reach", "방어구", "블록 상호작용 사거리 연장 (레벨당 +1.0블록)");

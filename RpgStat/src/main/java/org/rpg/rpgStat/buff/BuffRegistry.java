@@ -1,6 +1,7 @@
 package org.rpg.rpgStat.buff;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.Stat;
 import org.rpg.rpgStat.api.StatModifier;
 
@@ -36,12 +37,12 @@ public final class BuffRegistry {
         }
     }
 
-    /** id나 표시 이름으로 찾는다. 없으면 null. */
+    /** id나 표시 이름으로 찾는다. 명령어에서 쓸 수 있게 이름의 띄어쓰기는 무시한다. 없으면 null. */
     public BuffDefinition find(String text) {
         BuffDefinition byId = definitions.get(text);
         if (byId != null) return byId;
         for (BuffDefinition definition : definitions.values()) {
-            if (definition.name().equals(text)) return definition;
+            if (definition.commandName().equals(text.replace(" ", ""))) return definition;
         }
         return null;
     }
@@ -63,7 +64,9 @@ public final class BuffRegistry {
         if (section.isConfigurationSection("periodic")) {
             double interval = section.getDouble("periodic.interval", 1);
             if (interval <= 0) throw new IllegalArgumentException("periodic.interval은 0보다 커야 합니다");
-            periodic = new BuffDefinition.Periodic(Math.max(1, (int) Math.round(interval * 20)),
+            DamageKind kind = DamageKind.find(section.getString("periodic.kind", "physical"));
+            if (kind == null) throw new IllegalArgumentException("periodic.kind는 physical이나 magic이어야 합니다");
+            periodic = new BuffDefinition.Periodic(Math.max(1, (int) Math.round(interval * 20)), kind,
                     optional(section, "periodic.damage"), optional(section, "periodic.heal"),
                     section.getDouble("periodic.moving", 1));
         }
@@ -73,23 +76,33 @@ public final class BuffRegistry {
             restrictions.add(BuffDefinition.Restriction.valueOf(name.toUpperCase(Locale.ROOT)));
         }
 
-        double[] duration = tiers(section.get("duration"), "duration");
+        boolean persistent = section.getBoolean("persistent");
+        // 풀어 줄 때까지 유지하는 효과는 시간이 줄지 않으므로 0보다 크기만 하면 된다
+        double[] duration = tiers(persistent ? Integer.valueOf(1) : section.get("duration"), "duration");
         for (double seconds : duration) {
             if (seconds <= 0) throw new IllegalArgumentException("duration은 0보다 커야 합니다");
         }
+        BuffDefinition.BossRules bossRules = new BuffDefinition.BossRules(persistent, section.getString("description", ""),
+                optional(section, "consumable-healing"),
+                section.isSet("potion-limit") ? tiers(section.get("potion-limit"), "potion-limit") : null,
+                section.getBoolean("darkness"), optional(section, "outside-damage"),
+                new HashSet<>(section.getStringList("blocked-skills")));
         return new BuffDefinition(id, section.getString("name", id), section.getBoolean("harmful"),
                 new HashSet<>(section.getStringList("tags")), duration, stats, periodic,
                 optional(section, "damage-dealt"), optional(section, "damage-taken"), optional(section, "reflect"),
-                optional(section, "healing-received"), optional(section, "shield"), restrictions);
+                optional(section, "healing-received"), optional(section, "shield"), restrictions,
+                section.getBoolean("players-only"), bossRules);
     }
 
     private static double[] optional(ConfigurationSection section, String path) {
         return section.isSet(path) ? tiers(section.get(path), path) : new double[BuffDefinition.MAX_TIER];
     }
 
+    /** 숫자 하나만 적으면 세 단계에 모두 쓴다. */
     private static double[] tiers(Object value, String path) {
+        if (value instanceof Number same) return new double[]{same.doubleValue(), same.doubleValue(), same.doubleValue()};
         if (!(value instanceof List<?> list) || list.size() != BuffDefinition.MAX_TIER) {
-            throw new IllegalArgumentException(path + "에는 숫자 3개가 필요합니다");
+            throw new IllegalArgumentException(path + "에는 숫자 하나나 3개가 필요합니다");
         }
         double[] result = new double[BuffDefinition.MAX_TIER];
         for (int i = 0; i < result.length; i++) {

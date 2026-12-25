@@ -1,7 +1,7 @@
 package org.rpg.rpgStat.core;
 
-/** 레벨과 포인트 규칙. 초월 레벨은 일반 최고 레벨의 바로 다음 레벨이다. */
-public record LevelRules(int maxLevel, int pointsPerLevel, int ascendPoints) {
+/** 레벨과 포인트 규칙. {@code statCap}은 일반 스탯 하나에 찍을 수 있는 최대 포인트다. 초월 레벨은 일반 최고 레벨의 바로 다음 레벨이다. */
+public record LevelRules(int maxLevel, int pointsPerLevel, int ascendPoints, int statCap) {
 
     public int ascendedLevel() {
         return maxLevel + 1;

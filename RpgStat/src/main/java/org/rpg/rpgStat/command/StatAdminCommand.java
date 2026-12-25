@@ -14,12 +14,13 @@ import org.rpg.rpgStat.player.PlayerData;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 /** /스탯관리. 접속 중인 유저만 바꿀 수 있다. */
 public final class StatAdminCommand implements TabExecutor {
 
     private static final int MAX_AMOUNT = 100_000;
-    private static final List<String> ACTIONS = List.of("정보", "레벨", "초월", "포인트", "찍기", "되돌리기", "초기화", "아이템");
+    private static final List<String> ACTIONS = List.of("정보", "레벨", "초월", "포인트", "찍기", "되돌리기", "초기화", "아이템", "지급", "출처");
 
     private final StatService service;
     private final StatItems items;
@@ -49,6 +50,8 @@ public final class StatAdminCommand implements TabExecutor {
             case "되돌리기" -> changePoints(sender, target, args, false);
             case "초기화" -> sender.sendMessage("§a" + target.getName() + "의 " + service.resetPoints(target) + "포인트를 모두 되돌렸습니다.");
             case "아이템" -> giveItem(sender, target, args);
+            case "지급" -> grant(sender, target, args);
+            case "출처" -> listGrants(sender, target);
             default -> sendHelp(sender);
         }
         return true;
@@ -63,6 +66,8 @@ public final class StatAdminCommand implements TabExecutor {
         sender.sendMessage("§e/스탯관리 되돌리기 <유저> <스탯> <개수>");
         sender.sendMessage("§e/스탯관리 초기화 <유저>");
         sender.sendMessage("§e/스탯관리 아이템 <유저> <초기화권|조절권> [개수]");
+        sender.sendMessage("§e/스탯관리 지급 <유저> <출처> <개수> §7- 같은 출처는 한 번만 줍니다.");
+        sender.sendMessage("§e/스탯관리 출처 <유저> §7- 포인트를 받은 출처를 봅니다.");
     }
 
     private void sendInfo(CommandSender sender, Player target) {
@@ -117,8 +122,27 @@ public final class StatAdminCommand implements TabExecutor {
         } else if (service.addPoints(target, stat, amount)) {
             sender.sendMessage("§a" + target.getName() + "의 " + stat.displayName() + "에 " + amount + "포인트를 찍었습니다.");
         } else {
-            sender.sendMessage("§c포인트가 부족합니다. 남은 포인트: " + service.getAvailablePoints(target));
+            sender.sendMessage(StatGui.refusal(service, target, stat, amount));
         }
+    }
+
+    private void grant(CommandSender sender, Player target, String[] args) {
+        Integer amount = args.length == 4 ? CommandUtil.positive(args[3]) : null;
+        if (amount == null || amount > MAX_AMOUNT) {
+            sender.sendMessage("§c출처와 1 이상의 개수를 적어 주세요. 예: /스탯관리 지급 " + target.getName() + " test:1 5");
+            return;
+        }
+        if (service.grantPoints(target, args[2], amount)) {
+            sender.sendMessage("§a" + target.getName() + "에게 " + args[2] + " 출처로 " + amount + "포인트를 줬습니다.");
+        } else {
+            sender.sendMessage("§c" + target.getName() + "은(는) " + args[2] + "에서 이미 포인트를 받았습니다.");
+        }
+    }
+
+    private void listGrants(CommandSender sender, Player target) {
+        Map<String, Integer> grants = service.data(target).grants();
+        sender.sendMessage("§e" + target.getName() + "§f이(가) 포인트를 받은 출처: " + (grants.isEmpty() ? "없음" : grants.size() + "곳"));
+        grants.forEach((source, amount) -> sender.sendMessage("§7" + source + ": §f" + amount));
     }
 
     private void giveItem(CommandSender sender, Player target, String[] args) {

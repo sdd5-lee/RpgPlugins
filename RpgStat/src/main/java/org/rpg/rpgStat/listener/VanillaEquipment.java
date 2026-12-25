@@ -7,7 +7,10 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.StatModifier;
 import org.rpg.rpgStat.core.Settings;
 import org.rpg.rpgStat.core.StatService;
@@ -47,24 +50,38 @@ public final class VanillaEquipment {
 
         List<StatModifier> modifiers = new ArrayList<>();
         if (isVanilla(current[0])) {
-            add(modifiers, StatModifier.flat(DetailStat.ATTACK,
+            DetailStat attack = attackKind(current[0]).attack();
+            add(modifiers, StatModifier.flat(attack,
                     baseValue(current[0].getType(), EquipmentSlot.HAND, Attribute.ATTACK_DAMAGE) * settings.weaponAttack));
-            add(modifiers, StatModifier.percent(DetailStat.ATTACK,
+            add(modifiers, StatModifier.percent(attack,
                     current[0].getEnchantmentLevel(Enchantment.SHARPNESS) * settings.sharpnessPercent));
         }
         for (int i = 0; i < ARMOR.length; i++) {
             ItemStack item = current[i + 1];
             if (!isVanilla(item)) continue;
-            add(modifiers, StatModifier.flat(DetailStat.DEFENSE,
-                    baseValue(item.getType(), ARMOR[i], Attribute.ARMOR) * settings.armorDefense));
-            add(modifiers, StatModifier.percent(DetailStat.DEFENSE,
-                    item.getEnchantmentLevel(Enchantment.PROTECTION) * settings.protectionPercent));
+            double armor = baseValue(item.getType(), ARMOR[i], Attribute.ARMOR) * settings.armorDefense;
+            double protection = item.getEnchantmentLevel(Enchantment.PROTECTION) * settings.protectionPercent;
+            for (DetailStat defense : new DetailStat[]{DetailStat.DEFENSE, DetailStat.MAGIC_DEFENSE}) {
+                add(modifiers, StatModifier.flat(defense, armor));
+                add(modifiers, StatModifier.percent(defense, protection));
+            }
         }
         service.setSource(player, SOURCE, modifiers);
     }
 
     public void forget(Player player) {
         lastSeen.remove(player.getUniqueId());
+    }
+
+    /** 이 무기로 때린 기본 공격의 종류. RPG 무기는 아이템에 적힌 값, 바닐라 무기는 설정을 따른다. */
+    public DamageKind attackKind(ItemStack weapon) {
+        if (weapon == null || weapon.getType().isAir()) return DamageKind.PHYSICAL;
+        if (weapon.hasItemMeta()) {
+            DamageKind written = DamageKind.find(weapon.getItemMeta().getPersistentDataContainer()
+                    .get(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING));
+            if (written != null) return written;
+        }
+        return isVanilla(weapon) && settings.magicWeapons.contains(weapon.getType()) ? DamageKind.MAGIC : DamageKind.PHYSICAL;
     }
 
     /** 활과 쇠뇌는 쏠 때만 공격력이 붙는다. 들고 때릴 때는 맨손과 같다. */

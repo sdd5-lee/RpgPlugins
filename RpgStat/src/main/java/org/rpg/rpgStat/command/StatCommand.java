@@ -33,7 +33,7 @@ public final class StatCommand implements TabExecutor {
         }
         if (args.length != 3 || !args[0].equals("찍기")) {
             player.sendMessage("§e/스탯 §7- 스탯 창 열기");
-            player.sendMessage("§e/스탯 찍기 <힘|민첩|체력|행운|인내> <개수>");
+            player.sendMessage("§e/스탯 찍기 <힘|민첩|체력|지혜|인내> <개수>");
             return true;
         }
         GeneralStat stat = GeneralStat.find(args[1]);
@@ -45,7 +45,7 @@ public final class StatCommand implements TabExecutor {
         if (service.addPoints(player, stat, amount)) {
             player.sendMessage("§a[스탯] §f" + stat.displayName() + " +" + amount + " (남은 포인트 " + service.getAvailablePoints(player) + ")");
         } else {
-            player.sendMessage("§c[스탯] 포인트가 부족합니다. 남은 포인트: " + service.getAvailablePoints(player));
+            player.sendMessage(StatGui.refusal(service, player, stat, amount));
         }
         return true;
     }

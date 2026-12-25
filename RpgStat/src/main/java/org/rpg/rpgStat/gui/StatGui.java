@@ -19,6 +19,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.DropStat;
 import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.StatSnapshot;
 import org.rpg.rpgStat.core.StatService;
@@ -106,13 +107,13 @@ public final class StatGui implements Listener {
             case STRENGTH -> Material.IRON_SWORD;
             case DEXTERITY -> Material.FEATHER;
             case VITALITY -> Material.GOLDEN_APPLE;
-            case LUCK -> Material.RABBIT_FOOT;
+            case WISDOM -> Material.ENCHANTED_BOOK;
             case ENDURANCE -> Material.SHIELD;
         };
         int points = service.getPoints(player, stat);
         double total = service.getStats(player).get(stat);
         List<String> lore = new ArrayList<>();
-        lore.add("§7찍은 포인트: §f" + points);
+        lore.add("§7찍은 포인트: §f" + points + " / " + service.getStatCap());
         if (total != points) lore.add("§7버프와 장비 포함: §f" + number(total));
         lore.add("");
         if (mode == Mode.SPEND) {
@@ -130,6 +131,7 @@ public final class StatGui implements Listener {
         for (DetailStat stat : DetailStat.values()) {
             lines.add("§7" + stat.displayName() + ": §f" + number(stats.get(stat)) + (stat.percentUnit() ? "%" : ""));
         }
+        lines.add("§7" + DropStat.LUCK.displayName() + ": §f" + number(stats.luck()));
         return lines;
     }
 
@@ -175,10 +177,18 @@ public final class StatGui implements Listener {
         else render(player, holder);
     }
 
+    /** 포인트를 찍지 못한 이유. */
+    public static String refusal(StatService service, Player player, GeneralStat stat, int amount) {
+        if (service.getPoints(player, stat) + (long) amount > service.getStatCap()) {
+            return "§c[스탯] " + stat.displayName() + "은(는) " + service.getStatCap() + "까지만 찍을 수 있습니다. 지금: " + service.getPoints(player, stat);
+        }
+        return "§c[스탯] 포인트가 부족합니다. 남은 포인트: " + service.getAvailablePoints(player);
+    }
+
     private void spend(Player player, GeneralStat stat, int wanted) {
-        int amount = Math.min(wanted, service.getAvailablePoints(player));
+        int amount = Math.min(wanted, Math.min(service.getAvailablePoints(player), service.getStatCap() - service.getPoints(player, stat)));
         if (!service.addPoints(player, stat, amount)) {
-            player.sendMessage("§c[스탯] 남은 포인트가 없습니다.");
+            player.sendMessage(refusal(service, player, stat, 1));
             return;
         }
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.4f);

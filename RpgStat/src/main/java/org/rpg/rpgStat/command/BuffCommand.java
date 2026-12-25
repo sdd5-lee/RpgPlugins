@@ -94,7 +94,7 @@ public final class BuffCommand implements TabExecutor {
         for (LivingEntity target : targets) {
             if (args[2].equals("전부")) {
                 if (!service.getBuffs(target).isEmpty()) removed++;
-                service.clearBuffs(target);
+                service.clearBuffs(target, true);
             } else if (service.removeBuff(target, args[2])) {
                 removed++;
             }
@@ -107,7 +107,7 @@ public final class BuffCommand implements TabExecutor {
         sender.sendMessage("§e" + target.getName() + "§f에게 걸린 효과: " + (buffs.isEmpty() ? "없음" : ""));
         for (BuffView buff : buffs) {
             sender.sendMessage((buff.harmful() ? "§c" : "§a") + buff.displayName() + " " + buff.tier() + "단계 §7"
-                    + StatGui.number(buff.remainingTicks() / 20.0) + "초");
+                    + (buff.persistent() ? "풀어 줄 때까지" : StatGui.number(buff.remainingTicks() / 20.0) + "초"));
         }
     }
 
@@ -153,7 +153,7 @@ public final class BuffCommand implements TabExecutor {
             case 1 -> CommandUtil.match(args[0], List.of("적용", "해제", "목록"));
             case 2, 6 -> CommandUtil.match(args[args.length - 1], CommandUtil.playerNames());
             case 3 -> {
-                List<String> names = new ArrayList<>(service.buffRegistry().all().stream().map(BuffDefinition::name).toList());
+                List<String> names = new ArrayList<>(service.buffRegistry().all().stream().map(BuffDefinition::commandName).toList());
                 if (args[0].equals("해제")) names.add("전부");
                 yield CommandUtil.match(args[2], names);
             }

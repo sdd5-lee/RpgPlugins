@@ -13,16 +13,21 @@ public class RpgDamageAppliedEvent extends Event {
     private final LivingEntity attacker;
     private final LivingEntity victim;
     private final Projectile projectile;
+    private final DamageKind kind;
+    private final boolean basicAttack;
     private final double attack;
     private final double damage;
     private final boolean critical;
     private final boolean triggerEffects;
 
-    public RpgDamageAppliedEvent(LivingEntity attacker, LivingEntity victim, Projectile projectile, double attack,
+    public RpgDamageAppliedEvent(LivingEntity attacker, LivingEntity victim, Projectile projectile, DamageKind kind,
+                          boolean basicAttack, double attack,
                                  double damage, boolean critical, boolean triggerEffects) {
         this.attacker = attacker;
         this.victim = victim;
         this.projectile = projectile;
+        this.kind = kind;
+        this.basicAttack = basicAttack;
         this.attack = attack;
         this.damage = damage;
         this.critical = critical;
@@ -40,6 +45,16 @@ public class RpgDamageAppliedEvent extends Event {
     /** 화살이나 삼지창 등에 맞았으면 그 투사체, 아니면 null. */
     public Projectile getProjectile() {
         return projectile;
+    }
+
+    /** 물리나 마법. */
+    public DamageKind getKind() {
+        return kind;
+    }
+
+    /** 무기나 투사체의 기본 공격이면 true. 스킬, 광역 피해, 지속 피해는 false. 무기 인챈트는 이 값이 true일 때만 발동한다. */
+    public boolean isBasicAttack() {
+        return basicAttack;
     }
 
     /** 방어력과 치명타를 적용하기 전의 공격력. 광역 피해를 이 공격에 비례하게 할 때 쓴다. */

@@ -29,7 +29,7 @@ import java.util.logging.Logger;
  */
 public final class PlayerDataStore {
 
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;
 
     private final Path folder;
     private final LevelRules rules;
@@ -93,8 +93,18 @@ public final class PlayerDataStore {
 
         data.setLevel(rules.clamp(yaml.getInt("level")));
         data.setBonusPoints(yaml.getInt("bonus-points"));
+        for (Map<?, ?> raw : yaml.getMapList("grants")) {
+            if (raw.get("source") instanceof String source && raw.get("amount") instanceof Number amount) {
+                data.addGrant(source, amount.intValue());
+            }
+        }
+        // 버전 1의 행운 포인트는 읽지 않는다. 남은 포인트는 받은 양에서 찍은 양을 빼서 구하므로 저절로 되돌아온다.
         for (GeneralStat stat : GeneralStat.values()) {
             int amount = yaml.getInt("points." + stat.id());
+            if (amount > rules.statCap()) {
+                logger.info(uuid + ": " + stat.displayName() + "의 상한을 넘은 " + (amount - rules.statCap()) + "포인트를 되돌렸습니다.");
+                amount = rules.statCap();
+            }
             if (amount > 0) data.setPoints(stat, amount);
         }
         if (data.availablePoints(rules) < 0) {
@@ -108,7 +118,7 @@ public final class PlayerDataStore {
             if (raw.get("id") instanceof String id && raw.get("tier") instanceof Number tier
                     && raw.get("ticks") instanceof Number ticks) {
                 buffs.add(new PlayerData.SavedBuff(id, tier.intValue(), ticks.intValue(), parseUuid(raw.get("source")),
-                        number(raw.get("source-attack")), number(raw.get("shield"))));
+                        number(raw.get("source-attack")), number(raw.get("shield")), (int) number(raw.get("potions-used"))));
             }
         }
         data.setBuffs(buffs);
@@ -135,6 +145,9 @@ public final class PlayerDataStore {
         yaml.set("level", data.level());
         yaml.set("bonus-points", data.bonusPoints());
         for (GeneralStat stat : GeneralStat.values()) yaml.set("points." + stat.id(), data.points(stat));
+        List<Map<String, Object>> grants = new ArrayList<>();
+        data.grants().forEach((source, amount) -> grants.add(Map.of("source", source, "amount", amount)));
+        yaml.set("grants", grants);
         yaml.set("health-ratio", data.healthRatio());
         List<Map<String, Object>> buffs = new ArrayList<>();
         for (PlayerData.SavedBuff buff : data.buffs()) {
@@ -145,6 +158,7 @@ public final class PlayerDataStore {
             if (buff.source() != null) raw.put("source", buff.source().toString());
             raw.put("source-attack", buff.sourceAttack());
             raw.put("shield", buff.shield());
+            if (buff.potionsUsed() > 0) raw.put("potions-used", buff.potionsUsed());
             buffs.add(raw);
         }
         yaml.set("buffs", buffs);

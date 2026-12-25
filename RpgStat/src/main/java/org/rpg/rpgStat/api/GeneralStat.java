@@ -5,7 +5,7 @@ public enum GeneralStat implements Stat {
     STRENGTH("strength", "힘"),
     DEXTERITY("dexterity", "민첩"),
     VITALITY("vitality", "체력"),
-    LUCK("luck", "행운"),
+    WISDOM("wisdom", "지혜"),
     ENDURANCE("endurance", "인내");
 
     private final String id;

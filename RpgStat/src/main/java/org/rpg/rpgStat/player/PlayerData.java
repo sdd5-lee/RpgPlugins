@@ -4,7 +4,9 @@ import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.core.LevelRules;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,13 +15,16 @@ import java.util.UUID;
 public final class PlayerData {
 
     /** 저장된 버프. 접속을 끊은 동안에는 시간이 흐르지 않는다. */
-    public record SavedBuff(String id, int tier, int ticks, UUID source, double sourceAttack, double shield) {
+    public record SavedBuff(String id, int tier, int ticks, UUID source, double sourceAttack, double shield,
+                            int potionsUsed) {
     }
 
     private int level = 1;
     /** 관리자가 따로 더하거나 뺀 포인트. */
     private int bonusPoints;
     private final EnumMap<GeneralStat, Integer> points = new EnumMap<>(GeneralStat.class);
+    /** 레벨업 말고 포인트를 받은 출처와 양. */
+    private final Map<String, Integer> grants = new LinkedHashMap<>();
     private double healthRatio = 1;
     private List<SavedBuff> buffs = new ArrayList<>();
     private boolean dirty;
@@ -56,6 +61,15 @@ public final class PlayerData {
         dirty = true;
     }
 
+    public Map<String, Integer> grants() {
+        return Collections.unmodifiableMap(grants);
+    }
+
+    public void addGrant(String source, int amount) {
+        grants.put(source, amount);
+        dirty = true;
+    }
+
     public int spentPoints() {
         int total = 0;
         for (int amount : points.values()) total += amount;
@@ -63,7 +77,9 @@ public final class PlayerData {
     }
 
     public int availablePoints(LevelRules rules) {
-        return rules.totalPoints(level) + bonusPoints - spentPoints();
+        int granted = 0;
+        for (int amount : grants.values()) granted += amount;
+        return rules.totalPoints(level) + bonusPoints + granted - spentPoints();
     }
 
     /** 찍은 포인트를 모두 되돌리고 그 수를 돌려준다. */

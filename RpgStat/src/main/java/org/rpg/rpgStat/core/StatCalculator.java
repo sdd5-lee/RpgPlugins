@@ -1,6 +1,7 @@
 package org.rpg.rpgStat.core;
 
 import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.DropStat;
 import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.StatModifier;
 import org.rpg.rpgStat.api.StatSnapshot;
@@ -14,10 +15,12 @@ public final class StatCalculator {
 
     private final Map<GeneralStat, Map<DetailStat, Double>> perPoint;
     private final Map<DetailStat, Double> caps;
+    private final double luckCap;
 
-    public StatCalculator(Map<GeneralStat, Map<DetailStat, Double>> perPoint, Map<DetailStat, Double> caps) {
+    public StatCalculator(Map<GeneralStat, Map<DetailStat, Double>> perPoint, Map<DetailStat, Double> caps, double luckCap) {
         this.perPoint = perPoint;
         this.caps = caps;
+        this.luckCap = luckCap;
     }
 
     public StatSnapshot calculate(int level, Map<DetailStat, Double> base, Map<GeneralStat, Integer> points,
@@ -26,6 +29,7 @@ public final class StatCalculator {
         double[] generalPercent = new double[generalFlat.length];
         double[] detailFlat = new double[DetailStat.values().length];
         double[] detailPercent = new double[detailFlat.length];
+        double luck = 0;
 
         for (StatModifier modifier : modifiers) {
             boolean percent = modifier.type() == StatModifier.Type.PERCENT;
@@ -33,6 +37,7 @@ public final class StatCalculator {
                 case GeneralStat stat -> (percent ? generalPercent : generalFlat)[stat.ordinal()] += modifier.amount();
                 case DetailStat stat ->
                         (percent && !stat.percentUnit() ? detailPercent : detailFlat)[stat.ordinal()] += modifier.amount();
+                case DropStat ignored -> luck += modifier.amount();
             }
         }
 
@@ -51,7 +56,7 @@ public final class StatCalculator {
             double value = (base.getOrDefault(stat, 0.0) + detailFlat[i]) * Math.max(0, 1 + detailPercent[i] / 100.0);
             detail.put(stat, Math.clamp(value, minimum(stat), Math.max(minimum(stat), caps.getOrDefault(stat, Double.MAX_VALUE))));
         }
-        return new StatSnapshot(level, general, detail);
+        return new StatSnapshot(level, general, detail, Math.clamp(luck, 0, luckCap));
     }
 
     private static double minimum(DetailStat stat) {

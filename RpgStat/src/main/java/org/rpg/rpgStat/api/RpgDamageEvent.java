@@ -14,6 +14,8 @@ public class RpgDamageEvent extends Event implements Cancellable {
     private final LivingEntity attacker;
     private final LivingEntity victim;
     private final Projectile projectile;
+    private final DamageKind kind;
+    private final boolean basicAttack;
     private final boolean triggerEffects;
     private double attack;
     private double defense;
@@ -21,11 +23,14 @@ public class RpgDamageEvent extends Event implements Cancellable {
     private double multiplier;
     private boolean cancelled;
 
-    public RpgDamageEvent(LivingEntity attacker, LivingEntity victim, Projectile projectile, double attack, double defense,
+    public RpgDamageEvent(LivingEntity attacker, LivingEntity victim, Projectile projectile, DamageKind kind,
+                          boolean basicAttack, double attack, double defense,
                           boolean critical, double multiplier, boolean triggerEffects) {
         this.attacker = attacker;
         this.victim = victim;
         this.projectile = projectile;
+        this.kind = kind;
+        this.basicAttack = basicAttack;
         this.attack = attack;
         this.defense = defense;
         this.critical = critical;
@@ -44,6 +49,16 @@ public class RpgDamageEvent extends Event implements Cancellable {
     /** 화살이나 삼지창 등에 맞았으면 그 투사체, 아니면 null. */
     public Projectile getProjectile() {
         return projectile;
+    }
+
+    /** 물리나 마법. */
+    public DamageKind getKind() {
+        return kind;
+    }
+
+    /** 무기나 투사체의 기본 공격이면 true. 스킬, 광역 피해, 지속 피해는 false. 무기 인챈트는 이 값이 true일 때만 발동한다. */
+    public boolean isBasicAttack() {
+        return basicAttack;
     }
 
     /** 계수까지 곱한 공격력. */

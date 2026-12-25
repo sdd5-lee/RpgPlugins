@@ -2,6 +2,8 @@ package org.rpg.rpgStat.listener;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -9,15 +11,20 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.potion.PotionEffectTypeCategory;
+import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.RpgDamageAppliedEvent;
@@ -28,7 +35,10 @@ import org.rpg.rpgStat.core.DamageFormula;
 import org.rpg.rpgStat.core.Settings;
 import org.rpg.rpgStat.core.StatService;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -41,11 +51,11 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class DamageListener implements Listener {
 
     /** 공격자의 스탯과 공격 계수. */
-    private record Attack(LivingEntity attacker, Projectile projectile, StatSnapshot stats, double attack, boolean canCrit,
+    private record Attack(LivingEntity attacker, Projectile projectile, StatSnapshot stats, DamageKind kind, double attack, boolean canCrit,
                           boolean triggerEffects, boolean ignoreDefense) {
     }
 
-    private record Result(LivingEntity attacker, Projectile projectile, double attack, double damage, double shielded,
+    private record Result(LivingEntity attacker, Projectile projectile, DamageKind kind, double attack, double damage, double shielded,
                           boolean critical, boolean triggerEffects, StatService.PendingDamage pending) {
     }
 
@@ -70,6 +80,34 @@ public final class DamageListener implements Listener {
     // ==========================================
     // 행동 제한
     // ==========================================
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPvp(EntityDamageByEntityEvent event) {
+        // 화살, 물약, TNT처럼 직접 때리지 않은 피해도 일으킨 유저로 판단한다
+        if (event.getEntity() instanceof Player victim && event.getDamageSource().getCausingEntity() instanceof Player attacker
+                && service.isPvpBlocked(attacker, victim)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPotionSplash(PotionSplashEvent event) {
+        if (!(event.getPotion().getShooter() instanceof Player thrower) || !isHarmful(event.getPotion().getEffects())) return;
+        for (LivingEntity victim : event.getAffectedEntities()) {
+            if (service.isPvpBlocked(thrower, victim)) event.setIntensity(victim, 0);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPotionCloud(AreaEffectCloudApplyEvent event) {
+        AreaEffectCloud cloud = event.getEntity();
+        if (!(cloud.getSource() instanceof Player thrower)) return;
+        List<PotionEffect> effects = new ArrayList<>(cloud.getCustomEffects());
+        if (cloud.getBasePotionType() != null) effects.addAll(cloud.getBasePotionType().getPotionEffects());
+        if (isHarmful(effects)) event.getAffectedEntities().removeIf(victim -> service.isPvpBlocked(thrower, victim));
+    }
+
+    private static boolean isHarmful(Collection<PotionEffect> effects) {
+        return effects.stream().anyMatch(effect -> effect.getType().getCategory() == PotionEffectTypeCategory.HARMFUL);
+    }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onRestrictedAttack(EntityDamageByEntityEvent event) {
@@ -125,21 +163,39 @@ public final class DamageListener implements Listener {
         if (victim instanceof Player player && service.hasOwnStats(player)) equipment.refresh(player);
         Attack attack = pending != null ? fromRequest(pending) : fromEvent(event);
         if (attack == null || attack.attacker() == null && pending == null) {
-            if (service.isManaged(victim)) scaleEnvironment(event, victim);
+            if (!service.isManaged(victim)) return;
+            if (service.isEnvironmentHitTooSoon(victim, event.getCause())) event.setCancelled(true);
+            else scaleEnvironment(event, victim);
             return;
         }
         boolean attackerManaged = attack.attacker() == null || service.isManaged(attack.attacker());
         if (!attackerManaged && !service.isManaged(victim)) return; // 바닐라 몬스터끼리는 바닐라 그대로
+        if (pending == null && isSpearCharge(event, attack) && service.isChargeHitTooSoon((Player) attack.attacker(), victim)) {
+            event.setCancelled(true);
+            return;
+        }
         fight(event, victim, attack, pending);
+    }
+
+    /** 창을 든 채 우클릭을 누르고 달려가 부딪히는 공격. 찌르기는 손을 들지 않는다. */
+    private static boolean isSpearCharge(EntityDamageEvent event, Attack attack) {
+        return event.getDamageSource().getDamageType() == DamageType.SPEAR
+                && attack.attacker() instanceof Player player && player.isHandRaised();
     }
 
     private Attack fromRequest(StatService.PendingDamage pending) {
         DamageRequest request = pending.request;
         // 건 대상이 접속을 끊은 지속 피해는 맞는 대상의 레벨로 계산한다
         StatSnapshot stats = service.getStats(pending.attacker != null ? pending.attacker : pending.victim);
-        double base = request.fixedAttack() >= 0 ? request.fixedAttack() : stats.get(DetailStat.ATTACK) * service.potionMultiplier(pending.attacker);
-        return new Attack(pending.attacker, null, stats, base * request.coefficient(), request.canCrit(),
+        DamageKind kind = request.kind() != null ? request.kind() : DamageKind.higher(stats);
+        double base = request.fixedAttack() >= 0 ? request.fixedAttack() : baseAttack(pending.attacker, stats, kind);
+        return new Attack(pending.attacker, null, stats, kind, base * request.coefficient(), request.canCrit(),
                 request.triggerEffects(), request.ignoreDefense());
+    }
+
+    /** 힘과 나약함 포션은 공격력만 바꾼다. */
+    private double baseAttack(LivingEntity attacker, StatSnapshot stats, DamageKind kind) {
+        return stats.get(kind.attack()) * (kind == DamageKind.PHYSICAL ? service.potionMultiplier(attacker) : 1);
     }
 
     /** 스탯으로 계산할 공격이 아니면 null. */
@@ -150,6 +206,7 @@ public final class DamageListener implements Listener {
         Projectile shotBy = null;
         double coefficient = 1;
         StatSnapshot stats = null;
+        DamageKind kind = DamageKind.PHYSICAL;
         if (byEntity.getDamager() instanceof Projectile projectile) {
             if (event.getCause() != DamageCause.PROJECTILE || !(projectile.getShooter() instanceof LivingEntity shooter)) return null;
             attacker = shooter;
@@ -166,8 +223,12 @@ public final class DamageListener implements Listener {
                 case ENTITY_ATTACK -> {
                     if (living instanceof Player own && service.hasOwnStats(own)) {
                         equipment.refresh(own);
+                        // 메이스 낙하와 창 돌진의 추가 피해는 바닐라 피해에만 들어 있어, 스탯으로 계산하면 저절로 빠진다
+                        kind = equipment.attackKind(own.getInventory().getItemInMainHand());
                         // 제곱으로 줄여서, 빠르게 연타해도 제대로 휘두르는 것보다 강해지지 않는다
-                        coefficient = own.getAttackCooldown() * own.getAttackCooldown();
+                        // 돌진은 휘두르는 공격이 아니므로 충전율 대신 맞는 간격으로 제한한다
+                        boolean charge = event.getDamageSource().getDamageType() == DamageType.SPEAR && own.isHandRaised();
+                        coefficient = charge ? 1 : own.getAttackCooldown() * own.getAttackCooldown();
                     }
                 }
                 case ENTITY_SWEEP_ATTACK -> coefficient = settings.sweep;
@@ -183,18 +244,20 @@ public final class DamageListener implements Listener {
         }
 
         if (stats == null) stats = service.getStats(attacker);
+        if (!(attacker instanceof Player)) kind = service.attackKind(attacker);
         double base = service.hasOwnStats(attacker)
-                ? stats.get(DetailStat.ATTACK) * service.potionMultiplier(attacker)
+                ? baseAttack(attacker, stats, kind)
                 // 스탯이 없는 바닐라 몬스터는 자기 피해를 공격력으로 바꾼다. 힘 포션은 이미 들어 있다
-                : event.getDamage() * settings.vanillaMobAttack + stats.get(DetailStat.ATTACK);
-        return new Attack(attacker, shotBy, stats, base * coefficient, true, true, false);
+                : service.attackFrom(attacker, event.getDamage() * settings.vanillaMobAttack);
+        return new Attack(attacker, shotBy, stats, kind, base * coefficient, true, true, false);
     }
 
     private void fight(EntityDamageEvent event, LivingEntity victim, Attack attack, StatService.PendingDamage pending) {
         LivingEntity attacker = attack.attacker();
         StatSnapshot stats = attack.stats();
-        double defense = attack.ignoreDefense() ? 0
-                : DamageFormula.pierce(service.getStats(victim).get(DetailStat.DEFENSE), stats.get(DetailStat.ARMOR_PENETRATION));
+        double defense = attack.ignoreDefense() ? 0 : service.getStats(victim).get(attack.kind().defense());
+        // 방어 관통은 물리 피해에만 적용한다
+        if (attack.kind() == DamageKind.PHYSICAL) defense = DamageFormula.pierce(defense, stats.get(DetailStat.ARMOR_PENETRATION));
         boolean critical = attack.canCrit() && ThreadLocalRandom.current().nextDouble(100) < stats.get(DetailStat.CRIT_CHANCE);
 
         double multiplier = service.damageMultiplier(victim, BuffDefinition::damageTaken);
@@ -207,7 +270,7 @@ public final class DamageListener implements Listener {
         double raw = attack.attack();
         double penetrated = defense;
         if (attacker != null) {
-            RpgDamageEvent damageEvent = new RpgDamageEvent(attacker, victim, attack.projectile(), raw, penetrated,
+            RpgDamageEvent damageEvent = new RpgDamageEvent(attacker, victim, attack.projectile(), attack.kind(), pending == null, raw, penetrated,
                     critical, multiplier, attack.triggerEffects());
             Bukkit.getPluginManager().callEvent(damageEvent);
             if (damageEvent.isCancelled()) {
@@ -269,7 +332,8 @@ public final class DamageListener implements Listener {
                 default -> 0;
             });
         }
-        results.put(event, new Result(attack == null ? null : attack.attacker(), attack == null ? null : attack.projectile(), raw,
+        results.put(event, new Result(attack == null ? null : attack.attacker(), attack == null ? null : attack.projectile(),
+                attack == null ? null : attack.kind(), raw,
                 damage, shielded, critical, attack != null && attack.triggerEffects(), pending));
     }
 
@@ -303,7 +367,8 @@ public final class DamageListener implements Listener {
                 Bukkit.getScheduler().runTask(plugin, () -> service.dealDamage(victim, attacker, DamageRequest.fixed(reflected)));
             }
         }
-        Bukkit.getPluginManager().callEvent(new RpgDamageAppliedEvent(attacker, victim, result.projectile(), result.attack(),
+        Bukkit.getPluginManager().callEvent(new RpgDamageAppliedEvent(attacker, victim, result.projectile(), result.kind(),
+                result.pending() == null, result.attack(),
                 result.damage(), result.critical(), result.triggerEffects()));
     }
 }

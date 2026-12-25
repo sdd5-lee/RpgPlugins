@@ -18,6 +18,7 @@ import org.rpg.rpgStat.core.Settings;
 import org.rpg.rpgStat.core.StatService;
 import org.rpg.rpgStat.gui.StatGui;
 import org.rpg.rpgStat.gui.StatItems;
+import org.rpg.rpgStat.listener.BossRuleListener;
 import org.rpg.rpgStat.listener.DamageListener;
 import org.rpg.rpgStat.listener.PlayerListener;
 import org.rpg.rpgStat.listener.VanillaEquipment;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 
 public final class RpgStat extends JavaPlugin {
 
+    private static final int CONFIG_VERSION = 2;
     private static final int BUFF_TICKS = 2;
     private static final int EQUIPMENT_TICKS = 5;
     private static final int SECOND = 20;
@@ -41,6 +43,10 @@ public final class RpgStat extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        // 기본값과 섞이지 않게 파일에 실제로 적힌 값만 본다
+        if (!getConfig().contains("config-version", true) || getConfig().getInt("config-version") < CONFIG_VERSION) {
+            getLogger().warning("config.yml이 예전 버전입니다. 스탯 수치가 계획서와 다를 수 있으니, 파일을 지우고 다시 켜서 새로 만들어 주세요.");
+        }
         Settings settings = new Settings(getConfig(), getLogger());
         BuffRegistry buffs = new BuffRegistry(getConfig().getConfigurationSection("buffs"), getLogger());
         try {
@@ -60,6 +66,7 @@ public final class RpgStat extends JavaPlugin {
         getServer().getPluginManager().registerEvents(playerListener, this);
         getServer().getPluginManager().registerEvents(new DamageListener(this, service, equipment), this);
         getServer().getPluginManager().registerEvents(gui, this);
+        getServer().getPluginManager().registerEvents(new BossRuleListener(service), this);
 
         register("스탯", new StatCommand(service, gui));
         register("스탯관리", new StatAdminCommand(service, items));
@@ -76,6 +83,7 @@ public final class RpgStat extends JavaPlugin {
         }, EQUIPMENT_TICKS, EQUIPMENT_TICKS);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             service.regenerate();
+            Bukkit.getOnlinePlayers().forEach(service::tickBossRules);
             if (settings.buffActionBar) Bukkit.getOnlinePlayers().forEach(this::showBuffs);
         }, SECOND, SECOND);
         Bukkit.getScheduler().runTaskTimer(this, service::saveDirty, SAVE_TICKS, SAVE_TICKS);
@@ -102,8 +110,10 @@ public final class RpgStat extends JavaPlugin {
         List<BuffView> buffs = service.getBuffs(player);
         if (buffs.isEmpty()) return;
         String text = buffs.stream()
-                .map(buff -> (buff.harmful() ? "§c" : "§a") + buff.displayName() + " " + "I".repeat(buff.tier())
-                        + " §f" + (buff.remainingTicks() + SECOND - 1) / SECOND + "초")
+                .map(buff -> buff.persistent()
+                        ? "§4" + buff.displayName() + (buff.potionLimit() < 0 ? "" : " §f물약 " + buff.potionsUsed() + "/" + buff.potionLimit())
+                        : (buff.harmful() ? "§c" : "§a") + buff.displayName() + " " + "I".repeat(buff.tier())
+                                + " §f" + (buff.remainingTicks() + SECOND - 1) / SECOND + "초")
                 .collect(Collectors.joining(" §7| "));
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacy(text));
     }

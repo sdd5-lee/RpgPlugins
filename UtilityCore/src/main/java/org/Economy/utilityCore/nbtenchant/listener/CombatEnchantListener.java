@@ -25,6 +25,7 @@ import org.bukkit.metadata.Metadatable;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.RpgDamageAppliedEvent;
@@ -70,13 +71,15 @@ public final class CombatEnchantListener implements Listener {
         this.stats = stats;
     }
 
-    public static void register(JavaPlugin plugin, EnchantManager manager) {
+    /** 만든 뒤 스탯 API를 돌려준다. */
+    public static RpgStatApi register(JavaPlugin plugin, EnchantManager manager) {
         RpgStatApi stats = Bukkit.getServicesManager().load(RpgStatApi.class);
         if (stats == null) throw new IllegalStateException("RpgStat이 켜져 있지만 API를 찾지 못했습니다.");
         CombatEnchantListener listener = new CombatEnchantListener(plugin, manager, stats);
         Bukkit.getPluginManager().registerEvents(listener, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers().forEach(listener::refresh),
                 EQUIPMENT_TICKS, EQUIPMENT_TICKS);
+        return stats;
     }
 
     // ==========================================
@@ -104,6 +107,7 @@ public final class CombatEnchantListener implements Listener {
             add(modifiers, copy[i], "거인의생명력", DetailStat.MAX_HEALTH, 1);
             add(modifiers, copy[i], "철갑", DetailStat.DEFENSE, 1);
             add(modifiers, copy[i], "상위보호", DetailStat.DEFENSE, 2);
+            add(modifiers, copy[i], "상위보호", DetailStat.MAGIC_DEFENSE, 2);
             add(modifiers, copy[i], "바람의걸음", DetailStat.MOVE_SPEED, 2);
         }
         stats.setSource(player, SOURCE, modifiers);
@@ -141,7 +145,7 @@ public final class CombatEnchantListener implements Listener {
         if (event.getProjectile() instanceof Arrow arrow) {
             event.setAttack(event.getAttack() * powerMultiplier(arrow));
             if (arrow.hasMetadata(META_SNIPER)) event.setCritical(true);
-        } else if (isMelee(event.getAttacker(), event.getProjectile() != null, event.isTriggerEffects())
+        } else if (isMelee(event.getAttacker(), event.getProjectile() != null, event.isBasicAttack())
                 && weaponLevel(event.getAttacker(), "처형") > 0 && isExecutable(event.getVictim())) {
             event.setMultiplier(event.getMultiplier() * EXECUTE_MULTIPLIER);
         }
@@ -150,7 +154,7 @@ public final class CombatEnchantListener implements Listener {
     /** 피해가 확정된 뒤라서 취소된 공격에는 발동하지 않는다. 이때 대상의 체력은 아직 깎이기 전이다. */
     @EventHandler
     public void onRpgDamageApplied(RpgDamageAppliedEvent event) {
-        if (!isMelee(event.getAttacker(), event.getProjectile() != null, event.isTriggerEffects())) return;
+        if (!isMelee(event.getAttacker(), event.getProjectile() != null, event.isBasicAttack())) return;
         Player attacker = (Player) event.getAttacker();
         LivingEntity target = event.getVictim();
         Location center = target.getLocation().add(0, 1, 0);
@@ -178,8 +182,9 @@ public final class CombatEnchantListener implements Listener {
         }
     }
 
-    private static boolean isMelee(LivingEntity attacker, boolean projectile, boolean triggerEffects) {
-        return attacker instanceof Player && !projectile && triggerEffects;
+    /** 스킬에는 무기 인챈트가 발동하지 않는다. */
+    private static boolean isMelee(LivingEntity attacker, boolean projectile, boolean basicAttack) {
+        return attacker instanceof Player && !projectile && basicAttack;
     }
 
     private int weaponLevel(LivingEntity attacker, String enchant) {
@@ -192,7 +197,7 @@ public final class CombatEnchantListener implements Listener {
 
     /** 때린 대상을 뺀 주변에 피해를 준다. 이 피해로는 다른 인챈트가 발동하지 않는다. */
     private void splash(Player attacker, Entity direct, Location center, double radius, double attack, double coefficient) {
-        DamageRequest request = new DamageRequest(coefficient, attack, false, false, false);
+        DamageRequest request = DamageRequest.splash(DamageKind.PHYSICAL, attack, coefficient);
         for (Entity nearby : center.getWorld().getNearbyEntities(center, radius, radius, radius)) {
             if (nearby instanceof LivingEntity living && !nearby.equals(attacker) && !nearby.equals(direct)) {
                 stats.dealDamage(attacker, living, request);

@@ -87,7 +87,7 @@ public final class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(EntityDeathEvent event) {
-        service.clearBuffs(event.getEntity());
+        service.clearBuffs(event.getEntity(), false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -121,6 +121,10 @@ public final class PlayerListener implements Listener {
     public void onRegain(EntityRegainHealthEvent event) {
         if (!(event.getEntity() instanceof LivingEntity living) || !service.isManaged(living)) return;
         double amount = event.getAmount() * service.healingMultiplier(living);
+        switch (event.getRegainReason()) {
+            case EATING, SATIATED, MAGIC, MAGIC_REGEN -> amount *= service.consumableMultiplier(living);
+            default -> { }
+        }
         // CUSTOM은 다른 플러그인이 직접 정한 회복량이라 늘리지 않는다
         if (living instanceof Player && event.getRegainReason() != RegainReason.CUSTOM) amount *= service.maxHealth(living) / 20;
         event.setAmount(amount);

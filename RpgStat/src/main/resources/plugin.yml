@@ -6,7 +6,7 @@ api-version: '1.21'
 commands:
   스탯:
     description: "내 스탯을 보거나 포인트를 찍습니다."
-    usage: "/스탯 [찍기 <힘|민첩|체력|행운|인내> <개수>]"
+    usage: "/스탯 [찍기 <힘|민첩|체력|지혜|인내> <개수>]"
     permission: rpgstat.use
   스탯관리:
     description: "유저의 레벨과 스탯을 관리합니다."

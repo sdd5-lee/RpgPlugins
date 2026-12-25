@@ -1,8 +1,10 @@
 package org.rpg.rpgStat.api;
 
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.util.BoundingBox;
 
 import java.util.Collection;
 import java.util.List;
@@ -12,6 +14,9 @@ import java.util.List;
  * 모든 메서드는 메인 스레드에서만 부른다.
  */
 public interface RpgStatApi {
+
+    /** 무기의 기본 공격 종류를 적는 PDC 키. 값은 {@link DamageKind#id()}. */
+    NamespacedKey DAMAGE_KIND_KEY = new NamespacedKey("rpgstat", "damage_kind");
 
     // ---- 스탯 ----
 
@@ -43,7 +48,10 @@ public interface RpgStatApi {
 
     int getAvailablePoints(Player player);
 
-    /** 포인트가 부족하면 아무것도 하지 않고 false. */
+    /** 일반 스탯 하나에 찍을 수 있는 최대 포인트. */
+    int getStatCap();
+
+    /** 포인트가 부족하거나 스탯의 상한을 넘으면 아무것도 하지 않고 false. */
     boolean addPoints(Player player, GeneralStat stat, int amount);
 
     /** 찍은 포인트를 되돌린다. 실제로 되돌린 수를 돌려준다. */
@@ -51,6 +59,16 @@ public interface RpgStatApi {
 
     /** 찍은 포인트를 모두 되돌린다. 되돌린 수를 돌려준다. */
     int resetPoints(Player player);
+
+    /**
+     * 레벨업 말고 다른 곳에서 얻는 포인트를 준다. 받는 즉시 저장한다.
+     *
+     * @param source 받은 곳의 이름. 예: "rpgdungeon:first-clear:lindwurm"
+     * @return 같은 출처에서 이미 받았으면 아무것도 하지 않고 false
+     */
+    boolean grantPoints(Player player, String source, int amount);
+
+    boolean hasGrant(Player player, String source);
 
     // ---- 효과 ----
 
@@ -71,6 +89,18 @@ public interface RpgStatApi {
     /** 침묵이나 기절 상태면 false. 스킬을 쓰기 전에 확인한다. */
     boolean canUseSkill(LivingEntity entity);
 
+    /** 침묵이나 기절, 또는 이 스킬을 막는 보스전 디버프가 있으면 false. */
+    boolean canUseSkill(LivingEntity entity, String skillId);
+
+    /** 귀환권 같은 이동 수단을 쓸 수 없는 상태면 false. */
+    boolean canTravel(LivingEntity entity);
+
+    /**
+     * 보스전 디버프의 지속 피해를 받지 않는 구역을 정한다. null이면 구역을 없앤다.
+     * 구역이 없으면 지속 피해를 주지 않는다. 저장하지 않으므로 다시 접속하면 다시 정해야 한다.
+     */
+    void setSafeArea(Player player, BoundingBox area);
+
     // ---- 피해와 회복 ----
 
     /** 공격자의 스탯으로 피해를 준다. 무적 시간의 영향을 받지 않는다. 적용되지 않으면 false. */
@@ -81,4 +111,7 @@ public interface RpgStatApi {
 
     /** 치유감소를 반영해 회복한다. 실제 회복량을 돌려준다. */
     double heal(LivingEntity target, double amount);
+
+    /** {@link #heal(LivingEntity, double)}과 같고, 실제로 회복하면 {@link RpgHealEvent}를 부른다. */
+    double heal(LivingEntity healer, LivingEntity target, double amount);
 }

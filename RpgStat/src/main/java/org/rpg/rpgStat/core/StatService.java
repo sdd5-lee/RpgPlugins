@@ -12,17 +12,21 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
 import org.rpg.rpgStat.api.BuffView;
+import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.MobProfile;
 import org.rpg.rpgStat.api.MobStatProvider;
 import org.rpg.rpgStat.api.RpgBuffApplyEvent;
+import org.rpg.rpgStat.api.RpgHealEvent;
 import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.RpgStatChangeEvent;
 import org.rpg.rpgStat.api.StatModifier;
@@ -79,6 +83,12 @@ public final class StatService implements RpgStatApi {
     private final Map<UUID, Shot> shots = new HashMap<>();
     private PendingDamage pending;
     private boolean warnedHealthLimit;
+    /** 서버가 켜진 뒤로 지난 틱. 짧은 간격을 잴 때만 쓴다. */
+    private int clock;
+
+    /** 바닐라 무적 시간과 같은 간격. */
+    private static final int ENVIRONMENT_INTERVAL = 10;
+    private static final int VANILLA_INVULNERABILITY = 20;
 
     private final NamespacedKey healthKey;
     private final NamespacedKey attackSpeedKey;
@@ -115,8 +125,9 @@ public final class StatService implements RpgStatApi {
         for (PlayerData.SavedBuff saved : data.buffs()) {
             BuffDefinition definition = buffs.find(saved.id());
             if (definition == null || saved.ticks() <= 0 || saved.tier() < 1 || saved.tier() > BuffDefinition.MAX_TIER) continue;
-            state.buffs.put(definition.id(), new ActiveBuff(definition, saved.tier(), saved.ticks(), saved.source(),
-                    saved.sourceAttack(), saved.shield()));
+            ActiveBuff buff = new ActiveBuff(definition, saved.tier(), saved.ticks(), saved.source(), saved.sourceAttack(), saved.shield());
+            buff.setPotionsUsed(saved.potionsUsed());
+            state.buffs.put(definition.id(), buff);
         }
         states.put(uuid, state);
         recalculate(player);
@@ -141,10 +152,14 @@ public final class StatService implements RpgStatApi {
         for (Player player : Bukkit.getOnlinePlayers()) {
             PlayerData data = players.get(player.getUniqueId());
             if (data == null || !data.takeDirty()) continue;
-            capture(player, data);
-            data.takeDirty();
-            store.save(player.getUniqueId(), data);
+            saveNow(player, data);
         }
+    }
+
+    private void saveNow(Player player, PlayerData data) {
+        capture(player, data);
+        data.takeDirty();
+        store.save(player.getUniqueId(), data);
     }
 
     private void capture(Player player, PlayerData data) {
@@ -152,7 +167,7 @@ public final class StatService implements RpgStatApi {
         List<PlayerData.SavedBuff> saved = new ArrayList<>();
         for (ActiveBuff buff : state(player).buffs.values()) {
             saved.add(new PlayerData.SavedBuff(buff.definition().id(), buff.tier(), buff.remainingTicks(), buff.source(),
-                    buff.sourceAttack(), buff.shield()));
+                    buff.sourceAttack(), buff.shield(), buff.potionsUsed()));
         }
         data.setBuffs(saved);
     }
@@ -165,7 +180,10 @@ public final class StatService implements RpgStatApi {
 
     /** 월드에서 사라진 몬스터의 상태를 지운다. */
     public void forget(LivingEntity entity) {
-        if (states.remove(entity.getUniqueId()) != null) clearAttributes(entity);
+        EntityState state = states.remove(entity.getUniqueId());
+        if (state == null) return;
+        setProfile(entity, state, null);
+        clearAttributes(entity);
     }
 
     // ==========================================
@@ -176,11 +194,39 @@ public final class StatService implements RpgStatApi {
         EntityState state = states.get(entity.getUniqueId());
         if (state == null) {
             state = new EntityState();
-            if (!(entity instanceof Player)) state.profile = findProfile(entity);
+            if (!(entity instanceof Player)) setProfile(entity, state, findProfile(entity));
             states.put(entity.getUniqueId(), state);
         }
         if (state.stats == null) recalculate(entity, state);
         return state;
+    }
+
+    /** 파티가 동시에 때려도 피해가 사라지지 않도록 RPG 몬스터는 무적 시간을 없앤다. */
+    private static void setProfile(LivingEntity entity, EntityState state, MobProfile profile) {
+        state.profile = profile;
+        if (state.noInvulnerability == (profile != null)) return;
+        state.noInvulnerability = profile != null;
+        entity.setMaximumNoDamageTicks(state.noInvulnerability ? 0 : VANILLA_INVULNERABILITY);
+        if (state.noInvulnerability) entity.setNoDamageTicks(0);
+    }
+
+    /** 무적 시간이 없는 몬스터가 용암이나 불에서 매 틱 피해를 받지 않도록, 종류마다 간격을 둔다. 막아야 하면 true. */
+    public boolean isEnvironmentHitTooSoon(LivingEntity entity, DamageCause cause) {
+        EntityState state = state(entity);
+        if (!state.noInvulnerability) return false;
+        Integer last = state.environmentHits.get(cause);
+        if (last != null && clock - last < ENVIRONMENT_INTERVAL) return true;
+        state.environmentHits.put(cause, clock);
+        return false;
+    }
+
+    /** 창 돌진은 닿아 있는 동안 계속 들어오므로, 같은 대상은 무기 공격 속도의 간격마다 한 번만 맞힌다. 막아야 하면 true. */
+    public boolean isChargeHitTooSoon(Player attacker, LivingEntity victim) {
+        EntityState state = state(attacker);
+        AttributeInstance speed = attacker.getAttribute(Attribute.ATTACK_SPEED);
+        int interval = speed == null || speed.getValue() <= 0 ? 20 : (int) Math.ceil(20 / speed.getValue());
+        state.chargeHits.values().removeIf(last -> clock - last >= interval);
+        return state.chargeHits.putIfAbsent(victim.getUniqueId(), clock) != null;
     }
 
     private MobProfile findProfile(LivingEntity entity) {
@@ -217,6 +263,16 @@ public final class StatService implements RpgStatApi {
     }
 
     private StatSnapshot calculate(LivingEntity entity, EntityState state, List<StatModifier> modifiers) {
+        return calculate(entity, state, modifiers, Map.of());
+    }
+
+    /** 스탯이 없는 몬스터의 공격력. 바닐라 피해를 기본값으로 넣어 무력 같은 디버프가 적용되게 한다. */
+    public double attackFrom(LivingEntity entity, double base) {
+        EntityState state = state(entity);
+        return calculate(entity, state, state.modifiers(), Map.of(DetailStat.ATTACK, base)).get(DetailStat.ATTACK);
+    }
+
+    private StatSnapshot calculate(LivingEntity entity, EntityState state, List<StatModifier> modifiers, Map<DetailStat, Double> override) {
         PlayerData data = players.get(entity.getUniqueId()); // NPC처럼 접속하지 않은 유저 엔티티는 없다
         if (data != null) {
             return settings.calculator.calculate(data.level(), settings.playerBase(data.level()), data.points(), modifiers);
@@ -226,6 +282,7 @@ public final class StatService implements RpgStatApi {
         AttributeInstance health = entity.getAttribute(Attribute.MAX_HEALTH);
         base.put(DetailStat.MAX_HEALTH, health == null ? 20.0 : health.getBaseValue());
         if (state.profile != null) base.putAll(state.profile.stats());
+        base.putAll(override);
         int level = state.profile == null ? 1 : state.profile.level();
         return settings.calculator.calculate(level, base, Map.of(), modifiers);
     }
@@ -277,7 +334,7 @@ public final class StatService implements RpgStatApi {
     public void refreshMob(LivingEntity entity) {
         if (entity instanceof Player) return;
         EntityState state = state(entity);
-        state.profile = findProfile(entity);
+        setProfile(entity, state, findProfile(entity));
         recalculate(entity, state);
     }
 
@@ -403,6 +460,7 @@ public final class StatService implements RpgStatApi {
     public boolean addPoints(Player player, GeneralStat stat, int amount) {
         PlayerData data = data(player);
         if (amount <= 0 || amount > data.availablePoints(settings.levels)) return false;
+        if (amount > settings.levels.statCap() - data.points(stat)) return false;
         data.setPoints(stat, data.points(stat) + amount);
         recalculate(player);
         return true;
@@ -433,6 +491,28 @@ public final class StatService implements RpgStatApi {
         recalculate(player);
     }
 
+    @Override
+    public int getStatCap() {
+        return settings.levels.statCap();
+    }
+
+    @Override
+    public boolean hasGrant(Player player, String source) {
+        return data(player).grants().containsKey(source);
+    }
+
+    @Override
+    public boolean grantPoints(Player player, String source, int amount) {
+        if (source == null || source.isBlank()) throw new IllegalArgumentException("포인트를 받은 출처가 필요합니다.");
+        if (amount <= 0) throw new IllegalArgumentException("포인트는 1 이상이어야 합니다: " + amount);
+        PlayerData data = data(player);
+        if (data.grants().containsKey(source)) return false;
+        data.addGrant(source, amount);
+        saveNow(player, data);
+        player.sendMessage("§a[스탯] §f스탯 포인트 " + amount + "을(를) 받았습니다. (남은 포인트 " + getAvailablePoints(player) + ")");
+        return true;
+    }
+
     // ==========================================
     // 효과
     // ==========================================
@@ -443,6 +523,8 @@ public final class StatService implements RpgStatApi {
         if (definition == null) throw new IllegalArgumentException("없는 효과입니다: " + buffId);
         if (tier < 1 || tier > BuffDefinition.MAX_TIER) throw new IllegalArgumentException("단계는 1부터 3까지입니다: " + tier);
         if (target.isDead()) return false;
+        if (definition.playersOnly() && !(target instanceof Player)) return false;
+        if (definition.harmful() && isPvpBlocked(source, target)) return false;
 
         EntityState state = state(target);
         boolean control = definition.tags().contains(BuffDefinition.TAG_CONTROL);
@@ -453,20 +535,30 @@ public final class StatService implements RpgStatApi {
         if (control && current != null) return false;
 
         double duration = ticks > 0 ? ticks : definition.defaultTicks(tier);
-        if (definition.harmful()) duration *= 1 - state.stats.get(DetailStat.STATUS_RESIST) / 100;
+        if (definition.harmful() && !definition.persistent()) duration *= 1 - state.stats.get(DetailStat.STATUS_RESIST) / 100;
 
         RpgBuffApplyEvent event = new RpgBuffApplyEvent(target, source, definition.id(), tier, (int) Math.max(1, Math.round(duration)));
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled() || event.getTicks() <= 0) return false;
 
         // 건 대상이 없으면(명령어블럭 등) 받는 대상의 공격력으로 지속 피해를 계산한다
-        double attack = getStats(source != null ? source : target).get(DetailStat.ATTACK);
+        StatSnapshot caster = getStats(source != null ? source : target);
+        double attack = caster.get(DamageKind.higher(caster).attack());
         double shield = maxHealth(target) * BuffDefinition.at(definition.shield(), tier) / 100;
         ActiveBuff applied = new ActiveBuff(definition, tier, event.getTicks(), source == null ? null : source.getUniqueId(), attack, shield);
         state.buffs.put(definition.id(), current != null && current.tier() == tier ? current.renewed(applied) : applied);
         markDirty(target);
         recalculate(target, state);
+        if (!canTravel(target)) target.setGliding(false);
+        if (definition.persistent() && current == null) {
+            target.sendMessage("§4[보스전] §f" + definition.name() + ": " + definition.bossRules().description());
+        }
         return true;
+    }
+
+    /** 유저끼리 싸울 수 없는 설정에서 다른 유저를 공격하는 것이면 true. */
+    public boolean isPvpBlocked(LivingEntity attacker, LivingEntity victim) {
+        return !settings.pvpEnabled && attacker instanceof Player && victim instanceof Player && !attacker.equals(victim);
     }
 
     private static boolean isImmune(MobProfile profile, BuffDefinition definition) {
@@ -485,15 +577,17 @@ public final class StatService implements RpgStatApi {
         if (definition == null) return false;
         EntityState state = state(target);
         if (state.buffs.remove(definition.id()) == null) return false;
+        if (definition.persistent()) target.sendMessage("§a[보스전] §f" + definition.name() + "이(가) 풀렸습니다.");
         markDirty(target);
         recalculate(target, state);
         return true;
     }
 
-    public void clearBuffs(LivingEntity target) {
+    /** 보스전 디버프는 {@code includePersistent}가 true일 때만 지운다. */
+    public void clearBuffs(LivingEntity target, boolean includePersistent) {
         EntityState state = states.get(target.getUniqueId());
         if (state == null || state.buffs.isEmpty()) return;
-        state.buffs.clear();
+        state.buffs.values().removeIf(buff -> includePersistent || !buff.definition().persistent());
         state.controlImmuneTicks = 0;
         markDirty(target);
         recalculate(target, state);
@@ -509,6 +603,61 @@ public final class StatService implements RpgStatApi {
         return !state(entity).isRestricted(BuffDefinition.Restriction.SKILL);
     }
 
+    @Override
+    public boolean canUseSkill(LivingEntity entity, String skillId) {
+        if (!canUseSkill(entity)) return false;
+        for (ActiveBuff buff : state(entity).buffs.values()) {
+            if (buff.definition().bossRules().blockedSkills().contains(skillId)) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean canTravel(LivingEntity entity) {
+        EntityState state = states.get(entity.getUniqueId());
+        return state == null || !state.isRestricted(BuffDefinition.Restriction.TRAVEL);
+    }
+
+    @Override
+    public void setSafeArea(Player player, BoundingBox area) {
+        state(player).safeArea = area == null ? null : area.clone();
+    }
+
+    /** 물약을 더 쓸 수 없으면 그 효과, 쓸 수 있으면 null. */
+    public BuffView potionBlock(Player player) {
+        for (ActiveBuff buff : state(player).buffs.values()) {
+            int limit = buff.definition().potionLimit(buff.tier());
+            if (limit >= 0 && buff.potionsUsed() >= limit) return buff.view();
+        }
+        return null;
+    }
+
+    public void countPotion(Player player) {
+        for (ActiveBuff buff : state(player).buffs.values()) {
+            if (buff.definition().potionLimit(buff.tier()) < 0) continue;
+            buff.setPotionsUsed(buff.potionsUsed() + 1);
+            markDirty(player);
+        }
+    }
+
+    /** 1초마다 시야 제한과 구역 밖 피해를 적용한다. */
+    public void tickBossRules(Player player) {
+        EntityState state = states.get(player.getUniqueId());
+        if (state == null || state.buffs.isEmpty() || player.isDead()) return;
+        double percent = 0;
+        boolean darkness = false;
+        for (ActiveBuff buff : state.buffs.values()) {
+            BuffDefinition.BossRules rules = buff.definition().bossRules();
+            darkness |= rules.darkness();
+            percent += BuffDefinition.at(rules.outsideDamage(), buff.tier());
+        }
+        // 우유로 지워도 다시 걸리고, 디버프가 풀리면 저절로 사라진다
+        if (darkness) player.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 60, 0, false, false, false));
+        if (percent > 0 && state.safeArea != null && !state.safeArea.contains(player.getLocation().toVector())) {
+            strike(null, player, DamageRequest.fixed(maxHealth(player) * percent / 100));
+        }
+    }
+
     public boolean canAttack(LivingEntity entity) {
         EntityState state = states.get(entity.getUniqueId());
         return state == null || !state.isRestricted(BuffDefinition.Restriction.ATTACK);
@@ -516,6 +665,7 @@ public final class StatService implements RpgStatApi {
 
     /** 효과의 시간을 흘려보내고 주기 효과를 발동한다. */
     public void tickBuffs(int ticks) {
+        clock += ticks;
         for (UUID uuid : List.copyOf(states.keySet())) {
             EntityState state = states.get(uuid);
             if (state == null || state.buffs.isEmpty() && state.controlImmuneTicks <= 0) continue;
@@ -554,15 +704,20 @@ public final class StatService implements RpgStatApi {
         }
     }
 
+    /** 효과를 건 대상. 접속을 끊었거나 사라졌으면 null. */
+    private static LivingEntity sourceOf(ActiveBuff buff) {
+        return buff.source() != null && Bukkit.getEntity(buff.source()) instanceof LivingEntity living ? living : null;
+    }
+
     private void firePeriodic(LivingEntity entity, EntityState state, ActiveBuff buff) {
         BuffDefinition.Periodic periodic = buff.definition().periodic();
+        LivingEntity source = sourceOf(buff);
         double heal = BuffDefinition.at(periodic.heal(), buff.tier());
-        if (heal > 0) heal(entity, maxHealth(entity) * heal / 100);
+        if (heal > 0) heal(source, entity, maxHealth(entity) * heal / 100);
         double damage = BuffDefinition.at(periodic.damage(), buff.tier());
         if (damage <= 0) return;
         double attack = buff.sourceAttack() * damage / 100 * (state.moving ? periodic.movingMultiplier() : 1);
-        LivingEntity source = buff.source() != null && Bukkit.getEntity(buff.source()) instanceof LivingEntity living ? living : null;
-        strike(source, entity, DamageRequest.overTime(attack));
+        strike(source, entity, DamageRequest.overTime(periodic.kind(), attack));
     }
 
     // ==========================================
@@ -600,6 +755,12 @@ public final class StatService implements RpgStatApi {
     /** 지금 처리 중인 피해가 {@link #dealDamage}로 요청된 것이면 그 정보, 아니면 null. */
     public PendingDamage pendingFor(LivingEntity victim) {
         return pending != null && pending.victim.equals(victim) ? pending : null;
+    }
+
+    /** 몬스터의 기본 공격이 물리인지 마법인지. */
+    public DamageKind attackKind(LivingEntity mob) {
+        MobProfile profile = state(mob).profile;
+        return profile == null ? DamageKind.PHYSICAL : profile.attackKind();
     }
 
     public Shot shot(Projectile projectile) {
@@ -643,6 +804,18 @@ public final class StatService implements RpgStatApi {
         return after - before;
     }
 
+    @Override
+    public double heal(LivingEntity healer, LivingEntity target, double amount) {
+        double healed = heal(target, amount);
+        if (healed > 0 && healer != null) Bukkit.getPluginManager().callEvent(new RpgHealEvent(healer, target, healed, false));
+        return healed;
+    }
+
+    /** 물약과 음식의 회복량 배율. */
+    public double consumableMultiplier(LivingEntity target) {
+        return Math.max(0, 1 + state(target).sum(definition -> definition.bossRules().consumableHealing()) / 100);
+    }
+
     public double healingMultiplier(LivingEntity target) {
         return Math.max(0, 1 + state(target).sum(BuffDefinition::healingReceived) / 100);
     }
@@ -662,10 +835,13 @@ public final class StatService implements RpgStatApi {
 
     /** 먼저 걸린 보호막부터 깎는다. 다 닳은 보호막은 다음 시간 처리 때 사라진다. */
     public void consumeShield(LivingEntity entity, double amount) {
-        for (ActiveBuff buff : state(entity).buffs.values()) {
+        for (ActiveBuff buff : List.copyOf(state(entity).buffs.values())) {
             double used = Math.min(amount, buff.shield());
+            if (used <= 0) continue;
             buff.consumeShield(used);
             amount -= used;
+            LivingEntity source = sourceOf(buff);
+            if (source != null) Bukkit.getPluginManager().callEvent(new RpgHealEvent(source, entity, used, true));
         }
     }
 
