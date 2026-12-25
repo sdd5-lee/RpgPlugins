@@ -12,6 +12,7 @@ Thumbs.db
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 *.class
+__pycache__/
 *.log
 
 # Secrets

@@ -1,4 +1,4 @@
-# 사냥터. 구역(area)과 스폰은 맵을 만든 뒤 게임 안에서 /사냥터관리 로 정합니다.
+# 사냥터. 구역(area)은 만들어 둔 아홉 세계 맵에 맞춰져 있습니다. 구역과 스폰은 게임 안에서 /사냥터관리 로 정합니다.
 #   level: 권장 레벨. 스폰을 만들 때 몬스터의 레벨 범위로도 씁니다
 #   max-mobs: 한도 = base + per-player x (안에 있는 유저 수 - 1), 최대 limit. 정예는 세지 않습니다
 #   area: {world: world, from: [x, y, z], to: [x, y, z]}
@@ -8,6 +8,7 @@
 front_hill:
   name: 시작마을 앞산
   level: [1, 10]
+  area: {world: world, from: [-150, -64, -300], to: [150, 320, -92]}
   max-mobs: {base: 20, per-player: 5, limit: 50}
   drops:
     - {item: "rpgitem:tough_strap", chance: 30, amount: 1, luck: amount}
@@ -32,6 +33,7 @@ front_hill:
 mist_swamp:
   name: 안개 늪
   level: [10, 20]
+  area: {world: world, from: [-420, -64, -140], to: [-150, 320, 150]}
   max-mobs: {base: 20, per-player: 5, limit: 50}
   drops:
     - {item: "rpgitem:mossy_stone", chance: 30, amount: 1, luck: amount}
@@ -41,6 +43,7 @@ mist_swamp:
 old_battlefield:
   name: 옛 전장의 언덕
   level: [20, 30]
+  area: {world: world, from: [130, -64, -170], to: [366, 320, 160]}
   max-mobs: {base: 20, per-player: 5, limit: 50}
   drops:
     - {item: "rpgitem:rusty_blade_shard", chance: 30, amount: 1, luck: amount}
