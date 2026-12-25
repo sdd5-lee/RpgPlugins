@@ -229,6 +229,7 @@ public final class MythicEngine implements MobEngine, Listener {
         spawner.setMaxMobs(PlaceholderInt.of(String.valueOf(max)));
         spawner.setMobLevel(PlaceholderInt.of(minLevel == maxLevel ? String.valueOf(minLevel) : minLevel + "to" + maxLevel));
         spawner.setCooldownSeconds(cooldownSeconds);
+        spawner.setRemainingCooldownSeconds(0); // 만든 순간부터 쿨타임을 세므로, 쿨타임이 긴 정예가 한참 뒤에 처음 나온다
         spawner.setSpawnRadius(SPAWN_RADIUS);
         spawner.setSpawnRadiusY(SPAWN_RADIUS_Y);
         spawner.setActivationRange(ACTIVATION_RANGE);
