@@ -1,0 +1,29 @@
+# 랜덤 옵션. 최댓값 = (base + per-level x 아이템 레벨) x 등급의 option-multiplier
+# weight가 클수록 잘 나옵니다. slots를 적지 않으면 모든 부위에 붙습니다.
+# type: percent 를 적으면 %로 올립니다. min-grade를 적으면 그 등급부터 나옵니다.
+# 부위: mainhand, offhand, helmet, chestplate, leggings, boots
+
+attack:            {stat: attack, base: 1, per-level: 0.12, weight: 10, slots: [mainhand]}
+magic-attack:      {stat: magic-attack, base: 1, per-level: 0.12, weight: 10, slots: [mainhand]}
+crit-chance:       {stat: crit-chance, base: 1, per-level: 0.03, weight: 6, slots: [mainhand, helmet]}
+crit-damage:       {stat: crit-damage, base: 2, per-level: 0.08, weight: 6, slots: [mainhand]}
+attack-speed:      {stat: attack-speed, base: 1, per-level: 0.03, weight: 5, slots: [mainhand]}
+armor-penetration: {stat: armor-penetration, base: 1, per-level: 0.03, weight: 4, slots: [mainhand]}
+lifesteal:         {stat: lifesteal, base: 0.3, per-level: 0.005, weight: 2, slots: [mainhand], min-grade: epic}
+
+max-health:        {stat: max-health, base: 5, per-level: 0.6, weight: 10, slots: [offhand, helmet, chestplate, leggings, boots]}
+defense:           {stat: defense, base: 1, per-level: 0.1, weight: 10, slots: [offhand, helmet, chestplate, leggings, boots]}
+magic-defense:     {stat: magic-defense, base: 1, per-level: 0.1, weight: 10, slots: [offhand, helmet, chestplate, leggings, boots]}
+health-regen:      {stat: health-regen, base: 0.2, per-level: 0.01, weight: 5, slots: [offhand, chestplate]}
+status-resist:     {stat: status-resist, base: 1, per-level: 0.02, weight: 4, slots: [offhand, helmet, leggings]}
+move-speed:        {stat: move-speed, base: 1, per-level: 0.02, weight: 4, slots: [boots]}
+cooldown-reduction: {stat: cooldown-reduction, base: 0.5, per-level: 0.02, weight: 4, slots: [mainhand, helmet]}
+
+strength:          {stat: strength, base: 1, per-level: 0.05, weight: 4}
+dexterity:         {stat: dexterity, base: 1, per-level: 0.05, weight: 4}
+vitality:          {stat: vitality, base: 1, per-level: 0.05, weight: 4}
+wisdom:            {stat: wisdom, base: 1, per-level: 0.05, weight: 4}
+endurance:         {stat: endurance, base: 1, per-level: 0.05, weight: 4}
+
+# 행운은 랜덤 옵션으로만 붙습니다.
+luck:              {stat: luck, base: 1, per-level: 0.04, weight: 4}

@@ -37,13 +37,14 @@ public final class UtilityCore extends JavaPlugin {
     private RewardTableManager rewardTableManager;
     private RandomBoxSpinManager randomBoxSpinManager;
     private EnchantAnvilListener anvilListener;
+    private EnchantManager enchantManager;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         getLogger().info("유틸리티 시스템 시작");
 
-        EnchantManager enchantManager = new EnchantManager(this);
+        this.enchantManager = new EnchantManager(this);
         this.anvilListener = new EnchantAnvilListener(enchantManager, this);
         Objects.requireNonNull(getCommand("인챈트")).setExecutor(new EnchantCommand(enchantManager,anvilListener));
 
@@ -117,5 +118,10 @@ public final class UtilityCore extends JavaPlugin {
         // RewardTableManager는 내용이 변경될 때마다 자동 저장되므로 추가 호출 생략 가능
 
         getLogger().info("유틸리티 시스템 종료");
+    }
+
+    /** RpgItem이 룬의 인챈트를 붙일 때 쓴다. */
+    public EnchantManager getEnchantManager() {
+        return enchantManager;
     }
 }

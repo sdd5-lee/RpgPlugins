@@ -1,9 +1,11 @@
 package org.Economy.utilityCore.nbtenchant.listener;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.nbtenchant.manager.EnchantManager;
 import org.farmPlugin.jobs.api.IFarmerPassiveProvider;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -16,12 +18,16 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -33,6 +39,7 @@ public class EnchantListener implements Listener {
 
     private final EnchantManager manager;
     private final JavaPlugin plugin;
+    private final NamespacedKey pickedUpKey;
     private final Random random = new Random();
 
     private final Set<Block> hammerGuard = new HashSet<>();
@@ -50,6 +57,7 @@ public class EnchantListener implements Listener {
     public EnchantListener(EnchantManager manager, JavaPlugin plugin) {
         this.manager = manager;
         this.plugin = plugin;
+        this.pickedUpKey = new NamespacedKey(plugin, "picked_up_item");
     }
 
     @EventHandler
@@ -57,7 +65,32 @@ public class EnchantListener implements Listener {
         org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> manager.refreshPlayer(event.getPlayer()), 5L);
     }
 
-    @EventHandler
+    /** 아이템을 주운 몬스터를 표시한다. 유저가 떨어뜨린 아이템을 들고 있을 수 있다. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMobPickup(EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player) return;
+        event.getEntity().getPersistentDataContainer().set(pickedUpKey, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /** 드롭을 늘려도 되는 아이템인지. 유저의 것일 수 있는 아이템을 늘리면 복제되므로, 몬스터가 원래 떨어뜨리는 평범한 아이템만 늘린다. */
+    private boolean canMultiply(LivingEntity entity, ItemStack drop) {
+        if (drop == null || drop.getType().isAir() || !drop.isSimilar(new ItemStack(drop.getType()))) return false;
+        if (entity instanceof Player || entity.getPersistentDataContainer().has(pickedUpKey, PersistentDataType.BYTE)) return false;
+        // 당나귀의 상자, 주민의 인벤토리, 말의 안장
+        if (entity instanceof InventoryHolder holder) {
+            for (ItemStack carried : holder.getInventory().getContents()) {
+                if (drop.isSimilar(carried)) return false;
+            }
+        }
+        EntityEquipment equipment = entity.getEquipment();
+        if (equipment == null) return true;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (drop.isSimilar(equipment.getItem(slot))) return false;
+        }
+        return true;
+    }
+
+    @EventHandler(ignoreCancelled = true)
     public void onEntityDeath(EntityDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.getKiller() == null) return;
@@ -68,19 +101,18 @@ public class EnchantListener implements Listener {
         int advLootingLevel = manager.getEnchantLevel(weapon, "상위약탈");
         int slaughterLevel = manager.getEnchantLevel(weapon, "학살");
 
-        // PlayerDeathEvent도 이 리스너로 들어온다. 플레이어가 떨어뜨린 장비는 늘리지 않는다.
-        boolean canMultiplyDrops = !(entity instanceof Player);
-
-        if (canMultiplyDrops && advLootingLevel > 0) {
+        // PlayerDeathEvent도 이 리스너로 들어온다. canMultiply가 플레이어의 아이템을 뺀다.
+        if (advLootingLevel > 0) {
             for (ItemStack drop : event.getDrops()) {
-                if (drop == null || drop.getType().isAir()) continue;
+                if (!canMultiply(entity, drop)) continue;
                 int bonus = random.nextInt(advLootingLevel + 1);
                 if (bonus > 0) drop.setAmount(drop.getAmount() + bonus);
             }
         }
-        if (canMultiplyDrops && greedLevel > 0 && random.nextDouble() < (greedLevel * 0.2)) {
+        if (greedLevel > 0 && random.nextDouble() < (greedLevel * 0.2)) {
             List<ItemStack> extraDrops = new ArrayList<>(event.getDrops());
             for (ItemStack drop : extraDrops) {
+                if (!canMultiply(entity, drop)) continue;
                 entity.getWorld().dropItemNaturally(entity.getLocation(), drop.clone());
             }
             killer.playSound(killer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.0f, 1.2f);
@@ -111,7 +143,7 @@ public class EnchantListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onBowShoot(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (!(event.getProjectile() instanceof Arrow arrow)) return;
@@ -132,7 +164,7 @@ public class EnchantListener implements Listener {
                 ItemStack refundArrow = consumable.clone();
                 refundArrow.setAmount(1);
                 org.bukkit.Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    player.getInventory().addItem(refundArrow);
+                    ItemGiver.give(player, refundArrow);
                 }, 1L);
             }
         }
@@ -490,7 +522,7 @@ public class EnchantListener implements Listener {
         block.getWorld().playSound(loc, Sound.BLOCK_CROP_BREAK, 1.0f, 1.0f);
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPlayerShearEntity(org.bukkit.event.player.PlayerShearEntityEvent event) {
         if (!(event.getEntity() instanceof org.bukkit.entity.Sheep sheep)) return;
         if (!sheep.isAdult()) return; // 새끼 양은 실제로 깎이지 않아 isSheared()가 갱신되지 않으므로, 반복 클릭 시 보너스가 무한 발동하는 것을 방지

@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.Listener;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.Economy.utilityCore.manager.RandomBoxBlockManager;
 import org.Economy.utilityCore.manager.RandomBoxManager;
 import org.Economy.utilityCore.manager.RandomBoxSpinManager;
@@ -162,9 +163,8 @@ public class RandomBoxListener implements Listener {
 
         ItemStack reward = contents.get(random.nextInt(contents.size())).clone();
 
-        if (!player.getInventory().addItem(reward).isEmpty()) {
-            player.getWorld().dropItemNaturally(player.getLocation(), reward);
-            player.sendMessage("§c[!] 인벤토리가 가득 차서 보상이 바닥에 떨어졌습니다!");
+        if (ItemGiver.give(player, reward)) {
+            player.sendMessage("§c[!] 인벤토리가 가득 차서 들어가지 못한 보상이 바닥에 떨어졌습니다!");
         } else {
             player.sendMessage("§6[🎁] §f랜덤상자를 열어 " + (reward.hasItemMeta() && reward.getItemMeta().hasDisplayName() ? reward.getItemMeta().getDisplayName() : "§b" + reward.getType().name()) + "§f을(를) 획득했습니다!");
         }

@@ -1,0 +1,100 @@
+# 전사 스킬의 효과. 바꾼 뒤 /mm reload
+
+RPG_slam:
+  Skills:
+  - rpghit{shape=aim;range=4.5;knockback=0.5;damage=damage;particle=CRIT;sound=entity.player.attack.strong}
+
+RPG_whirl:
+  Skills:
+  - rpghit{shape=circle;radius=4;damage=damage;particle=SWEEP_ATTACK;sound=entity.player.attack.sweep}
+
+RPG_charge:
+  Skills:
+  - rpghit{shape=line;range=8;radius=1.2;max=3;damage=damage;particle=CLOUD;sound=entity.ravager.step}
+  - rpgdash{distance=8;particle=CLOUD}
+
+RPG_war_cry:
+  Skills:
+  - rpgbuff{id=might;time=20;particle=FLAME;sound=entity.ravager.roar}
+
+RPG_glare:
+  Skills:
+  - rpgbuff{id=feeble;time=8;to=target;particle=SMOKE;sound=entity.ravager.roar}
+
+RPG_wolf_fang:
+  Skills:
+  - rpghit{shape=aim;range=4.5;buff=bleed:5;damage=damage;particle=DAMAGE_INDICATOR;sound=entity.wolf.ambient}
+
+RPG_pack_hunt:
+  Skills:
+  - rpghit{shape=circle;radius=8;max=4;chain=5;leap=true;damage=damage;particle=SWEEP_ATTACK;sound=entity.wolf.ambient}
+
+RPG_howling_blow:
+  Skills:
+  - rpghit{shape=cone;range=6;angle=100;buff=sluggish:4;damage=damage;particle=CLOUD;sound=entity.ravager.roar}
+
+RPG_earth_split:
+  Skills:
+  - rpghit{shape=line;range=10;radius=1.5;damage=damage;particle=LARGE_SMOKE;sound=entity.generic.explode}
+
+RPG_wolf_pelt:
+  Skills:
+  - rpgbuff{id=gale;time=20;particle=CLOUD;sound=entity.wolf.ambient}
+
+RPG_blood_scent:
+  Skills:
+  - rpgbuff{id=bloodthirst;time=12;particle=DAMAGE_INDICATOR;sound=entity.wolf.ambient}
+
+RPG_blood_leap:
+  Skills:
+  - rpgleap{range=14;flight=14;sound=entity.ravager.roar}
+  - rpghit{shape=circle;radius=5;delay=14;sound=entity.generic.explode;damage=damage;particle=EXPLOSION}
+
+RPG_mad_flurry:
+  Skills:
+  - rpghit{shape=aim;range=4.5;hits=5;interval=4;sound=entity.player.attack.sweep;damage=damage;particle=CRIT}
+
+RPG_bone_breaker:
+  Skills:
+  - rpghit{shape=aim;range=4.5;buff=fracture:8;damage=damage;particle=CRIT;sound=item.mace.smash_ground}
+
+RPG_red_whirlwind:
+  Skills:
+  - rpghit{shape=circle;radius=4;hits=8;interval=10;damage=damage;particle=SWEEP_ATTACK;sound=entity.player.attack.sweep}
+
+RPG_axe_storm:
+  Skills:
+  - rpghit{shape=circle;radius=7;hits=2;interval=12;damage=damage;particle=SWEEP_ATTACK;sound=item.trident.throw}
+
+RPG_berserker_rage:
+  Skills:
+  - rpgbuff{id=frenzy;time=12;particle=FLAME;sound=entity.ravager.roar}
+
+RPG_forget_pain:
+  Skills:
+  - rpgbuff{id=fortitude;time=8;particle=CLOUD;sound=entity.ravager.roar}
+  - rpgcleanse{ids=sluggish+root;particle=CLOUD}
+
+RPG_open_wound:
+  Skills:
+  - rpgbuff{id=wound;time=10;to=target;particle=DAMAGE_INDICATOR;sound=entity.player.attack.crit}
+
+RPG_blood_price:
+  Skills:
+  - rpgheal{amount=value;particle=HEART}
+
+RPG_valhalla_march:
+  Skills:
+  - rpghit{shape=line;range=16;radius=3.5;hits=3;interval=5;damage=damage;particle=END_ROD;sound=event.raid.horn}
+
+RPG_chosen_strike:
+  Skills:
+  - rpghit{shape=aim;range=16;radius=9;max=5;damage=damage;particle=END_ROD;sound=entity.lightning_bolt.impact}
+
+RPG_einherjar_oath:
+  Skills:
+  - rpgbuff{id=frenzy+barrier;time=15;particle=TOTEM_OF_UNDYING;sound=event.raid.horn}
+
+RPG_rise_again:
+  Skills:
+  - rpgbuff{id=fortitude;time=2;particle=TOTEM_OF_UNDYING;sound=item.totem.use}

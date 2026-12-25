@@ -1,0 +1,487 @@
+# 사제 스킬. 형식은 계획서 16-6의 5번에 있습니다. 바꾼 뒤 /스킬관리 다시읽기
+
+light-strike:
+  name: 빛의 일격
+  category: class
+  type: attack
+  icon: GLOWSTONE_DUST
+  description:
+    - "{damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 1}
+  source: "사제 1차 · 사제"
+  kind: magic
+  cooldown: 5
+  target: {type: enemy, range: 5}
+  values:
+    damage: {start: 230, per-level: 6.9}
+  mythic: RPG_light_strike
+
+light-ripple:
+  name: 빛의 파문
+  category: class
+  type: attack
+  icon: GLOW_INK_SAC
+  description:
+    - "주변 5칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 1}
+  source: "사제 1차 · 사제"
+  kind: magic
+  cooldown: 8
+  values:
+    damage: {start: 190, per-level: 5.7}
+  mythic: RPG_light_ripple
+
+light-arrow:
+  name: 빛 화살
+  category: class
+  type: attack
+  icon: SPECTRAL_ARROW
+  description:
+    - "가까운 적 3명에게 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 1}
+  source: "사제 1차 · 사제"
+  kind: magic
+  cooldown: 7
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 200, per-level: 6}
+  mythic: RPG_light_arrow
+
+heal:
+  name: 치유
+  category: class
+  type: buff
+  icon: GLISTERING_MELON_SLICE
+  description:
+    - "파티원 한 명이나 자신을 자기 최대 체력의 {heal}%만큼 회복"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 1}
+  heal: true
+  source: "사제 1차 · 사제"
+  cooldown: 6
+  target: {type: ally, range: 20}
+  values:
+    heal: {start: 12, per-level: 0.36}
+  mythic: RPG_heal
+
+healing-song:
+  name: 치유의 노래
+  category: class
+  type: buff
+  icon: MUSIC_DISC_CAT
+  description:
+    - "반경 10칸의 파티원에게 재생 10초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 1}
+  source: "사제 1차 · 사제"
+  cooldown: 25
+  mythic: RPG_healing_song
+
+healing-mastery:
+  name: 치유 숙련
+  category: class
+  type: passive
+  icon: GOLDEN_CARROT
+  description:
+    - "자신이 주는 회복량 +{value}%"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 1}
+  source: "사제 1차 · 사제"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: heal, value: value}
+
+judgement-mace:
+  name: 심판의 메이스
+  category: class
+  type: attack
+  icon: MACE
+  description:
+    - "{damage}% 피해"
+    - "때린 뒤 다음 치유가 20% 강해진다"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  kind: magic
+  cooldown: 10
+  target: {type: enemy, range: 5}
+  values:
+    damage: {start: 390, per-level: 11.7}
+  mythic: RPG_judgement_mace
+
+altar-flame:
+  name: 제단의 불꽃
+  category: class
+  type: attack
+  icon: CAMPFIRE
+  description:
+    - "정한 자리 반경 5칸에 4초 동안 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  kind: magic
+  cooldown: 14
+  values:
+    damage: {start: 300, per-level: 9}
+  mythic: RPG_altar_flame
+
+prayer-chain:
+  name: 축문의 사슬
+  category: class
+  type: attack
+  icon: IRON_BARS
+  description:
+    - "적 4명에게 {damage}% 피해, 둔화 5초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  kind: magic
+  cooldown: 12
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 260, per-level: 7.8}
+  mythic: RPG_prayer_chain
+
+sacred-branch:
+  name: 신목의 가지
+  category: class
+  type: attack
+  icon: OAK_SAPLING
+  description:
+    - "나뭇가지가 뻗어 적 3명에게 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  kind: magic
+  cooldown: 10
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 280, per-level: 8.4}
+  mythic: RPG_sacred_branch
+
+purify:
+  name: 정화
+  category: class
+  type: buff
+  icon: MILK_BUCKET
+  description:
+    - "파티원 한 명이나 자신의 해로운 효과를 1개 지운다"
+    - "10레벨부터 2개, 20레벨이면 모두"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  cooldown: 18
+  target: {type: ally, range: 20}
+  values:
+    count: {steps: {1: 1, 10: 2, 20: 99}}
+  mythic: RPG_purify
+
+priests-prayer:
+  name: 제사장의 기도
+  category: class
+  type: buff
+  icon: CANDLE
+  description:
+    - "활력과 총명 20초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  cooldown: 45
+  mythic: RPG_priests_prayer
+
+mace-mastery:
+  name: 메이스 숙련
+  category: class
+  type: passive
+  icon: MACE
+  description:
+    - "마법 공격력 +{value}%"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: magic-attack, value: value, add: percent}
+
+shared-light:
+  name: 나누는 빛
+  category: class
+  type: passive
+  icon: LANTERN
+  description:
+    - "스킬로 적을 맞히면 체력이 가장 적은 파티원이 자기 최대 체력의 {value}%만큼 회복"
+    - "1초에 한 번"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 2}
+  source: "사제 2차 · 고디"
+  values:
+    value: {start: 0.5, end: 1.5}
+  effects:
+    - {type: trigger, when: skill-hit, cooldown: 1}
+  mythic: RPG_shared_light
+
+thorn-herb:
+  name: 가시 약초
+  category: class
+  type: attack
+  icon: SWEET_BERRIES
+  description:
+    - "적 5명에게 {damage}% 피해, 맹독 5초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  kind: magic
+  cooldown: 12
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 290, per-level: 8.7}
+  mythic: RPG_thorn_herb
+
+dawn-light:
+  name: 새벽빛
+  category: class
+  type: attack
+  icon: SUNFLOWER
+  description:
+    - "앞쪽 폭 6칸, 길이 14칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  kind: magic
+  cooldown: 16
+  values:
+    damage: {start: 380, per-level: 11.4}
+  mythic: RPG_dawn_light
+
+eirs-needle:
+  name: 에이르의 바늘
+  category: class
+  type: attack
+  icon: IRON_NUGGET
+  description:
+    - "{damage}% 피해"
+    - "준 피해의 20%만큼 체력이 가장 적은 파티원이 회복"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  kind: magic
+  cooldown: 12
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 500, per-level: 15}
+  mythic: RPG_eirs_needle
+
+returning-light:
+  name: 되돌아오는 빛
+  category: class
+  type: attack
+  icon: RECOVERY_COMPASS
+  description:
+    - "적 4명 사이를 오가는 빛으로 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  kind: magic
+  cooldown: 15
+  target: {type: enemy, range: 18}
+  values:
+    damage: {start: 430, per-level: 12.9}
+  mythic: RPG_returning_light
+
+dazzling-flash:
+  name: 눈부신 섬광
+  category: class
+  type: attack
+  icon: GLOWSTONE
+  description:
+    - "주변 7칸에 {damage}% 피해, 혼미 8초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  kind: magic
+  cooldown: 18
+  values:
+    damage: {start: 340, per-level: 10.2}
+  mythic: RPG_dazzling_flash
+
+eirs-touch:
+  name: 에이르의 손길
+  category: class
+  type: buff
+  icon: GOLDEN_APPLE
+  description:
+    - "파티원 한 명이나 자신을 자기 최대 체력의 {heal}%만큼 회복하고 보호막 8초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  heal: true
+  source: "사제 3차 · 에이르의 손길"
+  cooldown: 20
+  target: {type: ally, range: 20}
+  values:
+    heal: {start: 20, per-level: 0.6}
+  mythic: RPG_eirs_touch
+
+herb-smoke:
+  name: 약초 연기
+  category: class
+  type: buff
+  icon: FERN
+  description:
+    - "반경 8칸의 파티원을 자기 최대 체력의 {heal}%만큼 회복"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  heal: true
+  source: "사제 3차 · 에이르의 손길"
+  cooldown: 30
+  values:
+    heal: {start: 9, per-level: 0.27}
+  mythic: RPG_herb_smoke
+
+raising-touch:
+  name: 일으키는 손길
+  category: class
+  type: buff
+  icon: TOTEM_OF_UNDYING
+  description:
+    - "쓰러진 파티원 한 명을 바로 일으킨다"
+    - "체력 30%로 일어난다"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  cooldown: 120
+  mythic: RPG_raising_touch
+
+hill-of-healing:
+  name: 치유의 언덕
+  category: class
+  type: passive
+  icon: MOSS_BLOCK
+  description:
+    - "체력이 30% 아래인 대상에게 주는 회복량 +{value}%"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  values:
+    value: {start: 5, end: 20}
+  effects:
+    - {type: heal, value: value, limit: 30}
+
+herb-lore:
+  name: 약초 지식
+  category: class
+  type: passive
+  icon: WRITABLE_BOOK
+  description:
+    - "자신이 거는 재생의 시간 +{value}%"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 3}
+  source: "사제 3차 · 에이르의 손길"
+  values:
+    value: {start: 5, end: 30}
+  effects:
+    - {type: buff-time, buff: regeneration, value: value}
+
+baldurs-ray:
+  name: 발두르의 빛줄기
+  category: class
+  type: attack
+  icon: BEACON
+  description:
+    - "하늘에서 빛줄기가 내려와 {damage}% 피해"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 4}
+  source: "사제 4차 · 발두르의 빛"
+  kind: magic
+  cooldown: 35
+  target: {type: enemy, range: 22}
+  values:
+    damage: {start: 1460, per-level: 43.8}
+  mythic: RPG_baldurs_ray
+
+undying-light:
+  name: 꺼지지 않는 빛
+  category: class
+  type: attack
+  icon: NETHER_STAR
+  description:
+    - "적 6명에게 {damage}% 피해"
+    - "맞힌 수만큼 주변 파티원이 조금씩 회복"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 4}
+  heal: true
+  source: "사제 4차 · 발두르의 빛"
+  kind: magic
+  cooldown: 30
+  target: {type: enemy, range: 20}
+  values:
+    damage: {start: 920, per-level: 27.6}
+  mythic: RPG_undying_light
+
+baldurs-radiance:
+  name: 발두르의 광휘
+  category: class
+  type: buff
+  icon: TOTEM_OF_UNDYING
+  description:
+    - "불굴과 재생 12초"
+    - "그동안 자신이 주는 회복량 +20%"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 4}
+  source: "사제 4차 · 발두르의 빛"
+  cooldown: 90
+  mythic: RPG_baldurs_radiance
+
+shining-blessing:
+  name: 빛나는 신의 가호
+  category: class
+  type: passive
+  icon: ENCHANTED_GOLDEN_APPLE
+  description:
+    - "최대 체력 +{value}%"
+  conditions:
+    - {type: class, class: priest}
+    - {type: class-stage, min: 4}
+  source: "사제 4차 · 발두르의 빛"
+  values:
+    value: {start: 2, end: 12}
+  effects:
+    - {type: stat, stat: max-health, value: value, add: percent}

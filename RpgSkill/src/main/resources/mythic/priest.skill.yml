@@ -1,0 +1,96 @@
+# 사제 스킬의 효과. 바꾼 뒤 /mm reload
+
+RPG_light_strike:
+  Skills:
+  - rpghit{shape=aim;range=5;damage=damage;particle=END_ROD;sound=block.beacon.power_select}
+
+RPG_light_ripple:
+  Skills:
+  - rpghit{shape=circle;radius=5;damage=damage;particle=END_ROD;sound=block.beacon.power_select}
+
+RPG_light_arrow:
+  Skills:
+  - rpghit{shape=aim;range=18;radius=8;max=3;beam=true;damage=damage;particle=END_ROD;sound=block.amethyst_block.chime}
+
+RPG_heal:
+  Skills:
+  - rpgheal{to=target;amount=heal;particle=HEART;sound=block.amethyst_block.chime}
+
+RPG_healing_song:
+  Skills:
+  - rpgbuff{id=regeneration;time=10;to=allies;radius=10;particle=HAPPY_VILLAGER;sound=block.amethyst_block.chime}
+
+RPG_judgement_mace:
+  Skills:
+  - rpghit{shape=aim;range=5;damage=damage;particle=END_ROD;sound=item.mace.smash_ground}
+  - rpghealpower{amount=20;time=15;once=true}
+
+RPG_altar_flame:
+  Skills:
+  - rpghit{shape=circle;at=aim;range=18;radius=5;hits=4;interval=20;damage=damage;particle=FLAME;sound=entity.blaze.shoot}
+
+RPG_prayer_chain:
+  Skills:
+  - rpghit{shape=aim;range=18;radius=8;max=4;buff=sluggish:5;beam=true;damage=damage;particle=END_ROD;sound=entity.fishing_bobber.retrieve}
+
+RPG_sacred_branch:
+  Skills:
+  - rpghit{shape=aim;range=18;radius=8;max=3;beam=true;damage=damage;particle=HAPPY_VILLAGER;sound=block.azalea_leaves.break}
+
+RPG_purify:
+  Skills:
+  - rpgcleanse{to=target;count=count;particle=END_ROD;sound=block.amethyst_block.chime}
+
+RPG_priests_prayer:
+  Skills:
+  - rpgbuff{id=vigor+insight;time=20;particle=ENCHANT;sound=block.beacon.activate}
+
+RPG_shared_light:
+  Skills:
+  - rpgheal{to=weakest;radius=20;amount=value;particle=HEART}
+
+RPG_thorn_herb:
+  Skills:
+  - rpghit{shape=aim;range=18;radius=9;max=5;buff=poison:5;damage=damage;particle=WITCH;sound=block.sweet_berry_bush.pick_berries}
+
+RPG_dawn_light:
+  Skills:
+  - rpghit{shape=line;range=14;radius=3;damage=damage;particle=END_ROD;sound=block.beacon.power_select}
+
+RPG_eirs_needle:
+  Skills:
+  - rpghit{shape=aim;range=18;share=20;beam=true;damage=damage;particle=END_ROD;sound=entity.player.attack.crit}
+
+RPG_returning_light:
+  Skills:
+  - rpghit{shape=aim;range=18;radius=9;max=4;hits=2;interval=14;chain=3;beam=true;damage=damage;particle=END_ROD;sound=block.amethyst_block.chime}
+
+RPG_dazzling_flash:
+  Skills:
+  - rpghit{shape=circle;radius=7;buff=daze:8;damage=damage;particle=END_ROD;sound=entity.firework_rocket.blast}
+
+RPG_eirs_touch:
+  Skills:
+  - rpgheal{to=target;amount=heal;particle=HEART;sound=block.amethyst_block.chime}
+  - rpgbuff{id=barrier;time=8;to=target;particle=HEART}
+
+RPG_herb_smoke:
+  Skills:
+  - rpgheal{to=allies;radius=8;amount=heal;particle=HAPPY_VILLAGER;sound=block.campfire.crackle}
+
+RPG_raising_touch:
+  Skills:
+  - rpgrevive{range=8;health=30;sound=item.totem.use}
+
+RPG_baldurs_ray:
+  Skills:
+  - rpghit{shape=aim;range=22;damage=damage;particle=END_ROD;sound=entity.lightning_bolt.impact}
+
+RPG_undying_light:
+  Skills:
+  - rpghit{shape=aim;range=20;radius=9;max=6;allyheal=1;beam=true;damage=damage;particle=END_ROD;sound=block.beacon.power_select}
+
+RPG_baldurs_radiance:
+  Skills:
+  - rpgbuff{id=fortitude+regeneration;time=12;particle=TOTEM_OF_UNDYING;sound=block.beacon.activate}
+  - rpghealpower{amount=20;time=12}

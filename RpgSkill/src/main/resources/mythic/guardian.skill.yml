@@ -1,0 +1,90 @@
+# 수호자 스킬의 효과. 바꾼 뒤 /mm reload
+
+RPG_shield_bash:
+  Skills:
+  - rpghit{shape=aim;range=4.5;buff=stun;damage=damage;particle=CRIT;sound=item.shield.block}
+
+RPG_taunt:
+  Skills:
+  - rpghit{shape=circle;radius=8;max=5;taunt=5;damage=damage;particle=CRIT;sound=block.bell.use}
+
+RPG_spear_thrust:
+  Skills:
+  - rpghit{shape=line;range=5;radius=0.8;max=2;damage=damage;particle=CRIT;sound=entity.player.attack.strong}
+
+RPG_shield_wall:
+  Skills:
+  - rpgbuff{id=barrier;time=8;to=allies;radius=6;particle=ENCHANT;sound=item.shield.block}
+
+RPG_endure:
+  Skills:
+  - rpgbuff{id=fortitude;time=8;particle=ENCHANT;sound=item.shield.block}
+
+RPG_shield_throw:
+  Skills:
+  - rpghit{shape=aim;range=16;radius=7;max=3;chain=4;beam=true;damage=damage;particle=CRIT;sound=item.trident.throw}
+
+RPG_ground_shaker:
+  Skills:
+  - rpghit{shape=circle;radius=6;buff=sluggish:5;damage=damage;particle=LARGE_SMOKE;sound=block.anvil.land}
+
+RPG_push_away:
+  Skills:
+  - rpghit{shape=aim;range=4.5;knockback=6;damage=damage;particle=CLOUD;sound=block.piston.extend}
+
+RPG_spearpoint_rain:
+  Skills:
+  - rpghit{shape=cone;range=6;angle=80;max=4;hits=3;interval=3;damage=damage;particle=CRIT;sound=entity.player.attack.sweep}
+
+RPG_take_the_blow:
+  Skills:
+  - rpgguard{percent=30;time=8;particle=ENCHANT;sound=item.shield.block}
+
+RPG_break_morale:
+  Skills:
+  - rpgbuff{id=feeble;time=10;to=target;particle=SMOKE;sound=entity.ravager.roar}
+
+RPG_rainbow_spear:
+  Skills:
+  - rpghit{shape=aim;range=18;radius=8;max=5;beam=true;damage=damage;particle=END_ROD;sound=item.trident.throw}
+
+RPG_watchmans_strike:
+  Skills:
+  - rpghit{shape=aim;range=4.5;buff=fracture:8;damage=damage;particle=CRIT;sound=entity.player.attack.strong}
+
+RPG_chain_spear:
+  Skills:
+  - rpghit{shape=cone;range=12;angle=70;max=4;pull=12;damage=damage;particle=CRIT;sound=entity.fishing_bobber.retrieve}
+
+RPG_hold_the_bridge:
+  Skills:
+  - rpgwall{distance=3;width=9;life=4;damage=damage;particle=END_ROD;sound=block.beacon.power_select}
+
+RPG_piercing_gaze:
+  Skills:
+  - rpghit{shape=circle;radius=10;max=8;taunt=6;damage=damage;particle=END_ROD;sound=entity.ravager.roar}
+
+RPG_cover_ally:
+  Skills:
+  - rpgdash{to=target;particle=ENCHANT;sound=item.shield.block}
+  - rpgbuff{id=barrier+bulwark;time=8;to=target;particle=ENCHANT}
+
+RPG_watchmans_vow:
+  Skills:
+  - rpgbuff{id=fortitude;time=10;to=target;particle=ENCHANT;sound=block.beacon.power_select}
+
+RPG_horn_warning:
+  Skills:
+  - rpgbuff{id=bulwark;time=15;to=allies;radius=12;particle=ENCHANT;sound=event.raid.horn}
+
+RPG_gjallarhorn:
+  Skills:
+  - rpghit{shape=circle;radius=10;buff=stun;damage=damage;particle=EXPLOSION;sound=event.raid.horn}
+
+RPG_nine_waves:
+  Skills:
+  - rpghit{shape=circle;radius=14;max=9;hits=3;interval=5;damage=damage;particle=SPLASH;sound=item.trident.riptide_3}
+
+RPG_last_gatekeeper:
+  Skills:
+  - rpgbuff{id=fortitude+thorns;time=12;particle=TOTEM_OF_UNDYING;sound=block.beacon.activate}

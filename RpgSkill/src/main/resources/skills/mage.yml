@@ -1,0 +1,469 @@
+# 마법사 스킬. 형식은 계획서 16-6의 5번에 있습니다. 바꾼 뒤 /스킬관리 다시읽기
+
+rune-arrow:
+  name: 룬 화살
+  category: class
+  type: attack
+  icon: AMETHYST_SHARD
+  description:
+    - "빠르게 날아가 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 1}
+  source: "마법사 1차 · 마법사"
+  kind: magic
+  cooldown: 4
+  target: {type: enemy, range: 22}
+  values:
+    damage: {start: 200, per-level: 6}
+  mythic: RPG_rune_arrow
+
+lightning:
+  name: 번개
+  category: class
+  type: attack
+  icon: LIGHTNING_ROD
+  description:
+    - "정한 자리 반경 4칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 1}
+  source: "마법사 1차 · 마법사"
+  kind: magic
+  cooldown: 8
+  values:
+    damage: {start: 190, per-level: 5.7}
+  mythic: RPG_lightning
+
+frost-ring:
+  name: 서리 고리
+  category: class
+  type: attack
+  icon: SNOWBALL
+  description:
+    - "주변 5칸에 {damage}% 피해, 둔화 4초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 1}
+  source: "마법사 1차 · 마법사"
+  kind: magic
+  cooldown: 10
+  values:
+    damage: {start: 170, per-level: 5.1}
+  mythic: RPG_frost_ring
+
+blink:
+  name: 순간이동
+  category: class
+  type: buff
+  icon: ENDER_PEARL
+  description:
+    - "보는 방향으로 8칸 이동한다"
+    - "벽은 넘지 못한다"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 1}
+  source: "마법사 1차 · 마법사"
+  cooldown: 14
+  mythic: RPG_blink
+
+concentration:
+  name: 정신 집중
+  category: class
+  type: buff
+  icon: ENCHANTED_BOOK
+  description:
+    - "총명 20초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 1}
+  source: "마법사 1차 · 마법사"
+  cooldown: 40
+  mythic: RPG_concentration
+
+staff-mastery:
+  name: 지팡이 숙련
+  category: class
+  type: passive
+  icon: BLAZE_ROD
+  description:
+    - "마법 공격력 +{value}%"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 1}
+  source: "마법사 1차 · 마법사"
+  values:
+    value: {start: 1, end: 10}
+  effects:
+    - {type: stat, stat: magic-attack, value: value, add: percent}
+
+hagalaz:
+  name: 우박의 룬
+  category: class
+  type: attack
+  icon: PRISMARINE_CRYSTALS
+  description:
+    - "하갈라즈를 새긴 자리 반경 5칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  kind: magic
+  cooldown: 12
+  values:
+    damage: {start: 270, per-level: 8.1}
+  mythic: RPG_hagalaz
+
+thurisaz:
+  name: 가시의 룬
+  category: class
+  type: attack
+  icon: SWEET_BERRIES
+  description:
+    - "투리사즈의 가시가 적 4명에게 {damage}% 피해, 출혈 5초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  kind: magic
+  cooldown: 10
+  target: {type: enemy, range: 20}
+  values:
+    damage: {start: 220, per-level: 6.6}
+  mythic: RPG_thurisaz
+
+kenaz:
+  name: 횃불의 룬
+  category: class
+  type: attack
+  icon: TORCH
+  description:
+    - "케나즈의 불이 앞쪽 부채꼴 8칸에 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  kind: magic
+  cooldown: 9
+  values:
+    damage: {start: 220, per-level: 6.6}
+  mythic: RPG_kenaz
+
+isa:
+  name: 얼음의 룬
+  category: class
+  type: attack
+  icon: ICE
+  description:
+    - "이사의 얼음으로 {damage}% 피해, 속박"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  kind: magic
+  cooldown: 14
+  target: {type: enemy, range: 22}
+  values:
+    damage: {start: 350, per-level: 10.5}
+  mythic: RPG_isa
+
+algiz:
+  name: 보호의 룬
+  category: class
+  type: buff
+  icon: SHIELD
+  description:
+    - "알기즈를 새겨 보호막 10초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  cooldown: 35
+  mythic: RPG_algiz
+
+blurring-rune:
+  name: 흐려지는 룬
+  category: class
+  type: buff
+  icon: INK_SAC
+  description:
+    - "정한 자리 반경 6칸의 적에게 혼미 8초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  cooldown: 30
+  mythic: RPG_blurring_rune
+
+rune-carving:
+  name: 룬 새김
+  category: class
+  type: passive
+  icon: CHISELED_BOOKSHELF
+  description:
+    - "재사용 대기시간 감소 +{value}%"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  values:
+    value: {start: 1, end: 6}
+  effects:
+    - {type: stat, stat: cooldown-reduction, value: value}
+
+layered-runes:
+  name: 겹친 룬
+  category: class
+  type: passive
+  icon: BOOK
+  description:
+    - "5초 안에 다른 스킬로 같은 적을 맞히면 피해 +{value}%"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 2}
+  source: "마법사 2차 · 룬술사"
+  values:
+    value: {start: 3, end: 12}
+  effects:
+    - {type: damage, when: chained, value: value, limit: 5}
+
+thread-of-fate:
+  name: 운명의 실
+  category: class
+  type: attack
+  icon: STRING
+  description:
+    - "적 5명을 실로 묶어 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  kind: magic
+  cooldown: 14
+  target: {type: enemy, range: 22}
+  values:
+    damage: {start: 410, per-level: 12.3}
+  mythic: RPG_thread_of_fate
+
+curse-mist:
+  name: 저주의 안개
+  category: class
+  type: attack
+  icon: FERMENTED_SPIDER_EYE
+  description:
+    - "정한 자리 반경 6칸에 {damage}% 피해, 맹독 5초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  kind: magic
+  cooldown: 18
+  values:
+    damage: {start: 340, per-level: 10.2}
+  mythic: RPG_curse_mist
+
+warped-earth:
+  name: 뒤틀린 대지
+  category: class
+  type: attack
+  icon: CRYING_OBSIDIAN
+  description:
+    - "정한 자리 반경 6칸의 적을 가운데로 끌어당기며 {damage}% 피해, 둔화 5초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  kind: magic
+  cooldown: 20
+  values:
+    damage: {start: 370, per-level: 11.1}
+  mythic: RPG_warped_earth
+
+raven-flock:
+  name: 까마귀 떼
+  category: class
+  type: attack
+  icon: BLACK_WOOL
+  description:
+    - "까마귀가 적 6명을 쪼아 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  kind: magic
+  cooldown: 16
+  target: {type: enemy, range: 22}
+  values:
+    damage: {start: 450, per-level: 13.5}
+  mythic: RPG_raven_flock
+
+soul-rend:
+  name: 영혼 가르기
+  category: class
+  type: attack
+  icon: SOUL_LANTERN
+  description:
+    - "{damage}% 피해"
+    - "체력이 가득 찬 적에게는 반드시 치명타"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  kind: magic
+  cooldown: 15
+  target: {type: enemy, range: 22}
+  values:
+    damage: {start: 590, per-level: 17.7}
+  mythic: RPG_soul_rend
+
+foresight:
+  name: 앞날 엿보기
+  category: class
+  type: buff
+  icon: SPYGLASS
+  description:
+    - "질풍 10초"
+    - "처음 받는 공격 한 번을 피한다"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  cooldown: 50
+  mythic: RPG_foresight
+
+weave-fate:
+  name: 운명 엮기
+  category: class
+  type: buff
+  icon: LOOM
+  description:
+    - "반경 12칸의 파티원에게 괴력과 총명 15초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  cooldown: 60
+  mythic: RPG_weave_fate
+
+broken-fate:
+  name: 꺾인 운명
+  category: class
+  type: buff
+  icon: SHEARS
+  description:
+    - "정한 자리 반경 6칸의 적에게 균열 8초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  cooldown: 40
+  mythic: RPG_broken_fate
+
+thread-reader:
+  name: 실을 읽는 눈
+  category: class
+  type: passive
+  icon: ENDER_EYE
+  description:
+    - "치명타 확률 +{value}%"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  values:
+    value: {start: 1, end: 6}
+  effects:
+    - {type: stat, stat: crit-chance, value: value}
+
+price-of-seidr:
+  name: 세이드의 대가
+  category: class
+  type: passive
+  icon: EXPERIENCE_BOTTLE
+  description:
+    - "스킬이 적 3명 이상을 맞히면 그 스킬의 재사용 대기가 {value}% 줄어든다"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 3}
+  source: "마법사 3차 · 세이드술사"
+  values:
+    value: {start: 5, end: 15}
+  effects:
+    - {type: multi-refund, value: value, limit: 3}
+
+well-of-wisdom:
+  name: 지혜의 샘
+  category: class
+  type: attack
+  icon: WATER_BUCKET
+  description:
+    - "정한 자리에 샘이 솟아 5초 동안 반경 8칸에 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 4}
+  source: "마법사 4차 · 미미르의 현자"
+  kind: magic
+  cooldown: 45
+  values:
+    damage: {start: 1110, per-level: 33.3}
+  mythic: RPG_well_of_wisdom
+
+nine-runes:
+  name: 아홉 세계의 룬
+  category: class
+  type: attack
+  icon: NETHER_STAR
+  description:
+    - "룬 아홉 개가 반경 10칸에 차례로 떨어져 모두 {damage}% 피해"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 4}
+  source: "마법사 4차 · 미미르의 현자"
+  kind: magic
+  cooldown: 35
+  values:
+    damage: {start: 890, per-level: 26.7}
+  mythic: RPG_nine_runes
+
+price-of-an-eye:
+  name: 한쪽 눈의 대가
+  category: class
+  type: buff
+  icon: ENDER_EYE
+  description:
+    - "광폭과 총명 15초"
+    - "효과 단계: {tier}"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 4}
+  source: "마법사 4차 · 미미르의 현자"
+  cooldown: 90
+  mythic: RPG_price_of_an_eye
+
+sip-of-the-well:
+  name: 샘물 한 모금
+  category: class
+  type: passive
+  icon: POTION
+  description:
+    - "스킬을 쓰면 {value}% 확률로 그 스킬의 재사용 대기가 바로 끝난다"
+    - "30초보다 긴 스킬은 제외"
+  conditions:
+    - {type: class, class: mage}
+    - {type: class-stage, min: 4}
+  source: "마법사 4차 · 미미르의 현자"
+  values:
+    value: {start: 2, end: 8}
+  effects:
+    - {type: reset, value: value, limit: 30}

@@ -1,5 +1,6 @@
 package org.Economy.utilityCore.command;
 
+import org.Economy.utilityCore.ItemGiver;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -32,7 +33,7 @@ public class UtilityCommand implements CommandExecutor {
         if (label.equalsIgnoreCase("보호권지급")) {
             if (sender instanceof Player) {
                 Player player = (Player) sender;
-                player.getInventory().addItem(createProtectTicket());
+                ItemGiver.give(player, createProtectTicket());
                 player.sendMessage("§a[알림] 인벤토리 보호권을 지급받았습니다.");
                 return true;
             }
@@ -108,7 +109,7 @@ public class UtilityCommand implements CommandExecutor {
                     int amount = Integer.parseInt(args[0]);
                     ItemStack returnTicket = createReturnTicket();
                     returnTicket.setAmount(amount);
-                    player.getInventory().addItem(returnTicket);
+                    ItemGiver.give(player, returnTicket);
                     player.sendMessage("§b[🌀] §f귀환권을 " + amount + "개 지급받았습니다.");
                 } catch (NumberFormatException e) {
                     player.sendMessage("§c올바른 숫자를 입력하거나 '좌표지정'을 입력해주세요.");
@@ -146,7 +147,7 @@ public class UtilityCommand implements CommandExecutor {
                 }
 
                 scannerItem.setAmount(amount);
-                player.getInventory().addItem(scannerItem);
+                ItemGiver.give(player, scannerItem);
                 player.sendMessage("§a[알림] " + oreType + " 탐지기를 " + amount + "개 지급받았습니다.");
                 return true;
             }
