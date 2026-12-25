@@ -21,12 +21,15 @@ import org.rpg.rpgSkill.skill.SkillCategory;
 import org.rpg.rpgSkill.skill.SkillDefinition;
 import org.rpg.rpgSkill.skill.SkillRegistry;
 import org.rpg.rpgStat.api.BuffView;
+import org.rpg.rpgStat.api.DamageKind;
+import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.StatModifier;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -38,11 +41,16 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /** 배우기, 포인트, 장착, 시전을 관리한다. 메인 스레드에서만 쓴다. */
 public final class SkillService implements RpgSkillApi {
 
     public static final int SLOTS = 6;
+    /** 장착한 스킬의 첫 핫바 칸. 유저에게는 3번으로 보인다. */
+    public static final int FIRST_HOTBAR_SLOT = 2;
+    public static final int WEAPON_SLOT = 0;
     private static final String MODULE = "rpgskill";
     /** 침묵 중에 쓸 수 있는 스킬도 기절 중에는 쓸 수 없다. */
     private static final String STUN = "stun";
@@ -185,29 +193,40 @@ public final class SkillService implements RpgSkillApi {
         for (SkillDefinition skill : registry.all()) {
             ConditionSet condition = conditions.get(skill.id());
             if (condition == null || !skill.auto() && !data.levels.containsKey(skill.id())) continue;
-            if (condition.isMet(player)) usable.add(skill.id());
+            if (stats.getLevel(player) >= skill.level() && condition.isMet(player)) usable.add(skill.id());
         }
-        if (data.refreshed) announce(player, data.usable, usable);
+        Set<String> opened = new LinkedHashSet<>(data.refreshed ? usable : Set.of()); // 접속할 때 이미 쓸 수 있던 것은 새로 열린 것이 아니다
+        opened.removeAll(data.usable);
+        announce(player, opened);
         data.usable = usable;
         data.refreshed = true;
 
-        // 레벨이 내려가거나, 강화해 둔 직업으로 돌아와 포인트가 모자라게 된 경우
-        if (availablePoints(player) < 0) {
-            resetLevels(data);
-            data.store();
-            core.markChanged(player);
-            player.sendMessage("§e[스킬] §f스킬 포인트가 모자라서 찍은 포인트를 모두 되돌렸습니다. §7/스킬");
-        }
+        if (availablePoints(player) < 0) takeBackPoints(player, data, opened);
         applyPassiveStats(player, data);
+        updatePowers(player, data);
         onChange.accept(player);
     }
 
-    private void announce(Player player, Set<String> before, Set<String> now) {
-        List<String> opened = now.stream().filter(id -> !before.contains(id) && registry.get(id).auto())
-                .map(id -> registry.get(id).name()).toList();
-        if (opened.isEmpty()) return;
-        String names = opened.size() > 6 ? String.join(", ", opened.subList(0, 6)) + " 외 " + (opened.size() - 6) + "개" : String.join(", ", opened);
-        player.sendMessage("§e[스킬] §f새 스킬이 열렸습니다: §a" + names + " §7/스킬");
+    /**
+     * 레벨이 내려가거나, 전에 강화해 둔 스킬이 다시 열려 포인트가 모자라게 된 경우.
+     * 지금 쓰던 스킬의 강화가 사라지지 않게 방금 열린 스킬부터 되돌린다.
+     */
+    private void takeBackPoints(Player player, SkillData data, Set<String> opened) {
+        opened.forEach(id -> data.levels.replace(id, 1));
+        boolean all = availablePoints(player) < 0;
+        if (all) resetLevels(data);
+        data.store();
+        core.markChanged(player);
+        player.sendMessage(all ? "§e[스킬] §f스킬 포인트가 모자라서 찍은 포인트를 모두 되돌렸습니다. §7/스킬"
+                : "§e[스킬] §f스킬 포인트가 모자라서 방금 열린 스킬은 1레벨부터 시작합니다. §7/스킬");
+    }
+
+    private void announce(Player player, Set<String> opened) {
+        List<String> names = opened.stream().map(registry::get).filter(SkillDefinition::auto).map(SkillDefinition::name).toList();
+        if (names.isEmpty()) return;
+        String text = names.size() > 6 ? String.join(", ", names.subList(0, 6)) + " 외 " + (names.size() - 6) + "개" : String.join(", ", names);
+        player.sendMessage("§e[스킬] §f새 스킬을 배웠습니다: §a" + text + " §7/스킬");
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1.4f);
     }
 
     private void applyPassiveStats(Player player, SkillData data) {
@@ -309,11 +328,32 @@ public final class SkillService implements RpgSkillApi {
     /** 쓸 수 없는 이유. 없으면 비어 있다. */
     public List<String> unmet(Player player, SkillDefinition skill) {
         ConditionSet condition = conditions.get(skill.id());
-        return condition == null ? List.of("아직 쓸 수 없는 스킬입니다") : condition.unmet(player);
+        if (condition == null) return List.of("아직 쓸 수 없는 스킬입니다");
+        List<String> reasons = new ArrayList<>();
+        int level = stats.getLevel(player);
+        if (level < skill.level()) reasons.add("레벨 " + skill.level() + " 이상 (지금 " + level + ")");
+        reasons.addAll(condition.unmet(player));
+        return reasons;
+    }
+
+    /** 쓸 수 있는 스킬. 배우는 레벨이 낮은 것부터. */
+    public List<SkillDefinition> known(Player player, SkillCategory category) {
+        return inOrder(category, skill -> hasSkill(player, skill.id())).toList();
+    }
+
+    /** 다음에 배울 스킬 몇 개. 다른 직업의 스킬은 빼고, 히든 스킬은 있다는 것도 알려 주지 않는다. */
+    public List<SkillDefinition> upcoming(Player player, SkillCategory category) {
+        if (category == SkillCategory.HIDDEN) return List.of();
+        return inOrder(category, skill -> !hasSkill(player, skill.id()) && (category == SkillCategory.COMMON || isWithinReach(player, skill)))
+                .limit(settings.previewCount).toList();
+    }
+
+    private Stream<SkillDefinition> inOrder(SkillCategory category, Predicate<SkillDefinition> filter) {
+        return registry.all().stream().filter(skill -> skill.category() == category).filter(filter).sorted(Comparator.comparingInt(SkillDefinition::level));
     }
 
     /** 첫 번째 조건만 맞으면 true. 직업 스킬은 첫 조건이 직업이라서, 내 직업의 다음 단계 스킬을 고를 때 쓴다. */
-    public boolean isWithinReach(Player player, SkillDefinition skill) {
+    private boolean isWithinReach(Player player, SkillDefinition skill) {
         ConditionSet condition = conditions.get(skill.id());
         return condition != null && !condition.conditions().isEmpty() && condition.conditions().getFirst().test(player);
     }
@@ -386,13 +426,23 @@ public final class SkillService implements RpgSkillApi {
         return id != null && hasSkill(player, id) ? registry.get(id) : null;
     }
 
-    /** 안내 문구를 돌려준다. 장착했으면 null. skill이 null이면 뺀다. */
+    /** 이 스킬을 칸에 등록할 수 없는 이유. 없으면 null. */
+    public String equipProblem(Player player, SkillDefinition skill) {
+        if (!hasSkill(player, skill.id())) return "아직 배우지 않은 스킬입니다.";
+        if (skill.passive()) return "패시브는 등록하지 않아도 늘 적용됩니다.";
+        return lockProblem(player);
+    }
+
+    private String lockProblem(Player player) {
+        return settings.combatLock && core.isInCombat(player) ? "전투 중에는 스킬을 바꿀 수 없습니다." : null;
+    }
+
+    /** 안내 문구를 돌려준다. 등록했으면 null. skill이 null이면 뺀다. */
     public String equip(Player player, int slot, SkillDefinition skill) {
-        if (settings.combatLock && core.isInCombat(player)) return "전투 중에는 스킬을 바꿀 수 없습니다.";
+        String problem = skill == null ? lockProblem(player) : equipProblem(player, skill);
+        if (problem != null) return problem;
         SkillData data = data(player);
         if (skill != null) {
-            if (!hasSkill(player, skill.id())) return "아직 배우지 않은 스킬입니다.";
-            if (skill.passive()) return "패시브는 장착하지 않아도 늘 적용됩니다.";
             for (int i = 0; i < SLOTS; i++) {
                 if (skill.id().equals(data.slots[i])) data.slots[i] = data.slots[slot]; // 이미 장착했으면 자리를 맞바꾼다
             }
@@ -402,12 +452,34 @@ public final class SkillService implements RpgSkillApi {
         return null;
     }
 
-    /** 빈칸이 없으면 -1. */
-    public int emptySlot(Player player) {
-        for (int i = 0; i < SLOTS; i++) {
-            if (equipped(player, i) == null) return i;
+    // ==========================================
+    // 피해 미리 보기
+    // ==========================================
+
+    /** 지금 스탯으로 계산한 피해. 피해를 주지 않는 스킬이면 null. */
+    public DamageEstimate damageOf(Player player, SkillDefinition skill, int level) {
+        double coefficient = skill.damagePercent(level) / 100;
+        if (coefficient <= 0) return null;
+        SkillData data = data(player);
+        updatePowers(player, data);
+        SkillData.Power power = data.powers.get(skill.kind());
+        return new DamageEstimate(Math.round(power.normal() * coefficient), Math.round(power.critical() * coefficient));
+    }
+
+    /** 스킬은 늘 1번의 무기로 쓴다. 물약을 들면 무기의 공격력이 빠지므로 무기를 들었을 때의 값을 그대로 둔다. */
+    private void updatePowers(Player player, SkillData data) {
+        if (player.getInventory().getHeldItemSlot() != WEAPON_SLOT && !data.powers.isEmpty()) return;
+        double bonus = 0;
+        for (SkillDefinition passive : usablePassives(player)) {
+            for (PassiveEffect effect : passive.effects()) {
+                if (effect.when() == PassiveEffect.When.ALWAYS) bonus += passive.value(effect.value(), getSkillLevel(player, passive.id()));
+            }
         }
-        return -1;
+        for (DamageKind kind : new DamageKind[]{DamageKind.PHYSICAL, DamageKind.MAGIC, null}) {
+            DamageRequest request = DamageRequest.skill(kind, 1);
+            data.powers.put(kind, new SkillData.Power(stats.estimateDamage(player, request, false) * (1 + bonus / 100),
+                    stats.estimateDamage(player, request, true) * (1 + bonus / 100)));
+        }
     }
 
     // ==========================================
@@ -467,7 +539,7 @@ public final class SkillService implements RpgSkillApi {
     public String pressSlot(Player player, int slot) {
         SkillDefinition skill = equipped(player, slot);
         if (skill == null) return null;
-        ItemStack weapon = player.getInventory().getItem(0);
+        ItemStack weapon = player.getInventory().getItem(WEAPON_SLOT);
         if (!isWeapon(player, weapon)) return weaponCheck == null ? "1번 칸에 무기가 필요합니다" : "1번 칸에 직업 무기가 필요합니다";
         if (!items.isUsable(player, weapon)) return "이 무기를 쓰기에는 레벨이 모자랍니다";
         double left = getCooldown(player, skill.id());

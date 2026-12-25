@@ -7,6 +7,7 @@ light-strike:
   icon: GLOWSTONE_DUST
   description:
     - "{damage}% 피해"
+  level: 1
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -25,6 +26,7 @@ light-ripple:
   icon: GLOW_INK_SAC
   description:
     - "주변 5칸에 {damage}% 피해"
+  level: 15
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -42,6 +44,7 @@ light-arrow:
   icon: SPECTRAL_ARROW
   description:
     - "가까운 적 3명에게 {damage}% 피해"
+  level: 10
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -60,6 +63,7 @@ heal:
   icon: GLISTERING_MELON_SLICE
   description:
     - "파티원 한 명이나 자신을 자기 최대 체력의 {heal}%만큼 회복"
+  level: 5
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -79,6 +83,7 @@ healing-song:
   description:
     - "반경 10칸의 파티원에게 재생 10초"
     - "효과 단계: {tier}"
+  level: 25
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -93,6 +98,7 @@ healing-mastery:
   icon: GOLDEN_CARROT
   description:
     - "자신이 주는 회복량 +{value}%"
+  level: 20
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 1}
@@ -110,6 +116,7 @@ judgement-mace:
   description:
     - "{damage}% 피해"
     - "때린 뒤 다음 치유가 20% 강해진다"
+  level: 30
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -128,6 +135,7 @@ altar-flame:
   icon: CAMPFIRE
   description:
     - "정한 자리 반경 5칸에 4초 동안 모두 {damage}% 피해"
+  level: 46
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -146,6 +154,7 @@ prayer-chain:
   description:
     - "적 4명에게 {damage}% 피해, 둔화 5초"
     - "효과 단계: {tier}"
+  level: 34
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -164,6 +173,7 @@ sacred-branch:
   icon: OAK_SAPLING
   description:
     - "나뭇가지가 뻗어 적 3명에게 {damage}% 피해"
+  level: 54
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -183,6 +193,7 @@ purify:
   description:
     - "파티원 한 명이나 자신의 해로운 효과를 1개 지운다"
     - "10레벨부터 2개, 20레벨이면 모두"
+  level: 38
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -201,6 +212,7 @@ priests-prayer:
   description:
     - "활력과 총명 20초"
     - "효과 단계: {tier}"
+  level: 50
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -215,6 +227,7 @@ mace-mastery:
   icon: MACE
   description:
     - "마법 공격력 +{value}%"
+  level: 58
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -232,6 +245,7 @@ shared-light:
   description:
     - "스킬로 적을 맞히면 체력이 가장 적은 파티원이 자기 최대 체력의 {value}%만큼 회복"
     - "1초에 한 번"
+  level: 42
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 2}
@@ -250,6 +264,7 @@ thorn-herb:
   description:
     - "적 5명에게 {damage}% 피해, 맹독 5초"
     - "효과 단계: {tier}"
+  level: 68
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -268,6 +283,7 @@ dawn-light:
   icon: SUNFLOWER
   description:
     - "앞쪽 폭 6칸, 길이 14칸에 {damage}% 피해"
+  level: 76
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -286,6 +302,7 @@ eirs-needle:
   description:
     - "{damage}% 피해"
     - "준 피해의 20%만큼 체력이 가장 적은 파티원이 회복"
+  level: 60
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -304,6 +321,7 @@ returning-light:
   icon: RECOVERY_COMPASS
   description:
     - "적 4명 사이를 오가는 빛으로 {damage}% 피해"
+  level: 84
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -323,6 +341,7 @@ dazzling-flash:
   description:
     - "주변 7칸에 {damage}% 피해, 혼미 8초"
     - "효과 단계: {tier}"
+  level: 96
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -341,6 +360,7 @@ eirs-touch:
   description:
     - "파티원 한 명이나 자신을 자기 최대 체력의 {heal}%만큼 회복하고 보호막 8초"
     - "효과 단계: {tier}"
+  level: 64
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -359,6 +379,7 @@ herb-smoke:
   icon: FERN
   description:
     - "반경 8칸의 파티원을 자기 최대 체력의 {heal}%만큼 회복"
+  level: 92
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -377,6 +398,7 @@ raising-touch:
   description:
     - "쓰러진 파티원 한 명을 바로 일으킨다"
     - "체력 30%로 일어난다"
+  level: 80
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -391,6 +413,7 @@ hill-of-healing:
   icon: MOSS_BLOCK
   description:
     - "체력이 30% 아래인 대상에게 주는 회복량 +{value}%"
+  level: 72
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -407,6 +430,7 @@ herb-lore:
   icon: WRITABLE_BOOK
   description:
     - "자신이 거는 재생의 시간 +{value}%"
+  level: 88
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 3}
@@ -423,6 +447,7 @@ baldurs-ray:
   icon: BEACON
   description:
     - "하늘에서 빛줄기가 내려와 {damage}% 피해"
+  level: 100
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 4}
@@ -442,6 +467,7 @@ undying-light:
   description:
     - "적 6명에게 {damage}% 피해"
     - "맞힌 수만큼 주변 파티원이 조금씩 회복"
+  level: 100
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 4}
@@ -463,6 +489,7 @@ baldurs-radiance:
     - "불굴과 재생 12초"
     - "그동안 자신이 주는 회복량 +20%"
     - "효과 단계: {tier}"
+  level: 100
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 4}
@@ -477,6 +504,7 @@ shining-blessing:
   icon: ENCHANTED_GOLDEN_APPLE
   description:
     - "최대 체력 +{value}%"
+  level: 100
   conditions:
     - {type: class, class: priest}
     - {type: class-stage, min: 4}

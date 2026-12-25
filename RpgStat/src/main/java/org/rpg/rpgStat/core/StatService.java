@@ -775,6 +775,24 @@ public final class StatService implements RpgStatApi {
         return strike(attacker, target, request);
     }
 
+    @Override
+    public double estimateDamage(LivingEntity attacker, DamageRequest request, boolean critical) {
+        StatSnapshot stats = getStats(attacker);
+        double damage = requestedAttack(attacker, stats, request.kindFor(stats), request) * damageMultiplier(attacker, BuffDefinition::damageDealt);
+        if (critical) damage *= stats.get(DetailStat.CRIT_DAMAGE) / 100;
+        return Math.max(settings.minimumDamage, damage);
+    }
+
+    /** 요청한 피해의 계수까지 곱한 공격력. */
+    public double requestedAttack(LivingEntity attacker, StatSnapshot stats, DamageKind kind, DamageRequest request) {
+        return (request.fixedAttack() >= 0 ? request.fixedAttack() : baseAttack(attacker, stats, kind)) * request.coefficient();
+    }
+
+    /** 힘과 나약함 포션은 공격력만 바꾼다. */
+    public double baseAttack(LivingEntity attacker, StatSnapshot stats, DamageKind kind) {
+        return stats.get(kind.attack()) * (kind == DamageKind.PHYSICAL ? potionMultiplier(attacker) : 1);
+    }
+
     /** 바닐라 피해를 1만큼 일으키고, 이벤트에서 실제 수치로 바꾼다. */
     private boolean strike(LivingEntity attacker, LivingEntity target, DamageRequest request) {
         if (target.isDead()) return false;

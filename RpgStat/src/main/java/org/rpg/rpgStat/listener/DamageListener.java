@@ -184,15 +184,9 @@ public final class DamageListener implements Listener {
         DamageRequest request = pending.request;
         // 건 대상이 접속을 끊은 지속 피해는 맞는 대상의 레벨로 계산한다
         StatSnapshot stats = service.getStats(pending.attacker != null ? pending.attacker : pending.victim);
-        DamageKind kind = request.kind() != null ? request.kind() : DamageKind.higher(stats);
-        double base = request.fixedAttack() >= 0 ? request.fixedAttack() : baseAttack(pending.attacker, stats, kind);
-        return new Attack(pending.attacker, null, stats, kind, base * request.coefficient(), request.canCrit(),
-                request.triggerEffects(), request.ignoreDefense());
-    }
-
-    /** 힘과 나약함 포션은 공격력만 바꾼다. */
-    private double baseAttack(LivingEntity attacker, StatSnapshot stats, DamageKind kind) {
-        return stats.get(kind.attack()) * (kind == DamageKind.PHYSICAL ? service.potionMultiplier(attacker) : 1);
+        DamageKind kind = request.kindFor(stats);
+        return new Attack(pending.attacker, null, stats, kind, service.requestedAttack(pending.attacker, stats, kind, request),
+                request.canCrit(), request.triggerEffects(), request.ignoreDefense());
     }
 
     /** 스탯으로 계산할 공격이 아니면 null. */
@@ -243,7 +237,7 @@ public final class DamageListener implements Listener {
         if (stats == null) stats = service.getStats(attacker);
         if (!(attacker instanceof Player)) kind = service.attackKind(attacker);
         double base = service.hasOwnStats(attacker)
-                ? baseAttack(attacker, stats, kind)
+                ? service.baseAttack(attacker, stats, kind)
                 // 스탯이 없는 바닐라 몬스터는 자기 피해를 공격력으로 바꾼다. 힘 포션은 이미 들어 있다
                 : service.attackFrom(attacker, event.getDamage() * service.settings().vanillaMobAttack);
         return new Attack(attacker, shotBy, stats, kind, base * coefficient, true, true, false);
