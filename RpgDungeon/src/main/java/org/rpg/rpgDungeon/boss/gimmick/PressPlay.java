@@ -30,7 +30,7 @@ final class PressPlay extends GimmickPlay {
 
     @Override
     public void begin() {
-        devices = Ground.spots(run, gimmick.spots(), seats(), gimmick.distance()).stream().map(spot -> Device.place(run, spot, gimmick.block())).toList();
+        devices = Ground.spots(arena, gimmick.spots(), seats(), gimmick.distance()).stream().map(spot -> Device.place(arena, spot, gimmick.block())).toList();
         reset();
     }
 
@@ -69,7 +69,7 @@ final class PressPlay extends GimmickPlay {
     @Override
     public void end() {
         devices.forEach(Device::remove);
-        run.blocks().restore();
+        arena.blocks().restore();
     }
 
     @Override

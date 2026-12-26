@@ -2,6 +2,7 @@ package org.rpg.rpgDungeon.listener;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -21,20 +22,23 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 import org.farmPlugin.teamPlugin.api.PartyChangeEvent;
+import org.rpg.rpgDungeon.run.Arenas;
 import org.rpg.rpgDungeon.run.Member;
 import org.rpg.rpgDungeon.run.Run;
 import org.rpg.rpgDungeon.run.Runs;
 import org.rpg.rpgDungeon.run.Text;
 
-/** 던전에 들어가 있는 유저의 행동. */
+/** 던전에 들어가 있거나 소환한 보스와 싸우는 유저의 행동. */
 public final class RunListener implements Listener {
 
     private final Plugin plugin;
+    private final Arenas arenas;
     private final Runs runs;
 
-    public RunListener(Plugin plugin, Runs runs) {
+    public RunListener(Plugin plugin, Arenas arenas) {
         this.plugin = plugin;
-        this.runs = runs;
+        this.arenas = arenas;
+        this.runs = arenas.runs();
     }
 
     // ==========================================
@@ -60,22 +64,23 @@ public final class RunListener implements Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onClickBlock(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) return;
-        Run run = runs.of(event.getPlayer());
-        if (run != null && run.click(event.getPlayer(), event.getClickedBlock())) event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (arenas.of(player).stream().anyMatch(arena -> arena.click(player, event.getClickedBlock()))) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onClickEntity(PlayerInteractEntityEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
-        Run run = runs.of(event.getPlayer());
-        if (run != null && run.touch(event.getPlayer(), event.getRightClicked())) event.setCancelled(true);
+        if (touch(event.getPlayer(), event.getRightClicked())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onHitEntity(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player player)) return;
-        Run run = runs.of(player);
-        if (run != null && run.touch(player, event.getEntity())) event.setCancelled(true);
+        if (event.getDamager() instanceof Player player && touch(player, event.getEntity())) event.setCancelled(true);
+    }
+
+    private boolean touch(Player player, Entity entity) {
+        return arenas.of(player).stream().anyMatch(arena -> arena.touch(player, entity));
     }
 
     // ==========================================
@@ -85,8 +90,7 @@ public final class RunListener implements Listener {
     /** 쓰러졌거나 붙잡힌 동안에는 둘러보기만 한다. 공중에 있었으면 떨어진다. */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        Run run = runs.of(event.getPlayer());
-        if (run == null || run.member(event.getPlayer()).canMove()) return;
+        if (arenas.canMove(event.getPlayer())) return;
         Location from = event.getFrom();
         Location to = event.getTo();
         if (to == null || from.getX() == to.getX() && from.getZ() == to.getZ() && to.getY() <= from.getY()) return;

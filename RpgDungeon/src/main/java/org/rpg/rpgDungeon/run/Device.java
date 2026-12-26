@@ -29,9 +29,9 @@ public final class Device {
     /**
      * @param look 놓을 블록. null이면 맵에 있는 블록을 그대로 쓰고, 아무것도 없으면 돌을 놓는다
      */
-    public static Device place(Run run, Location location, Material look) {
+    public static Device place(Arena arena, Location location, Material look) {
         Block block = location.getBlock();
-        if (look != null || block.isPassable()) run.blocks().set(block, look != null ? look : Material.CHISELED_STONE_BRICKS);
+        if (look != null || block.isPassable()) arena.blocks().set(block, look != null ? look : Material.CHISELED_STONE_BRICKS);
         return new Device(block);
     }
 

@@ -5,7 +5,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.block.Block;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
@@ -20,24 +19,17 @@ import org.rpg.rpgDungeon.content.Boss;
 import org.rpg.rpgDungeon.content.Dungeon;
 import org.rpg.rpgDungeon.content.Point;
 import org.rpg.rpgDungeon.content.Room;
-import org.rpg.rpgDungeon.content.Settings;
 import org.rpg.rpgDungeon.puzzle.PuzzleStage;
 import org.rpg.rpgDungeon.reward.LootChest;
 import org.rpg.rpgDungeon.reward.RewardService;
 import org.rpg.rpgDungeon.room.Slot;
-import org.rpg.rpgMob.api.SpawnOptions;
 
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /** 파티 하나가 들어가 있는 던전. 설정은 열 때 읽은 것을 끝까지 쓴다. */
-public final class Run {
+public final class Run extends Arena {
 
     public enum State {
         /** 환영에게 말을 걸기를 기다린다. */
@@ -63,27 +55,21 @@ public final class Run {
     /** 실패한 뒤 다시 준비되기까지. */
     private static final int FAIL_TICKS = 60;
 
-    private final Services services;
     private final RewardService rewards;
     private final Passage passage;
     private final int number;
     private final Dungeon dungeon;
     private final Room room;
     private final Boss boss;
-    private final Settings settings;
     private final Slot slot;
     private final boolean puzzle;
     private final boolean test;
     /** 혼자 들어왔으면 null. */
     private UUID party;
 
-    private final Map<UUID, Member> members = new LinkedHashMap<>();
-    private final Map<UUID, LivingEntity> mobs = new LinkedHashMap<>();
     private final List<Stage> stages = new ArrayList<>();
-    private final TempBlocks blocks = new TempBlocks();
     private final Downs downs;
     private final Summoner summoner;
-    private final BossBar bar = Bukkit.createBossBar("", BarColor.RED, BarStyle.SOLID);
     private final BossBar clock = Bukkit.createBossBar("", BarColor.WHITE, BarStyle.SOLID);
     private LootChest chest;
     /** 정하지 않았으면 null이고 가운데에 놓는다. */
@@ -95,21 +81,19 @@ public final class Run {
     private boolean closed;
 
     Run(Services services, RewardService rewards, Passage passage, int number, Dungeon dungeon, Slot slot, UUID party, boolean puzzle, boolean test) {
-        this.services = services;
+        super(services);
         this.rewards = rewards;
         this.passage = passage;
         this.number = number;
         this.dungeon = dungeon;
         this.room = slot.room();
         this.boss = dungeon.boss() == null ? null : services.content().bosses().get(dungeon.boss());
-        this.settings = services.content().settings();
         this.slot = slot;
         this.party = party;
         this.puzzle = puzzle;
         this.test = test;
         this.downs = new Downs(this, settings.downed());
         this.summoner = new Summoner(this, settings.summoner());
-        bar.setVisible(false);
         clock.setVisible(false);
         summoner.appear();
     }
@@ -352,7 +336,7 @@ public final class Run {
         if (dungeon.kind() != Dungeon.Kind.BOSS) broadcast("§7" + Text.time(settings.rewards().lootTime()) + " 뒤에 돌아갑니다. 먼저 나가려면 /던전 나가기");
     }
 
-    /** 상자가 나올 자리. 보스가 쓰러진 곳이다. */
+    @Override
     public void setChestPlace(Location location) {
         chestPlace = location;
     }
@@ -366,7 +350,7 @@ public final class Run {
         }
     }
 
-    /** @param reason 비어 있으면 알리지 않는다 */
+    @Override
     public void fail(String reason) {
         if (state != State.PLAYING && state != State.SUMMONING) return;
         boolean played = state == State.PLAYING;
@@ -446,38 +430,12 @@ public final class Run {
     // 전투
     // ==========================================
 
-    /**
-     * 이 던전의 몬스터를 부른다. 보상과 처치 기록은 없다.
-     *
-     * @return 부르지 못했으면 null
-     */
-    public LivingEntity spawn(String mob, Location location, int level, double health) {
-        LivingEntity entity;
-        try {
-            entity = services.mobs().spawn(mob, location, level, new SpawnOptions(health, false));
-        } catch (IllegalArgumentException e) {
-            services.plugin().getLogger().log(Level.WARNING, "던전 " + dungeon.id() + ": " + e.getMessage());
-            return null;
-        }
-        if (entity == null) return null;
-        entity.setRemoveWhenFarAway(false);
-        mobs.put(entity.getUniqueId(), entity);
-        return entity;
+    @Override
+    protected String label() {
+        return "던전 " + dungeon.id();
     }
 
-    public boolean isMob(Entity entity) {
-        return mobs.containsKey(entity.getUniqueId());
-    }
-
-    public Collection<LivingEntity> mobs() {
-        return Collections.unmodifiableCollection(mobs.values());
-    }
-
-    public void died(LivingEntity entity) {
-        if (mobs.remove(entity.getUniqueId()) != null && state == State.PLAYING) stages.getFirst().died(entity);
-    }
-
-    /** 지금 하는 단계. 도전 중이 아니면 null. */
+    @Override
     public Stage stage() {
         return state == State.PLAYING && !stages.isEmpty() ? stages.getFirst() : null;
     }
@@ -500,56 +458,19 @@ public final class Run {
     // 유저의 행동
     // ==========================================
 
-    /** @return 던전이 맡아서 처리했으면 true */
-    public boolean click(Player player, Block block) {
-        Stage stage = stage();
-        return stage != null && member(player).canAct() && stage.click(player, block);
-    }
-
-    /** 엔티티를 누르거나 때렸다. */
+    @Override
     public boolean touch(Player player, Entity entity) {
         if (summoner.is(entity)) {
             talk(player);
             return true;
         }
-        Stage stage = stage();
-        if (stage != null && member(player).canAct() && stage.touch(player, entity)) return true;
+        if (super.touch(player, entity)) return true;
         return chest != null && chest.click(player, entity);
     }
 
     // ==========================================
     // 조회
     // ==========================================
-
-    public Member member(Player player) {
-        return members.get(player.getUniqueId());
-    }
-
-    public Member member(UUID id) {
-        return members.get(id);
-    }
-
-    public Collection<Member> members() {
-        return Collections.unmodifiableCollection(members.values());
-    }
-
-    /** 접속해 있는 모두. */
-    public List<Player> online() {
-        return members.values().stream().map(Member::player).filter(player -> player != null).toList();
-    }
-
-    /** 쓰러지지 않고 싸우는 사람. */
-    public List<Player> standing() {
-        return members.values().stream().filter(Member::standing).map(Member::player).toList();
-    }
-
-    public void broadcast(String message) {
-        online().forEach(player -> player.sendMessage(Text.PREFIX + message));
-    }
-
-    public void title(String title, String subtitle, int ticks) {
-        online().forEach(player -> player.sendTitle(title, subtitle, 5, ticks, 10));
-    }
 
     void teleportHome(Player player) {
         passage.teleport(player, home());
@@ -560,31 +481,25 @@ public final class Run {
         return slot.at(room.entrance());
     }
 
+    @Override
     public Location center() {
         return slot.at(room.center());
     }
 
-    /** 방에 정해 둔 자리. 정하지 않았으면 비어 있다. */
+    @Override
     public List<Location> spots(String name) {
         List<Point> points = name == null ? null : room.spots().get(name);
         return points == null ? List.of() : points.stream().map(slot::at).toList();
     }
 
+    @Override
     public boolean contains(Location location) {
         return slot.contains(location);
     }
 
-    /** 도전을 시작할 때의 인원. */
+    @Override
     public int players() {
         return players;
-    }
-
-    public Services services() {
-        return services;
-    }
-
-    public Settings settings() {
-        return settings;
     }
 
     public Dungeon dungeon() {
@@ -598,14 +513,6 @@ public final class Run {
 
     public Downs downs() {
         return downs;
-    }
-
-    public TempBlocks blocks() {
-        return blocks;
-    }
-
-    public BossBar bar() {
-        return bar;
     }
 
     public State state() {

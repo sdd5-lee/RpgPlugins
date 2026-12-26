@@ -24,7 +24,7 @@ import org.rpg.rpgDungeon.content.Move;
 import org.rpg.rpgDungeon.content.Settings;
 import org.rpg.rpgDungeon.content.Step;
 import org.rpg.rpgDungeon.look.Looks;
-import org.rpg.rpgDungeon.run.Run;
+import org.rpg.rpgDungeon.run.Arena;
 import org.rpg.rpgDungeon.run.Stage;
 import org.rpg.rpgDungeon.run.Text;
 import org.rpg.rpgMob.api.EffectArea;
@@ -55,7 +55,7 @@ public final class BossFight implements Stage {
     private static final double REACH = 2;
     private static final double SUMMON_DISTANCE = 4;
 
-    private final Run run;
+    private final Arena arena;
     private final Boss boss;
     private final Settings.Gimmicks settings;
     private final Looks looks;
@@ -68,6 +68,7 @@ public final class BossFight implements Stage {
     private boolean killed;
     private boolean frozen;
     private boolean hidden;
+    private boolean resting;
     /** 쓰러져 있는 남은 시간. */
     private int stunned;
     /** 지금 주고 있는 피해의 이름. */
@@ -93,12 +94,12 @@ public final class BossFight implements Stage {
     /** 실패한 기믹이 다시 나오기까지. */
     private int retryIn;
 
-    public BossFight(Run run, Boss boss) {
-        this.run = run;
+    public BossFight(Arena arena, Boss boss) {
+        this.arena = arena;
         this.boss = boss;
-        this.settings = run.settings().gimmicks();
-        this.looks = new Looks(run.services().mobs());
-        this.embers = run.services().quests().countEmbers(run.online());
+        this.settings = arena.settings().gimmicks();
+        this.looks = new Looks(arena.services().mobs());
+        this.embers = arena.services().quests().countEmbers(arena.online());
         this.gates = boss.gates().stream().filter(gate -> isUsed(gate.gimmick().embers())).toList();
         this.skillIn = nextSkill();
     }
@@ -113,13 +114,13 @@ public final class BossFight implements Stage {
 
     @Override
     public boolean start() {
-        entity = run.spawn(boss.mob(), run.center(), boss.level(), run.settings().healthFor(run.players()) * boss.health());
+        entity = arena.spawn(boss.mob(), arena.center(), boss.level(), arena.settings().healthFor(arena.players()) * boss.health());
         if (entity == null) return false;
         entity.getPersistentDataContainer().set(OWN_BAR, PersistentDataType.BYTE, (byte) 1);
         show(boss.look(), Looks.Phase.SPAWN, 0);
-        run.title("§c" + boss.name(), "", 40);
-        run.bar().setColor(BarColor.RED);
-        run.bar().setVisible(true);
+        arena.title("§c" + boss.name(), "", 40);
+        arena.bar().setColor(BarColor.RED);
+        arena.bar().setVisible(true);
         updateBar();
         return true;
     }
@@ -131,6 +132,17 @@ public final class BossFight implements Stage {
         casts.clear();
         pools.forEach(Pool::remove);
         pools.clear();
+    }
+
+    /** 싸울 사람이 없는 동안 멈춘다. 다음에 {@link #tick}을 부르면 이어서 싸운다. */
+    public void rest() {
+        stop();
+        setFrozen(true);
+        resting = true;
+    }
+
+    public boolean isResting() {
+        return resting;
     }
 
     /** 보스의 둘레에 이펙트를 보여 준다. */
@@ -148,7 +160,7 @@ public final class BossFight implements Stage {
         if (dead.equals(entity)) {
             killed = true;
             show(boss.look(), Looks.Phase.DEATH, 0);
-            run.setChestPlace(Ground.findOr(run, dead.getLocation(), run.center()));
+            arena.setChestPlace(Ground.findOr(arena, dead.getLocation(), arena.center()));
         }
         summoned.remove(dead.getUniqueId());
         Integer stun = husks.remove(dead.getUniqueId());
@@ -163,9 +175,10 @@ public final class BossFight implements Stage {
     public boolean tick() {
         if (killed) return true;
         if (!entity.isValid()) {
-            run.fail(boss.name() + "이(가) 사라졌습니다.");
+            arena.fail(boss.name() + "이(가) 사라졌습니다.");
             return false;
         }
+        resting = false;
         time++;
         if (time % BAR_TICKS == 0) updateBar();
         if (time % TARGET_TICKS == 0) chooseTarget();
@@ -197,15 +210,18 @@ public final class BossFight implements Stage {
 
     private void updateFrozen() {
         boolean now = stunned > 0 || gimmick != null && gimmick.isStill() || casts.stream().anyMatch(Cast::rooted);
-        if (now == frozen) return;
+        if (now != frozen) setFrozen(now);
+    }
+
+    private void setFrozen(boolean now) {
         frozen = now;
         if (entity instanceof Mob mob) mob.setAware(!frozen);
     }
 
     private void updateBar() {
         double percent = percent();
-        run.bar().setProgress(Math.clamp(percent / 100, 0, 1));
-        run.bar().setTitle("§c" + boss.name() + " §f" + (int) Math.ceil(percent) + "% §7" + number(entity.getHealth()) + "/" + number(maxHealth())
+        arena.bar().setProgress(Math.clamp(percent / 100, 0, 1));
+        arena.bar().setTitle("§c" + boss.name() + " §f" + (int) Math.ceil(percent) + "% §7" + number(entity.getHealth()) + "/" + number(maxHealth())
                 + (stunned > 0 ? " §e쓰러짐 " + Text.seconds(stunned) + "초" : enraged ? " §4발악" : ""));
     }
 
@@ -229,11 +245,11 @@ public final class BossFight implements Stage {
     }
 
     private boolean isTarget(Player player) {
-        return run.member(player) != null && run.member(player).standing();
+        return arena.member(player) != null && arena.member(player).standing();
     }
 
     private Player nearest() {
-        return run.standing().stream().filter(player -> player.getWorld().equals(entity.getWorld()))
+        return arena.standing().stream().filter(player -> player.getWorld().equals(entity.getWorld()))
                 .min(Comparator.comparingDouble(player -> player.getLocation().distanceSquared(entity.getLocation()))).orElse(null);
     }
 
@@ -305,7 +321,7 @@ public final class BossFight implements Stage {
     private void checkCalls() {
         for (Boss.Call call : boss.calls()) {
             if (percent() <= call.at() && isUsed(call.move().embers()) && called.add(call)) {
-                run.broadcast("§c" + boss.name() + "§f: " + call.move().name());
+                arena.broadcast("§c" + boss.name() + "§f: " + call.move().name());
                 cast(call.move());
             }
         }
@@ -317,10 +333,10 @@ public final class BossFight implements Stage {
         enrageIn = boss.enrage().repeat();
         AttributeInstance speed = entity.getAttribute(Attribute.MOVEMENT_SPEED);
         if (speed != null) {
-            speed.addModifier(new AttributeModifier(new NamespacedKey(run.services().plugin(), "enrage"), boss.enrage().speed() - 1,
+            speed.addModifier(new AttributeModifier(new NamespacedKey(arena.services().plugin(), "enrage"), boss.enrage().speed() - 1,
                     AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
         }
-        run.title("§4" + boss.name(), "§c발악하기 시작했습니다", 40);
+        arena.title("§4" + boss.name(), "§c발악하기 시작했습니다", 40);
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.8f, 1.2f);
         show(boss.look(), Looks.Phase.ENRAGE, 0);
         castAll(boss.enrage().start());
@@ -331,7 +347,7 @@ public final class BossFight implements Stage {
         stunned = Math.max(stunned, ticks);
         casts.forEach(Cast::stop);
         casts.clear();
-        run.title("§e" + boss.name() + "이(가) 쓰러졌습니다", "§f" + Text.time(ticks) + " 동안 더 큰 피해를 줍니다", 40);
+        arena.title("§e" + boss.name() + "이(가) 쓰러졌습니다", "§f" + Text.time(ticks) + " 동안 더 큰 피해를 줍니다", 40);
         entity.getWorld().playSound(entity.getLocation(), Sound.ITEM_SHIELD_BREAK, 1, 0.7f);
     }
 
@@ -339,8 +355,8 @@ public final class BossFight implements Stage {
     // 동작이 쓰는 것
     // ==========================================
 
-    public Run run() {
-        return run;
+    public Arena arena() {
+        return arena;
     }
 
     public LivingEntity entity() {
@@ -363,14 +379,14 @@ public final class BossFight implements Stage {
         String before = striking;
         striking = boss.name() + "의 " + name;
         try {
-            return run.services().stats().dealDamage(entity, player, new DamageRequest(kind, 1, amount, false, effects, false));
+            return arena.services().stats().dealDamage(entity, player, new DamageRequest(kind, 1, amount, false, effects, false));
         } finally {
             striking = before;
         }
     }
 
     void apply(Step.Effect effect, LivingEntity target) {
-        if (effect != null && !target.isDead()) run.services().stats().applyBuff(target, effect.buff(), effect.tier(), effect.ticks(), entity);
+        if (effect != null && !target.isDead()) arena.services().stats().applyBuff(target, effect.buff(), effect.tier(), effect.ticks(), entity);
     }
 
     void addPool(Pool pool) {
@@ -380,8 +396,8 @@ public final class BossFight implements Stage {
     void summon(Step.Summon summon, String look) {
         long alive = summoned.values().stream().filter(summon.mob()::equals).count();
         int count = (int) Math.min(summon.count(), summon.max() - alive);
-        for (Location place : Ground.ring(run, entity.getLocation(), Math.max(0, count), SUMMON_DISTANCE)) {
-            LivingEntity mob = run.spawn(summon.mob(), place, boss.level(), run.settings().healthFor(run.players()));
+        for (Location place : Ground.ring(arena, entity.getLocation(), Math.max(0, count), SUMMON_DISTANCE)) {
+            LivingEntity mob = arena.spawn(summon.mob(), place, boss.level(), arena.settings().healthFor(arena.players()));
             if (mob == null) continue;
             summoned.put(mob.getUniqueId(), summon.mob());
             looks.play(entity, look, Looks.Phase.SUMMON, EffectArea.circle(place, 1, 0));
@@ -391,12 +407,12 @@ public final class BossFight implements Stage {
     /** 앞에 남긴 것을 부수기 전에는 더 남기지 않는다. */
     void leaveHusk(Step.Husk husk) {
         if (!husks.isEmpty()) return;
-        LivingEntity left = run.spawn(husk.mob(), Ground.findOr(run, entity.getLocation(), run.center()), boss.level(), run.settings().healthFor(run.players()));
+        LivingEntity left = arena.spawn(husk.mob(), Ground.findOr(arena, entity.getLocation(), arena.center()), boss.level(), arena.settings().healthFor(arena.players()));
         if (left == null) return;
         left.setAI(false);
         left.setGlowing(true);
         husks.put(left.getUniqueId(), husk.stun());
-        run.broadcast("§e빛나는 것을 부수면 " + boss.name() + "이(가) 멈춥니다.");
+        arena.broadcast("§e빛나는 것을 부수면 " + boss.name() + "이(가) 멈춥니다.");
     }
 
     /** 땅속에 숨은 동안에는 보이지도 맞지도 않는다. */
@@ -416,24 +432,24 @@ public final class BossFight implements Stage {
         Gimmick next = gates.get(gate).gimmick();
         gimmick = GimmickPlay.create(this, next);
         gimmickBar = Bukkit.createBossBar("", BarColor.YELLOW, BarStyle.SOLID);
-        run.online().forEach(gimmickBar::addPlayer);
         gimmick.begin();
-        run.title("§6" + next.name(), "§f" + gimmick.help(), 60);
-        run.broadcast("§6" + next.name() + "§f: " + gimmick.help());
+        arena.title("§6" + next.name(), "§f" + gimmick.help(), 60);
+        arena.broadcast("§6" + next.name() + "§f: " + gimmick.help());
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.4f);
         show(next.look(), Looks.Phase.START, next.warn());
     }
 
     private void tickGimmick() {
         // 혼자 남으면 할 수 없는 기믹이 있어 버티기로 바꾼다
-        if (gimmick.needsPartner() && run.standing().size() == 1) {
+        if (gimmick.needsPartner() && arena.standing().size() == 1) {
             Gimmick definition = gimmick.definition();
             gimmick.end();
             gimmick = GimmickPlay.endure(this, definition);
             gimmick.begin();
-            run.title("§6" + definition.name(), "§f" + gimmick.help(), 40);
+            arena.title("§6" + definition.name(), "§f" + gimmick.help(), 40);
         }
         keepShowing(gimmick.definition().look(), Looks.Phase.LOOP);
+        arena.updateViewers(gimmickBar);
         GimmickPlay.Result result = gimmick.tick();
         gimmickBar.setTitle("§6" + gimmick.definition().name() + " §f" + gimmick.status());
         gimmickBar.setProgress(gimmick.progress());
@@ -452,13 +468,13 @@ public final class BossFight implements Stage {
             return true;
         }
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1, 0.6f);
-        for (Player player : run.standing()) hurt(player, definition.percent(), DamageKind.PHYSICAL, definition.name(), true);
+        for (Player player : arena.standing()) hurt(player, definition.percent(), DamageKind.PHYSICAL, definition.name(), true);
         if (++fails >= settings.maxFails()) {
             passGate();
-            run.broadcast("§7" + boss.name() + "이(가) 지쳐서 더 막지 못합니다. 이제 체력을 더 깎을 수 있습니다.");
+            arena.broadcast("§7" + boss.name() + "이(가) 지쳐서 더 막지 못합니다. 이제 체력을 더 깎을 수 있습니다.");
         } else {
             retryIn = Math.max(1, settings.retryTime());
-            run.broadcast("§c실패했습니다. §f" + Text.time(retryIn) + " 뒤에 다시 시작합니다.");
+            arena.broadcast("§c실패했습니다. §f" + Text.time(retryIn) + " 뒤에 다시 시작합니다.");
         }
         return true;
     }

@@ -23,7 +23,7 @@ final class LurePlay extends GimmickPlay {
 
     @Override
     public void begin() {
-        List<Zone> choices = Ground.spots(run, gimmick.spots(), CHOICES, gimmick.distance()).stream().map(spot -> Zone.circle(spot, gimmick.range())).toList();
+        List<Zone> choices = Ground.spots(arena, gimmick.spots(), CHOICES, gimmick.distance()).stream().map(spot -> Zone.circle(spot, gimmick.range())).toList();
         // 이미 서 있는 자리는 고르지 않는다
         zone = choices.stream().filter(choice -> !choice.contains(fight.entity().getLocation())).findAny().orElse(choices.getFirst());
         mark = mark(zone);

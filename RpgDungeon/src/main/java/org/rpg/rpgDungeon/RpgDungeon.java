@@ -24,10 +24,14 @@ import org.rpg.rpgDungeon.listener.WorldListener;
 import org.rpg.rpgDungeon.reward.DailyCounts;
 import org.rpg.rpgDungeon.reward.RewardService;
 import org.rpg.rpgDungeon.room.Rooms;
+import org.rpg.rpgDungeon.run.Arenas;
 import org.rpg.rpgDungeon.run.Entrance;
+import org.rpg.rpgDungeon.run.FieldBosses;
 import org.rpg.rpgDungeon.run.Passage;
 import org.rpg.rpgDungeon.run.Runs;
 import org.rpg.rpgDungeon.run.Services;
+import org.rpg.rpgDungeon.wand.BossWand;
+import org.rpg.rpgDungeon.wand.WandListener;
 import org.rpg.rpgItem.api.RpgItemApi;
 import org.rpg.rpgMob.api.RpgMobApi;
 import org.rpg.rpgQuest.api.RpgQuestApi;
@@ -39,7 +43,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.logging.Level;
 
-/** 보스전, 파티마다 따로 열리는 던전, 불씨 퍼즐, 초월 시험. */
+/** 보스전, 파티마다 따로 열리는 던전, 불씨 퍼즐, 초월 시험, 보스를 소환하는 완드. */
 public final class RpgDungeon extends JavaPlugin {
 
     private static final List<String> FILES = List.of("config.yml", "dungeons.yml", "rooms.yml");
@@ -54,6 +58,9 @@ public final class RpgDungeon extends JavaPlugin {
     private Rooms rooms;
     private Runs runs;
     private Entrance entrance;
+    private FieldBosses fields;
+    private Arenas arenas;
+    private BossWand wand;
     private Editor editor;
 
     @Override
@@ -103,14 +110,18 @@ public final class RpgDungeon extends JavaPlugin {
         Passage passage = new Passage(core, services.stats());
         runs = new Runs(services, new RewardService(services, daily), rooms, passage);
         entrance = new Entrance(services, runs, rooms);
+        fields = new FieldBosses(services);
+        wand = new BossWand(this);
+        arenas = new Arenas(runs, fields);
         addFinderTargets();
         register("던전", new DungeonCommand(this));
         register("던전관리", new DungeonAdminCommand(this));
-        listen(new BattleListener(runs));
-        listen(new RunListener(this, runs));
+        listen(new BattleListener(arenas));
+        listen(new RunListener(this, arenas));
         listen(new WorldListener(rooms.world()));
+        listen(new WandListener(this, wand));
         // 다른 플러그인의 클래스를 쓰므로 있을 때만 불러온다
-        if (getServer().getPluginManager().isPluginEnabled("RpgSkill")) listen(new SkillListener(runs));
+        if (getServer().getPluginManager().isPluginEnabled("RpgSkill")) listen(new SkillListener(arenas));
         Bukkit.getOnlinePlayers().forEach(runs::joined);
         Bukkit.getScheduler().runTaskTimer(this, this::tick, 1, 1);
     }
@@ -119,6 +130,7 @@ public final class RpgDungeon extends JavaPlugin {
         rooms.tick();
         entrance.tick();
         runs.tick();
+        fields.tick();
     }
 
     private void listen(Listener listener) {
@@ -130,6 +142,7 @@ public final class RpgDungeon extends JavaPlugin {
         if (runs != null) {
             entrance.cancelAll();
             runs.closeAll();
+            fields.closeAll();
             rooms.close();
         }
         if (saver != null) saver.close();
@@ -207,6 +220,18 @@ public final class RpgDungeon extends JavaPlugin {
 
     public Entrance entrance() {
         return entrance;
+    }
+
+    public FieldBosses fields() {
+        return fields;
+    }
+
+    public Arenas arenas() {
+        return arenas;
+    }
+
+    public BossWand wand() {
+        return wand;
     }
 
     public Editor editor() {

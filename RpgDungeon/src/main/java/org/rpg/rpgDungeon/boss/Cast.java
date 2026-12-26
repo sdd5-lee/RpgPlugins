@@ -76,7 +76,7 @@ final class Cast {
             }
             case Step.Buff buff -> {
                 if (buff.self()) fight.apply(buff.effect(), fight.entity());
-                else fight.run().standing().forEach(player -> fight.apply(buff.effect(), player));
+                else fight.arena().standing().forEach(player -> fight.apply(buff.effect(), player));
                 yield () -> true;
             }
         };
@@ -127,7 +127,7 @@ final class Cast {
             }
             case TARGET -> target == null ? List.of() : List.of(zoneToward(hit, target));
             case RANDOM -> {
-                List<Player> players = new ArrayList<>(fight.run().standing());
+                List<Player> players = new ArrayList<>(fight.arena().standing());
                 Collections.shuffle(players);
                 List<Zone> result = new ArrayList<>();
                 for (int i = 0; i < hit.count() && !players.isEmpty(); i++) {
@@ -145,7 +145,7 @@ final class Cast {
     /** 원은 유저의 발밑에, 부채꼴과 직선은 보스에게서 유저 쪽으로. */
     private Zone zoneToward(Step.Hit hit, Player player) {
         Location boss = fight.entity().getLocation();
-        if (hit.shape() == Step.Shape.CIRCLE) return zone(hit, Ground.findOr(fight.run(), player.getLocation(), player.getLocation()), 0);
+        if (hit.shape() == Step.Shape.CIRCLE) return zone(hit, Ground.findOr(fight.arena(), player.getLocation(), player.getLocation()), 0);
         return zone(hit, boss, yawTo(boss, player.getLocation()));
     }
 
@@ -153,7 +153,7 @@ final class Cast {
         double angle = index * 2.4; // 겹치지 않게 돌아가며
         Location spot = zone.origin().add(Math.cos(angle) * zone.range() * 2, 0, Math.sin(angle) * zone.range() * 2);
         EffectArea area = zone.area();
-        return new Zone(new EffectArea(area.shape(), Ground.findOr(fight.run(), spot, zone.origin()), area.range(), area.angle(), area.width(), 0));
+        return new Zone(new EffectArea(area.shape(), Ground.findOr(fight.arena(), spot, zone.origin()), area.range(), area.angle(), area.width(), 0));
     }
 
     private static Zone zone(Step.Hit hit, Location origin, float yaw) {
@@ -171,7 +171,7 @@ final class Cast {
             warning.strike();
             if (strike.pool() != null) fight.addPool(new Pool(fight, warning.zone(), strike, move));
         }
-        for (Player player : fight.run().standing()) {
+        for (Player player : fight.arena().standing()) {
             // 자리가 겹쳐도 한 번만 맞는다
             if (warnings.stream().noneMatch(warning -> warning.zone().contains(player.getLocation()))) continue;
             if (fight.hurt(player, strike.percent(), strike.kind(), move.name(), true)) fight.apply(strike.effect(), player);
@@ -224,7 +224,7 @@ final class Cast {
         List<Zone> result = new ArrayList<>();
         Location last = from;
         for (int i = 1; i <= path.points(); i++) {
-            Location spot = Ground.find(fight.run(), last.clone().add(direction.clone().multiply(path.length() / path.points())));
+            Location spot = Ground.find(fight.arena(), last.clone().add(direction.clone().multiply(path.length() / path.points())));
             if (spot == null) break;
             result.add(Zone.circle(spot, path.strike().range()));
             last = spot;
