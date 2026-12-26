@@ -140,7 +140,7 @@ class Plan:
         """갈림길의 레벨 표지. 돌 받침 위에 이름과 레벨을 적는다."""
         label, lo, hi, _ = self.label[ground]
         y = w.g(x, z) if y is None else y
-        w.box(x, y - 1, z, x, y + 1, z, "stripped_spruce_log" if wood == "spruce" else f"stripped_{wood}_log")
+        w.box(x, y - 1, z, x, y + 1, z, f"stripped_{wood}_" + ("stem" if wood in ("crimson", "warped") else "log"))
         w.set(x, y + 2, z, f"{wood}_sign[rotation={rot}]", bl.sign_data("", label, f"레벨 {lo}~{hi}"))
 
 

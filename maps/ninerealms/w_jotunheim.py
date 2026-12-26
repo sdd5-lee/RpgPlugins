@@ -10,7 +10,7 @@ import halls as ha
 from plan import *
 from w_niflheim import ice
 
-G, TOP, UY = 90, 172, 102           # 야영지, 결투장, 우트가르드의 높이
+G, TOP, UY = 90, 166, 102           # 야영지, 결투장, 우트가르드의 높이
 PEAK = (-110, 110)
 FX, CZ = -295, 110                  # 우트가르드의 앞벽과 가운데 줄. 앞은 동쪽
 EMB = (FX + 7, CZ)
@@ -33,7 +33,7 @@ def build():
     H = H + smooth(-68, -92, Z + n3 * 7 + n2 * 9) * smooth(10, -20, X) * (26 + 20 * np.clip(fine, 0, 1)) * (1 - far)
     cliff = np.exp(-((Z - 26 - .10 * (X + 110) - n2 * 4) / 8) ** 4) * (smooth(-52, -66, X) * smooth(-178, -164, X)); H = H + cliff * (18 + 9 * fine + n3 * 5)      # 고개와 설산 사이의 바위 줄
     # 설산
-    cone = np.clip((92 + n3 * 5 + n2 * 6 - R) / 50, 0, 1); H = H + (TOP - G) * cone ** 1.08 + 15 * fine * np.clip(cone * (1 - cone) * 4, 0, 1) - np.where(cone > 0, (H - G) * cone, 0)
+    foot = 92 + 17 * np.abs(np.sin(2 * np.arctan2(Z - PEAK[1], X - PEAK[0]))) + n3 * 5 + n2 * 7; cone = np.clip((foot - R) / (foot - 40), 0, 1); H = H + (TOP - G) * cone ** 1.32 + 15 * fine * np.clip(cone * (1 - cone) * 4, 0, 1) - np.where(cone > 0, (H - G) * cone, 0)
     # 산길 옆의 골
     gorge = np.exp(-((X + 203 + n2 * 3) / 7) ** 4) * smooth(46, 58, Z) * smooth(188, 176, Z); H = lerp(H, 74 + n3 * 3, np.clip(gorge * 1.4, 0, 1))
     # 터
@@ -47,7 +47,7 @@ def build():
     W = 76; H, bd = dig(w, H, curve([o.p(*q) for q in BROOK]), 5, W - 3, 7); H = np.where(road < 3.6, np.maximum(H, np.where(bd < 14, W + 2, H)), H)
     pools = [(-86, 212, 8), (-136, 214, 7), (-132, 288, 9), (-84, 292, 7), (-38, 240, 8), (-186, 212, 6)]      # 온천
     s = slope(H); snowy = np.clip(cone * 3, 0, 1) + north + far * (Z < 190) * .8 - south > .45 + n3 * .15
-    top = layers(w, H, [((south < .5) & (west > .5), "grass_block"), (snowy, "snow_block"), ((bd < 7) & (H < W + 2), "gravel"), (s > 1.2, "stone"), ((s > 1.0) & snowy & (s < 1.9) & (cone > 0), "snow_block")], "grass_block")
+    top = layers(w, H, [((south < .5) & (west > .5), "grass_block"), (snowy, "snow_block"), ((bd < 7) & (H < W + 2), "gravel"), (s > 1.2, "stone"), ((s > 1.0) & (s < 2.1 + n2 * .5) & (cone > .28 + n3 * .1), "snow_block")], "grass_block")
     ang = np.arctan2(Z - PEAK[1], X - PEAK[0]); fz = (np.sin(ang * 13 + n2 * 2.5) + n3 * .5 > .72) & (cone > .12) & (cone < .95) & (s > 1.3); top[fz] = B("packed_ice")      # 얼어붙은 폭포
     sub = np.where(fz, B("packed_ice"), np.where(s > 1.1, B("stone"), np.where(snowy, B("snow_block"), B("dirt")))).astype(np.uint16)
     guard = np.minimum.reduce([road, p.near(w) - 8, R - 36 + 200 * (R > 40), o.dist(*WELL) - 20, np.maximum(np.abs(X - FX + 40) - 62, np.abs(Z - CZ) - 56)])
@@ -243,7 +243,7 @@ def cliffroad(w, o):
 
 def dress(w, o, p, road, bd, south, north, west, R, snowy, pools):
     X, Z = o.X, o.Z; s = slope(w.H); edge = np.maximum(np.abs(w.X), np.abs(w.Z)) < 370
-    near = np.minimum.reduce([road, p.near(w) - 9.5, bd - 4, o.dist(0, 0) - 30, R - 44, o.dist(*WELL) - 34, np.maximum(np.abs(X - FX + 42) - 62, np.abs(Z - CZ) - 58)] + [o.dist(a, c) - r - 4 for a, c, r in pools])
+    near = np.minimum.reduce([road, p.near(w) - 9.5, bd - 4, o.dist(0, 0) - 30, R - 44, o.dist(*WELL) - 34, np.maximum(np.abs(X - FX + 42) - 62, np.abs(Z - CZ) - 58)] + [o.dist(a, c) - r - 4 for a, c, r in pools] + [np.maximum(np.abs(X - EMB[0] - 12) - 26, np.abs(Z - CZ) - 24)])
     ok = (near > 4) & (s < 1.15) & edge; topb = w.b[np.clip(w.H.astype(int) - w.ymin, 0, w.b.shape[0] - 1), np.arange(w.n)[:, None], np.arange(w.n)[None]]; gr = topb == B("grass_block"); sn = topb == B("snow_block"); n = w.noise(40, 3, 41); east = (X > -20) & (south < .5) & (Z > 30)
     firs = [no.fir(i, 11 + i * 2, 3.4 + i * .25) for i in range(6)]; white = [no.fir(20 + i, 10 + i * 2, 3.2 + i * .25, snow=True) for i in range(6)]
     out = (R > 125) & (np.maximum.reduce([np.abs(w.X) - 250, np.abs(w.Z) - 205]) > -20)
@@ -269,11 +269,11 @@ def dress(w, o, p, road, bd, south, north, west, R, snowy, pools):
     # 폐허가 된 산길: 넘어진 기둥
     for i, (x, z) in enumerate(w.scatter(ok & (west > .5) & (near > 6), 30, 9)): y = w.g(x, z); w.tube([(x - 4, y + 1.4, z), (x + 4, y + 1.2, z + (i % 3 - 1) * 2)], 1.6, "tuff_bricks"); w.box(x + 6, y, z + 1, x + 8, y + 2, z + 3, "tuff_bricks")
     w.rescan(); m = (road > 2.6) & (p.near(w) > 4.6)
-    w.grow(m & (south > .3), .30, Mix("short_grass", 8, "fern", 3, "azure_bluet", .5), ["grass_block"]); w.grow(m & (south <= .3), .16, Mix("short_grass", 8, "fern", 3), ["grass_block"]); w.grow(m & (p.near(w) > 9), .3, Mix("snow[layers=1]", 3, "snow[layers=2]", 2), ["snow_block"])
+    w.grow(m & (south > .3), .30, Mix("short_grass", 8, "fern", 3, "azure_bluet", .5), ["grass_block"]); w.grow(m & (south <= .3), .16, Mix("short_grass", 8, "fern", 3), ["grass_block"]); w.grow(m & (p.near(w) > 9) & (road > 4), .3, Mix("snow[layers=1]", 3, "snow[layers=2]", 2), ["snow_block"])
 
 
 SHOTS = [
     ("00_bird", (230, 230, 200), (20, 90, -10), {"fog": 1 / 2600}), ("01_camp", (188, 108, -84), (150, 92, -118), {}), ("02_wolf", (126, 116, -98), (40, 96, -146), {"biome": "jotunheim_wolf"}), ("03_stones", (150, 116, -70), (200, 90, 10), {"biome": "jotunheim_giant"}),
-    ("04_tiger", (130, 104, 92), (30, 80, 150), {"biome": "jotunheim_tiger"}), ("05_road", (-34, 126, -60), (-100, 100, 10), {"biome": "jotunheim_pass"}), ("06_utgard", (-60, 134, 44), (-160, 112, -2), {"biome": "jotunheim_pass"}), ("07_yard", (-146, 112, 0), (-200, 116, 0), {"biome": "jotunheim_pass"}),
+    ("04_tiger", (130, 104, 92), (30, 80, 150), {"biome": "jotunheim_tiger"}), ("05_road", (-34, 126, -60), (-100, 100, 10), {"biome": "jotunheim_pass"}), ("06_utgard", (-78, 126, 34), (-160, 114, -2), {"biome": "jotunheim_pass"}), ("07_yard", (-146, 112, 0), (-200, 116, 0), {"biome": "jotunheim_pass"}),
     ("08_hall", (-200, 118, -10), (-222, 118, 8), {"gain": 1.2}), ("09_duel", (50, 196, 58), (50, 170, -6), {"biome": "jotunheim_peak"}), ("10_well", (256, 112, 158), (256, 98, 122), {}), ("11_mountain", (190, 130, -130), (50, 120, 0), {}),
 ]
