@@ -1,318 +1,281 @@
-"""니플헤임. 남쪽 안개 등대에서 북쪽으로 갈수록 춥다. 들판, 묘지, 엘리바가르의 언 강을 지나면 헬로 내려가는 다리가 있다."""
+"""니플헤임. 디자인 v7 37~44쪽. 남쪽은 얼어붙은 바다와 등대, 동쪽 절벽에서는 세계수의 뿌리 한 줄기가 샘으로 내려온다.
+안개 들판, 얼음 묘지, 엘리바가르 강가를 지나 북쪽 끝에 헬로 가는 끊긴 다리가 있다. 거인의 무덤은 서쪽 산속, 뿌리굴은 샘 아래에 숨어 있다."""
 import math
 import numpy as np
 from vox import *
 from land import *
 import build as bl
+import norse as no
+import halls as ha
+from plan import *
+from caves import *
 
-SEA = 60
-ICE = Mix("packed_ice", 6, "blue_ice", 2, "snow_block", 1)
-GLACIER = Mix("packed_ice", 7, "blue_ice", 3, "ice", .0001, "light_blue_stained_glass", .0001)
-SPRING = (150, -40)
-TOMB = (-265, -235)
-
-
-def giant_skull(w, x, y, z, r, block, face=0, jaw=True):
-    """땅에서 솟은 거인의 머리뼈. face 0은 남쪽을 본다."""
-    def loc(X, Z):
-        a, c = X - x, Z - z
-        for _ in range(face % 4): a, c = c, -a
-        return a / r, c / r
-
-    def f(X, Y, Z):
-        a, c = loc(X, Z); h = (Y - y) / r
-        top = (a / .8) ** 2 + ((h - .3) / .82) ** 2 + ((c + .05) / 1.0) ** 2 <= 1
-        cheek = (a / .62) ** 2 + ((h + .25) / .5) ** 2 + ((c - .45) / .5) ** 2 <= 1
-        j = ((a / .58) ** 2 + ((h + .72) / .3) ** 2 + ((c - .38) / .6) ** 2 <= 1) if jaw else False
-        hole = ((np.abs(a) - .34) / .23) ** 2 + ((h - .12) / .25) ** 2 + ((c - .85) / .42) ** 2 <= 1
-        nose = (np.abs(a) < .1 + (.0 - h) * .25) & (h < .0) & (h > -.3) & (c > .7)
-        gap = (h < -.5) & (h > -.6) & (c > .3)
-        teeth = gap & ((np.floor(a * r) % 2) == 0) & (c > .72) & (c < .9)
-        return ((top | cheek | j) & ~hole & ~nose & ~gap) | (teeth & (np.abs(a) < .5))
-    R = int(r * 1.2) + 2
-    w.shape(x - R, y - R, z - R, x + R, y + R, z + R, f, block)
+SEA, SHORE = 64, 68
+LIGHT = (22, 214)
+SPRING, SY = (110, 30), 76
+TOMB, TY = (-110, -95), 78
+ROOTC, RY = (134, 34), 36
+BRZ = -150
 
 
 def build():
-    w = World("niflheim", 1024, -64, 320, "niflheim")
-    X, Z = w.X, w.Z
-    n1, n2, n3 = w.noise(190, 5, 1), w.noise(55, 4, 2), w.noise(90, 4, 3)
-    H = 68 + n1 * 8 + n2 * 3 + smooth(200, -300, Z) * 16
-    # 좌우의 빙벽
-    side = smooth(325, 455, np.abs(X + n1 * 95) + n3 * 75)
-    ridge = w.noise(120, 5, 7, ridged=True)
-    H = H + side * (60 + 70 * np.clip(ridge * .9 + .3, 0, 1.4))
-    # 남쪽의 언 바다
-    sea = smooth(405, 450, Z + n3 * 40 + n1 * 34)
-    H = lerp(H, 48 + n2 * 2, sea)
-    # 북쪽 끝의 깊은 틈
-    abyss = smooth(-412, -436, Z + (n3 * 34 + n2 * 12) * smooth(20, 90, np.abs(X)))
-    zone = Z + n3 * 62 + n1 * 45 + n2 * 12
-    grave = smooth(105, 60, zone) * smooth(-150, -110, zone) * (1 - side)
-    bank = smooth(-110, -160, zone) * (1 - side)
-    H = H + bank * w.noise(36, 3, 9) * 5
-    H = erode(H, 160000, 4)
-    # 무덤이 든 빙산
-    tx, tz = TOMB
-    tomb = 1 - smooth(48, 92, np.hypot(X - tx, Z - tz) + n3 * 10)
-    H = lerp(H, 126 + n2 * 7 + w.noise(26, 3, 5) * 5, tomb)
-    # 길: 등대 - 들판 - 묘지 - 강가 - 다리
-    main = curve([(0, 380), (-18, 320), (28, 255), (-14, 190), (10, 120), (0, 60), (-22, 0), (6, -60), (-10, -120), (-46, -180), (-18, -245), (22, -310), (0, -372), (0, -404)])
-    H = flat(w, H, 0, 376, 26, 70, 26, wob=5)
-    H, dm = grade(w, H, main, 4, 13, ends=(70, 84))
-    side1 = curve([(-46, -180), (-110, -200), (-160, -190), (-203, -205)])
-    H, d1 = grade(w, H, side1, 4, 12, ends=(None, 84))
-    side2 = curve([(-22, 0), (50, -14), (100, -30), (SPRING[0] - 27, SPRING[1])])
-    H, d2 = grade(w, H, side2, 3, 12, ends=(None, 74))
-    side3 = curve([(-18, -245), (70, -235), (150, -225), (225, -215)])
-    H, d3 = grade(w, H, side3, 3, 12)
-    H = flat(w, H, *SPRING, 30, 74, 20)
-    # 엘리바가르: 샘에서 부채꼴로 갈라져 북쪽 틈으로 떨어지는 열한 줄기
-    streams, sd = [], np.full(H.shape, 1e9, np.float32)
-    g = bl.rng(3)
-    for i in range(11):
-        ex = -300 + i * 62
-        p = [(SPRING[0] - 6 + i * 1.2, SPRING[1] - 26)]
-        for t in (.12, .3, .5, .7, .88, 1.02):
-            p.append((lerp(SPRING[0], ex, t ** .8) + g.uniform(-16, 16), lerp(SPRING[1] - 26, -440, t) + g.uniform(-7, 7)))
-        c = curve(p)
-        if w.path_dist(c)[0][(np.hypot(X - tx, Z - tz) < 60)].min() < 10 and i < 3: c = [q for q in c if math.hypot(q[0] - tx, q[1] - tz) > 74]
-        streams.append(c)
-        sd = np.minimum(sd, w.path_dist(c)[0] - (2.4 + (i % 3) * .9))
-    sd = sd + w.noise(14, 2, 31) * 1.2
-    rough = gaussian_filter(H, 5)
-    river = (sd < 0) & (tomb < .3)
-    H = np.where(sd < 4, np.minimum(H, lerp(rough - 2.2, H, smooth(0, 4, sd))), H)
-    H = np.where(river, rough - 2.0, H)
-    H = lerp(H, -40, abyss)
+    w = World("niflheim", 768, -64, 320, "niflheim"); p = Plan("niflheim"); X, Z = w.X, w.Z
+    n1, n2, n3 = w.noise(120, 4, 1), w.noise(42, 4, 2), w.noise(18, 3, 3); ridge = w.noise(80, 5, 7, ridged=True)
+    H = 73 + n1 * 2.5 + n2 * 2 + smooth(70, -40, Z) * 2
+    # 산: 서쪽은 무덤을 품고, 동쪽은 뿌리가 내려오는 절벽
+    west = smooth(-112, -152, X + n2 * 16 + 26 * np.exp(-((Z + 95) / 60) ** 2) * -1); east = smooth(150, 176, X + n2 * 12); north = smooth(-216, -250, Z + n2 * 14)
+    H = H + np.maximum.reduce([west, east, north]) * (46 + 52 * np.clip(ridge + .25, 0, 1.3) + n2 * 8)
+    H = lerp(H, 122 + n2 * 10 + ridge * 16, 1 - smooth(44, 66, np.maximum(np.abs(X - TOMB[0]) * 1.05, np.abs(Z - TOMB[1] + 6)) + n3 * 5))
+    coast = Z - 214 + n2 * 14 + 12 * np.cos(X / 34); bay = smooth(-20, 6, coast) * (1 - smooth(18, 34, 40 - w.dist(*LIGHT) + 20)); H = lerp(H, SEA - 6 + n2 * 2, smooth(-10, 8, coast)); H = np.where((coast > -30), lerp(H, np.minimum(H, SHORE + n3), smooth(-30, -12, coast)), H)
+    # 북쪽의 깊은 골
+    gulf = np.exp(-((Z + 190 + n2 * 8) / 20) ** 4); H = lerp(H, 8 + n2 * 6, smooth(.2, .8, gulf))
+    # 터
+    H = flat(w, H, *LIGHT, 20, SHORE + 2, 10); H = flat_box(w, H, -34, 172, 34, 204, SHORE + 1, 12); H = flat(w, H, *SPRING, 16, SY, 14)
+    H = flat_box(w, H, -10, BRZ - 6, 10, BRZ + 14, 76, 12); H = np.where(Z < BRZ - 22, H, H)
+    H = p.level(w, H, None, r=11, fall=9, least=71)
+    arm1 = curve([(126, -10), (110, -20), (92, -28), (50, -34), (0, -44), (-46, -46), (-60, -66), (-56, -126), (-64, -160), (-60, -186)]); arm2 = curve([(52, -34), (50, -70), (45, -104), (22, -121), (-20, -124), (-56, -128)])
+    W = 67                      # 강의 물 높이
+    H, r1 = dig(w, H, arm1, 7, W - 4, 6); H, r2 = dig(w, H, arm2, 6, W - 4, 6); rv = np.minimum(r1, r2)
+    R = {}
+    for k, pts, ends in (("main", [(0, 188), (-14, 165), (-22, 140), (-28, 104), (-24, 78), (-10, 60), (-8, 32), (-14, 6), (-20, -14), (-12, -34), (-6, -56), (-2, -90), (0, -120), (0, BRZ + 8)], (SHORE + 1, 76)),
+                         ("mist", [(-4, 176), (22, 160), (32, 134), (30, 98), (12, 70), (-8, 56)], (None, None)), ("spring", [(-8, 28), (6, 14), (30, 17), (60, 22), (84, 28), (96, 30)], (None, SY)),
+                         ("bank", [(-6, -58), (14, -58), (34, -58), (52, -60), (55, -84), (57, -104)], (None, None)), ("tomb", [(-18, -20), (-40, -28), (-72, -28), (-98, -28), (-110, -36), (-110, -48)], (None, TY))):
+        c = curve(pts); keep = H; H, d = grade(w, H, c, 3.4, 7, ends=ends, least=71); H = np.where(rv < 5, np.minimum(H, W - 4 + np.maximum(0, rv - 3)), H); R[k] = (c, d)
+    road = np.minimum.reduce([v[1] for v in R.values()]); H = p.level(w, H, None, r=9, fall=3, least=71)
+    H = flat(w, H, *SPRING, 14, SY, 7)
     s = slope(H)
-    top = layers(w, H, [
-        (n2 > .32, Mix("snow_block", 4, "packed_ice", 2, "calcite", 1)),
-        (grave > .5, Mix("snow_block", 6, "podzol", 1.4, "coarse_dirt", 1.2, "gravel", 1, "light_gray_concrete_powder", 1)),
-        ((bank > .5) & (n3 > 0), Mix("snow_block", 3, "packed_ice", 3, "blue_ice", .8, "calcite", 1)),
-        (s > 1.0, Mix("packed_ice", 5, "blue_ice", 1.4, "calcite", 2, "diorite", 2, "stone", 1.5, "snow_block", 1)),
-        (tomb > .55, Mix("packed_ice", 5, "blue_ice", 2, "snow_block", 3)),
-        (river, Mix("blue_ice", 5, "packed_ice", 1.4, "light_blue_stained_glass", .6)),
-        (H < SEA - 3, Mix("gravel", 3, "packed_ice", 1, "clay", 1)),
-    ], "snow_block")
-    sub = np.where((s > 1) | (tomb > .4) | river, B("packed_ice"), B("snow_block")).astype(np.uint16)
-    amp = 6 * smooth(.7, 1.6, s) * smooth(8, 18, np.minimum.reduce([dm, d1, d2, d3, w.dist(*SPRING) - 28, w.dist(0, 376) - 26]))
-    w.terrain(H, top, sub, Mix("stone", 8, "packed_ice", 2, "diorite", 2, "calcite", 1.5, "andesite", 2), np.where(tomb > .3, 60, 4), amp)
-    # 언 바다: 두꺼운 얼음과 물이 드러난 틈
-    crack = w.noise(26, 3, 61, ridged=True) > .82
-    m = (H < SEA) & (Z > 300)
-    w.water(SEA, m, bottom=40)
-    k = SEA - w.ymin
-    v = w.b[k]; v[m & (v == B("water")) & ~crack] = B("packed_ice")
-    v = w.b[k]; v[m & (v == B("packed_ice")) & (w.noise(20, 2, 62) > .1)] = B("snow_block")
-    w.rescan()
-    w.set_biome("niflheim_grave", grave > .4)
-    w.set_biome("niflheim_river", bank > .4)
-    path = Mix("gravel", 3, "light_gray_concrete_powder", 2, "packed_mud", 1, "cobblestone", 1.5, "snow_block", 1)
-    for p, r in ((main, 2.6), (side1, 2.2), (side2, 2.0), (side3, 2.0)): bl.road(w, p, r, path)
-    lighthouse(w)
-    field(w, grave, bank, sea, side, dm)
-    graves(w, grave, np.minimum(dm, d2))
-    spring(w)
-    root(w)
-    tomb_room(w)
-    hel_bridge(w)
-    # 얼음 기둥, 눈 덮인 나무
-    near = np.minimum.reduce([dm, d1, d2, d3, w.dist(*SPRING) - 26, w.dist(0, 376) - 24, sd + 3])
-    s = slope(w.H); ok = (near > 7) & (s < 1) & (w.H > SEA) & (tomb < .1) & (w.dist(250, -215) > 46)
-    bl.sprinkle(w, [bl.crystal(i, 7 + i * 1.6, Mix("packed_ice", 4, "blue_ice", 1), None, .22, 1.3 + i * .12) for i in range(8)], w.scatter(ok & (bank > .4), 21, 5), 9)
-    bl.sprinkle(w, [bl.dead_tree(i, 11 + i % 4 * 2, "pale_oak_wood") for i in range(6)], w.scatter(ok & (grave > .4), 30, 6), 10)
-    tr = [bl.spruce(i, 11 + i, 3.4, snow=True) for i in range(7)] + [bl.dead_tree(20 + i, 12 + i, "spruce_wood") for i in range(3)]
-    bl.sprinkle(w, tr, w.scatter(ok & (bank < .1) & (grave < .1) & (w.noise(60, 3, 71) > .12), 9, 7), 11)
-    bl.sprinkle(w, [bl.rock(i, 1.6 + i % 3, Mix("packed_ice", 2, "diorite", 2, "snow_block", 2, "calcite", 1)) for i in range(6)], w.scatter(ok, 30, 8), 12, sink=1)
-    w.rescan()
-    w.grow((near > 2) & (w.H > SEA) & (sea < .5), .3, Mix("snow[layers=1]", 5, "snow[layers=2]", 3, "snow[layers=3]", 1.5), ["snow_block", "packed_ice", "coarse_dirt", "podzol"])
-    w.grow((near > 2) & (grave > .3), .03, Mix("wither_rose", 1, "dead_bush", 2, "closed_eyeblossom" if "closed_eyeblossom" in BLOCKS else "white_tulip", 1), ["podzol", "coarse_dirt"])
-    w.areas["mist_field"] = (-250, 55, 110, 250, 130, 340)
-    w.areas["ice_graveyard"] = (-250, 55, -120, 250, 140, 90)
-    w.areas["elivagar_bank"] = (-190, 50, -400, 270, 140, -135)
-    w.points.update(arrival=(0, 71, 366, 180), hermod=(-7, 71, 362), portal_midgard=(-14, 71, 378), mist_lighthouse=(0, 71, 370),
-                    elivagar_bank=(-46, w.g(-46, -180) + 1, -180), exposed_root=(222, w.g(222, -215) + 1, -215), giant_tomb=(TOMB[0] + 56, w.g(TOMB[0] + 60, TOMB[1] + 28) + 1, TOMB[1] + 28), portal_helheim=(0, 73, -478))
+    top = layers(w, H, [(H < SEA + 1, "gravel"), ((coast > -14) & (H < SHORE + 1.6), "gravel"), (s > 1.3, "stone"), (rv < 6, "gravel")], "snow_block")
+    sub = np.where(s > 1.1, B("stone"), B("snow_block")).astype(np.uint16)
+    guard = np.minimum.reduce([road, p.near(w) - 7, w.dist(*SPRING) - 14, w.dist(*LIGHT) - 18])
+    w.terrain(H, top, sub, Mix("stone", 1), 3, 6 * smooth(.9, 2, s) * smooth(4, 11, guard)); shade_rock(w, "stone", "deepslate", "andesite", 0, 300, 3, 15)
+    # 얼어붙은 바다: 얼음판과 갈라진 물길
+    crack = np.abs(w.noise(46, 4, 31)); sea = (coast > -12) | (Z > 232); w.water(SEA, sea, bottom=40); w.rescan()
+    j, i = np.nonzero(sea & (w.b[SEA - w.ymin] == B("water")) & (crack > .07)); w.b[SEA - w.ymin, j, i] = B("packed_ice"); w.b[SEA - 1 - w.ymin, j, i] = B("packed_ice")
+    j, i = np.nonzero(sea & (w.b[SEA - w.ymin] == B("packed_ice")) & (crack < .10)); w.b[SEA - w.ymin, j, i] = B("blue_ice")
+    j, i = np.nonzero(sea & (w.b[SEA - w.ymin] == B("packed_ice")) & (w.noise(26, 3, 33) > .18)); w.b[SEA - w.ymin, j, i] = B("snow_block")
+    w.water(W, (rv < 12) & (Z > -182), bottom=W - 6); w.rescan()
+    w.set_biome("niflheim_grave", (Z < 68) & (Z > -38) & (X < 92) & (X > -80)); w.set_biome("niflheim_river", (Z <= -38) & (Z > -240) | (X >= 92) & (Z < 90))
+    G = ["snow_block", "stone", "gravel", "andesite", "deepslate"]
+    for k in R: pave(w, R[k][1], 2.6 if k in ("main", "tomb") else 1.9, "gravel", "andesite", G)
+    for a, b in (((-12, -34), (-8, -54)), ((0, -112), (0, -132)), ((40, -58), (60, -60))): bl.bridge(w, (a[0], max(w.g(*a), 72), a[1]), (b[0], max(w.g(*b), 72), b[1]), 7, "spruce_planks", "spruce_fence", 1, "spruce_log", None, "soul_lantern")
+    p.floor(w, {"mist_field": ("andesite", "snow_block"), "ice_graveyard": ("stone_bricks", "light_blue_concrete"), "elivagar_bank": ("smooth_stone", "light_blue_terracotta")})
+    for g, col in (("mist_field", "stone"),):       # 눈밭에서 눈 테두리는 보이지 않으므로 바깥에 한 줄을 더 두른다
+        for sp in p.of(g): w.walls(sp[2] - 5, sp[4], sp[3] - 5, sp[2] + 5, sp[4], sp[3] + 5, col)
+    lighthouse(w); spring(w); tomb(w); rootcave(w); bridge(w); wreck(w)
+    w.rescan_keep = None; w.rescan(); dress(w, p, road, rv, coast, s)
+    lamp = Struct(); lamp.box(0, 0, 0, 0, 2, 0, "cobbled_deepslate_wall"); lamp.set(0, 3, 0, "soul_lantern")
+    for k in R: lamps(w, R[k][0], lamp, 24, 4.6, skip=lambda a, b: p.busy(a, b) or rv[int(b) + w.half, int(a) + w.half] < 8)
+    p.sign(w, "mist_field", -18, 158, 0); p.sign(w, "ice_graveyard", -14, 64, 0); p.sign(w, "elivagar_bank", -17, -30, 0)
+    p.finish(w, dict(mist_field=64, ice_graveyard=66, elivagar_bank=60), dict(mist_field=110, ice_graveyard=112, elivagar_bank=112))
+    w.points.update(arrival=(0, SHORE + 2, 190, 180), hermod=(-7, SHORE + 2, 186), portal_midgard=(-20, SHORE + 2, 192), mist_lighthouse=(8, SHORE + 2, 200))
     return w
 
 
+def ice(seed, n=7, h=12, block="packed_ice", dark="blue_ice", cap=True):
+    """모난 얼음 기둥의 무리. 가운데가 높고, 몇은 어두운 얼음이다."""
+    s, g = Struct(), bl.rng(seed)
+    for i in range(n):
+        a = i * 2.4 + g.random(); d = 0 if i == 0 else 1.5 + i * .55; k = h * (1 if i == 0 else g.uniform(.3, .85) * (1 - d / (n + 3))); x, z = round(d * math.cos(a)), round(d * math.sin(a)); r = 1 if k > 5 else 0
+        b = dark if i % 3 == 1 else block
+        for u in range(-r, r + 1):
+            for v in range(-r, r + 1):
+                if r and abs(u) == 1 and abs(v) == 1 and i % 2: continue
+                t = int(k - (abs(u) + abs(v)) * .8); s.box(x + u, -3, z + v, x + u, t, z + v, b)
+                if cap and i % 3 != 1 and t > 2: s.set(x + u, t + 1, z + v, "snow[layers=2]")
+    return s
+
+
 def lighthouse(w):
-    y = 70
-    st = Mix("stone_bricks", 4, "cobblestone", 2, "diorite", 1, "cracked_stone_bricks", 1)
-    w.paint(w.dist(0, 376) < 24, Mix("cobblestone", 3, "gravel", 2, "stone_bricks", 2, "snow_block", 1.4))
-    x, z = 16, 390
-    w.H[:] = w.H
-    w.cyl(x, z, 11, y - 14, y + 1, st)
-    bl.tower(w, x, y, z, 7, 44, st, floors=9, door=0, window="light_blue_stained_glass_pane", floor="spruce_planks")
-    w.cyl(x, z, 9, y + 44, y + 44, "stone_bricks"); w.cyl(x, z, 9, y + 45, y + 45, "stone_brick_wall", inner=8)
-    w.cyl(x, z, 5.4, y + 45, y + 52, "light_blue_stained_glass", inner=4.2)
-    for a in range(6): w.box(round(x + 5 * math.cos(a * 1.047)), y + 45, round(z + 5 * math.sin(a * 1.047)), round(x + 5 * math.cos(a * 1.047)), y + 52, round(z + 5 * math.sin(a * 1.047)), "polished_andesite")
-    w.cyl(x, z, 2, y + 45, y + 46, "stone_bricks"); w.ball(x, y + 49, z, 2.4, 2.4, 2.4, Mix("sea_lantern", 3, "pearlescent_froglight", 1))
-    for i in range(9): w.cyl(x, z, 7 - i * .8, y + 53 + i, y + 53 + i, "dark_oak_planks")
-    for h in (14, 27, 38): w.cyl(x, z, 7.6, y + h, y + h + 1, "red_terracotta", inner=6.3)
-    for hx, hz, k, i, kind in ((-22, 392, 3, 1, "inn"), (-24, 366, 3, 2, "shop"), (22, 362, 1, 3, "home")):
-        s = bl.house(80 + i, 9, 13, 4, "spruce", "dark_oak", base=st, kind=kind); bl.snowcap(s, bl.rng(i), .85); s.place(w, hx, y, hz, k)
-    bl.portal(1, glow="lime_stained_glass", rune="sea_lantern", label=("미드가르드",)).place(w, -14, y, 378, 2)
-    for a, b in ((8, 360), (-8, 358), (6, 378), (-4, 392), (12, 372)): bl.lamp_post(lamp="soul_lantern").place(w, a, w.g(a, b), b)
-    w.set(0, y + 1, 376, "campfire")
-    for a in range(4): w.set((3, -3, 0, 0)[a], y + 1, 376 + (0, 0, 3, -3)[a], "spruce_log[axis=%s]" % "zzxx"[a])
-    # 얼음에 갇힌 배 두 척
-    s = bl.ship(33, 9, "dark_oak", ("light_gray_wool", "white_wool"), 17); bl.snowcap(s, bl.rng(4), .5); s.place(w, -70, SEA + 2, 446, 1)
-    bl.ruin(bl.ship(29, 7, "spruce", mast=14, broken=True, shields=False), .8, 2).place(w, 86, SEA + 1, 452, 0)
-
-
-def field(w, grave, bank, sea, side, dm):
-    ok = (w.Z < 340) & (w.Z > 118) & (side < .1) & (dm > 14)
-    for i, (x, z) in enumerate(w.scatter(ok, 88, 15)):
-        y = w.g(x, z)
-        if i % 3 == 2:
-            for a in range(7):
-                q = a * .9; px, pz = round(x + 9 * math.cos(q)), round(z + 9 * math.sin(q)); bl.standing_stone(a + i, 4 + a % 3, Mix("diorite", 2, "stone", 2, "packed_ice", 2)).place(w, px, w.g(px, pz), pz)
-            w.set(x, y + 1, z, "soul_campfire")
-        else:
-            s = bl.ruin(bl.house(90 + i, 9 + i % 2 * 4, 13, 4, "spruce", "spruce"), .62, i, "packed_ice"); bl.snowcap(s, bl.rng(i), .7); s.place(w, x, y, z, i)
-            for a in range(5): bl.crystal(a, 3 + a, "packed_ice", None, .25, 1).place(w, x + 7 * (-1) ** a, w.g(x + 7 * (-1) ** a, z - 6 + a * 3), z - 6 + a * 3)
-    # 얼어붙은 사람 모양의 얼음
-    for i, (x, z) in enumerate(w.scatter(ok, 34, 16)):
-        y = w.g(x, z)
-        w.box(x, y + 1, z, x, y + 3, z, "light_blue_stained_glass" if i % 2 else "packed_ice"); w.set(x + 1, y + 2, z, "packed_ice") if i % 3 else None
-        w.set(x, y + 4, z, "snow[layers=2]")
-
-
-def graves(w, grave, d):
-    g = bl.rng(8)
-    ok = (grave > .55) & (d > 5) & (w.dist(*SPRING) > 38)
-    kinds = [bl.grave(i, ("cobblestone", "stone_brick", "deepslate_brick")[i % 3], True) for i in range(12)]
-    # 줄을 맞춘 묘비
-    X, Z = w.X.astype(int), w.Z.astype(int)
-    rows = ok & (X % 5 == 0) & (Z % 7 == 0) & (w.noise(50, 2, 81) > -.25)
-    for z, x in zip(*np.nonzero(rows)):
-        a, c = int(x) - w.half, int(z) - w.half
-        if g.random() < .8: kinds[int(g.random() * 12)].place(w, a, w.g(a, c), c, 0)
-    # 무덤집
-    st = Mix("deepslate_bricks", 4, "cracked_deepslate_bricks", 2, "polished_deepslate", 1, "packed_ice", .8)
-    for i, (x, z) in enumerate(((-90, 40), (-150, -30), (70, 62), (-70, -78), (60, -92), (-190, 50), (215, 40), (190, -100))):
-        y = w.g(x, z)
-        s = Struct()
-        s.box(-5, -3, -6, 5, 0, 6, st); s.box(-5, 1, -6, 5, 11, 6, "air"); s.walls(-4, 1, -5, 4, 5, 5, st); s.box(-1, 1, 5, 1, 3, 5, "air")
-        bl.gable(s, -4, 4, -5, 5, 6, "deepslate_tile_stairs", "deepslate_tiles", wall="deepslate_bricks", slab="deepslate_tile_slab")
-        for a in (-4, 4): s.box(a, 1, 7, a, 5, 7, "polished_deepslate"); s.set(a, 6, 7, "soul_lantern")
-        s.box(-1, 1, -3, 1, 1, 0, "polished_diorite"); s.box(-1, 2, -3, 1, 2, 0, "smooth_quartz_slab"); s.set(0, 5, -1, "soul_lantern[hanging=true]"); s.set(3, 1, -4, "decorated_pot"); s.set(-3, 1, -4, "skeleton_skull")
-        bl.snowcap(s, bl.rng(i), .7); s.place(w, x, y, z, i)
-    # 쇠울타리와 문
-    z0 = 92
-    for x in range(-150, 151):
-        if abs(x + 6 - 14) < 9 or w.path_dist([(10, 120), (0, 60)])[0][z0 + w.half, x + w.half] < 6: continue
-        y = w.g(x, z0)
-        if x % 9 == 0: w.box(x, y - 1, z0, x, y + 4, z0, "deepslate_brick_wall"); w.set(x, y + 5, z0, "soul_lantern" if x % 27 == 0 else "deepslate_tile_slab")
-        else: w.box(x, y, z0, x, y + 2 + (x % 2 == 0), z0, "iron_bars")
-    for x, z in ((-34, 22), (34, -30)): bl.statue(16, Mix("diorite", 3, "polished_diorite", 2, "packed_ice", 1), "polished_deepslate", "sword", "sea_lantern").place(w, x, w.g(x, z), z, 1 if x < 0 else 3)
+    """얼음 해안 등대. 25x25x41칸. 방해석 탑, 산화 구리 지붕, 주황 유리 뒤의 불빛."""
+    x, z = LIGHT; y = SHORE + 2; X, Z = w.X, w.Z; r = w.dist(x, z)
+    j, i = np.nonzero((r > 13) & (r < 24)); w.paint((r < 23), "snow_block"); w.paint((r > 13) & (r < 23) & (w.noise(9, 2, 55) > .2), "gravel")
+    for a in range(9):          # 바다 쪽의 바위 밑동
+        t = .3 + a * .32; px, pz = round(x + 19 * math.cos(t)), round(z + 19 * math.sin(t)); no.stone_pile(w, px, pz, 5, a, "stone")
+    for k in range(6):
+        R = 12.2 - k; w.cyl(x, z, R, y + k * 5 - (3 if k == 0 else 0), y + k * 5 + 4, "calcite")
+        for q in range(8):
+            t = q * math.pi / 4 + .39; w.box(round(x + (R + .2) * math.cos(t)), y + k * 5, round(z + (R + .2) * math.sin(t)), round(x + (R + .2) * math.cos(t)), y + k * 5 + 4, round(z + (R + .2) * math.sin(t)), "polished_andesite")
+        w.cyl(x, z, R + .4, y + k * 5, y + k * 5, "polished_andesite", inner=R - .8); w.cyl(x, z, R - 2.4, y + k * 5 - (0 if k else -1), y + k * 5 + 4, "air") if k else w.cyl(x, z, R - 2.4, y + 1, y + 4, "air")
+    w.cyl(x, z, 10.4, y - 1, y, "polished_andesite")
+    w.cyl(x, z, 9.6, y + 29, y + 30, "polished_andesite"); w.cyl(x, z, 9.6, y + 31, y + 31, "polished_andesite_slab" if False else "andesite_wall", inner=8.6)
+    w.cyl(x, z, 7, y + 31, y + 35, "orange_stained_glass", inner=6); w.cyl(x, z, 6, y + 31, y + 35, "air"); w.cyl(x, z, 2.2, y + 31, y + 34, "ochre_froglight"); w.cyl(x, z, 1.2, y + 31, y + 34, "shroomlight")
+    for q in range(8): t = q * math.pi / 4; w.box(round(x + 7 * math.cos(t)), y + 31, round(z + 7 * math.sin(t)), round(x + 7 * math.cos(t)), y + 35, round(z + 7 * math.sin(t)), "polished_andesite")
+    for q, R in enumerate((9, 7.4, 5.6, 3.6, 1.6)): w.cyl(x, z, R, y + 36 + q, y + 36 + q, "waxed_oxidized_cut_copper")
+    w.box(x, y + 41, z, x, y + 43, z, "lightning_rod"); w.cyl(x, z, 6, y + 36, y + 36, "waxed_oxidized_cut_copper")
+    # 안쪽의 나선 계단. 가운데가 뚫려 있다
+    n = 30; ang = 0.0
+    w.box(x - 1, y + 1, z - 1, x + 1, y + 30, z + 1, "polished_andesite")
+    for q in range(0, n * 2):
+        yy = y + 1 + q / 2; ang = q * .19 + 2.6; R = 10 - (q / 2) / 5
+        for rr in np.arange(2, min(R - 2.2, 6), .5):
+            for da in (0, .06, .12, .18): a, b = round(x + rr * math.cos(ang + da)), round(z + rr * math.sin(ang + da)); f = math.floor(yy); w.set(a, f - (0 if q % 2 else 0), b, "polished_andesite_slab[type=%s]" % ("bottom" if q % 2 == 0 else "top"))
+    m = [(a, b) for a in range(x - 6, x + 7) for b in range(z - 6, z + 7) if 1.6 < math.hypot(a - x, b - z) < 5]
+    e = (n * 2 - 1) * .19 + 2.6
+    for a, b in m:
+        t = (math.atan2(b - z, a - x) - e) % (2 * math.pi)
+        if t > 2 * math.pi - 2.4: w.box(a, y + 29, b, a, y + 30, b, "air")
+    for q in range(4, 30, 6): w.set(x + 2, y + q + 1, z, "lantern") if False else w.box(x + 1, y + q, z, x + 1, y + q, z, "ochre_froglight")
+    # 문은 북쪽. 앞에 샘의 문양: 가운데에서 갈라지는 열한 줄
+    w.box(x - 2, y + 1, z - 13, x + 2, y + 5, z - 8, "air"); w.box(x - 2, y, z - 13, x + 2, y, z - 8, "polished_andesite"); w.box(x - 3, y + 1, z - 13, x - 3, y + 6, z - 12, "polished_andesite"); w.box(x + 3, y + 1, z - 13, x + 3, y + 6, z - 12, "polished_andesite"); w.box(x - 3, y + 6, z - 13, x + 3, y + 6, z - 12, "polished_andesite"); w.set(x - 3, y + 4, z - 14, "lantern") if False else None
+    cx, cz = 4, 194; w.paint((w.dist(cx, cz) < 9.6), "polished_andesite")
+    for i in range(11):
+        t = i * 2 * math.pi / 11
+        for q in np.arange(2.6, 9, .5): bend = t + .25 * math.sin(q * .7); w.paint((X == round(cx + q * math.cos(bend))) & (Z == round(cz + q * math.sin(bend))), "light_blue_concrete")
+    w.paint(w.dist(cx, cz) < 2.3, "light_blue_concrete")
+    bl.portal(4, "stone_bricks", "lime_stained_glass", "sea_lantern", ("미드가르드",), "spruce").place(w, -20, SHORE + 1, 192, 3)
+    for px, pz, k in ((-22, 178, 3), (26, 184, 1)): ha.boat_house(15, 9, 3, "spruce_planks", "spruce_log").place(w, px, SHORE + 1, pz, k); 
 
 
 def spring(w):
-    """흐베르겔미르. 불씨를 두는 곳이다. 얼음 고리 안의 끓지 않는 샘에서 열한 물길이 나간다."""
-    x, z = SPRING; y = 74
-    w.cyl(x, z, 27, y - 1, y, Mix("packed_ice", 3, "snow_block", 2, "calcite", 2, "polished_diorite", 1)); w.cyl(x, z, 27, y + 1, y + 24, "air")
-    w.cyl(x, z, 12, y - 10, y, "calcite"); w.cyl(x, z, 11, y - 9, y, "water"); w.cyl(x, z, 11, y - 10, y - 10, "sea_lantern")
-    w.cyl(x, z, 13, y + 1, y + 1, "polished_diorite_slab" if "polished_diorite_slab" in BLOCKS else "smooth_quartz_slab", inner=11.6)
-    w.cyl(x, z, 2.4, y - 9, y + 2, Mix("obsidian", 3, "crying_obsidian", 1)); w.set(x, y + 3, z, "magma_block"); w.set(x, y + 4, z, "campfire"); w.points["ember_niflheim"] = (x + 14, y + 1, z)
-    for i in range(11):
-        a = math.radians(-90 + (i - 5) * 30)
-        c, s = math.cos(a), math.sin(a)
-        for t in np.arange(12, 27, .5): 
-            px, pz = round(x + t * c), round(z + t * s); w.set(px, y, pz, "blue_ice"); w.set(px, y + 1, pz, "air")
-        px, pz = round(x + 23 * c - 2.4 * s), round(z + 23 * s + 2.4 * c)
-        bl.standing_stone(i, 6, Mix("diorite", 2, "packed_ice", 2, "calcite", 1), rune="sea_lantern", wide=1).place(w, px, y, pz)
-        # 물줄기를 돌리는 돌 손잡이
-        px, pz = round(x + 17 * c - 2 * s), round(z + 17 * s + 2 * c); w.set(px, y + 1, pz, "chiseled_stone_bricks"); w.set(px, y + 2, pz, "lever[face=floor,facing=north]")
-        w.points[f"spring_lever_{i + 1}"] = (px, y + 2, pz)
-    for i in range(16):
-        a = i * math.pi / 8 + .2
-        if abs(math.sin(a)) < .3 and math.cos(a) < 0: continue
-        bl.crystal(i, 11 + i % 3 * 3, Mix("packed_ice", 3, "blue_ice", 2), None, .1, 2).place(w, round(x + 28 * math.cos(a)), y - 1, round(z + 28 * math.sin(a)))
+    """엘리바가르의 샘. 열한 물줄기의 문이 둘러싼 봉헌대. 절벽에서 뿌리 한 줄기가 내려온다."""
+    x, z = SPRING; y = SY; X, Z = w.X, w.Z; r = w.dist(x, z)
+    w.paint(r < 12, "stone_bricks"); w.paint((r > 11.2) & (r < 12.2), "light_blue_concrete"); m = (r > 3.7) & (r < 5.8) & (np.abs(Z - z) > 1) & (np.abs(X - x) > 1); j, i = np.nonzero(m); w.b[y - w.ymin, j, i] = B("water"); w.b[y - 1 - w.ymin, j, i] = B("prismarine")
+    altar(w, x, y, z, "stone_bricks", "light_blue_terracotta", "stone_brick_stairs", "soul_campfire")
+    for i, (a, c) in enumerate(((8, 0), (7, 4), (3, 7), (-1, 8), (-5, 6), (-8, 2), (-8, -2), (-5, -6), (-1, -8), (3, -7), (7, -4))):
+        px, pz = x + a, z + c; L = math.hypot(a, c); w.set(px, y + 1, pz, "chiseled_stone_bricks"); w.set(px, y + 2, pz, "lever[face=floor]"); w.points[f"spring_lever_{i + 1}"] = (round(x + a * .8), y + 1, round(z + c * .8))
+        if a < -6 and abs(c) < 3: continue
+        for q in np.arange(9.5, 19, .5):
+            b = i * .9 + q * .3; ex, ez = round(x + a / L * q + math.sin(b) * .8), round(z + c / L * q + math.cos(b) * .8); g = w.g(ex, ez)
+            if g <= y + 3 and r[ez + w.half, ex + w.half] > 8.6: w.box(ex, g + 1, ez, ex, g + 2, ez, "air"); w.set(ex, g, ez, "blue_ice"); w.set(ex, g - 1, ez, "packed_ice")
+    # 폭 17칸의 뿌리
+    main = [(236, 176, 8, 9.5), (206, 158, 12, 9), (182, 134, 20, 8.6), (163, 110, 26, 8.4), (148, 91, 29, 8), (138, 79, 30, 7)]; w.tube(main, 8, "oak_wood", rough=.12, seed=3)
+    for k in range(4):          # 비틀린 골. 어두운 껍질 네 줄
+        q = []
+        for i, t in enumerate(np.linspace(0, len(main) - 1.001, 26)):
+            a, b = main[int(t)], main[int(t) + 1]; f = t % 1; c = [a[u] + (b[u] - a[u]) * f for u in range(4)]; an = k * 1.571 + t * .8; q.append((c[0] + math.sin(an) * c[3] * .35, c[1] + math.sin(an) * c[3] * .82, c[2] + math.cos(an) * c[3] * .98, 1.5))
+        w.tube(q, 1.4, "spruce_wood")
+    g = bl.rng(6)
+    for i, t in enumerate((-2.5, -1.95, -1.4, -.8, -.2, .35, .95, 1.5, 2.05, 2.5)):      # 땅 위로 뻗은 잔뿌리. 서쪽 길은 비운다
+        a = t; px, pz = 138, 30; pts = [(px, y + 3, pz, 5)]
+        for q in range(1, 9):
+            a += g.uniform(-.28, .28); px += 7.5 * math.cos(a); pz += 7.5 * math.sin(a); yy = w.g(px, pz)
+            if yy > y + 26 or w.dist(x, z)[int(pz) + w.half, int(px) + w.half] < 15 or px < x - 6 and abs(pz - z) < 14: break
+            pts.append((px, yy + (1.6 if q % 2 else .4), pz, max(.8, 4.2 - q * .45)))
+        if len(pts) > 2: w.tube(pts, 2, "oak_wood", rough=.15, seed=i)
+    w.shape(x - 13, y + 1, z - 13, x + 13, y + 9, z + 13, lambda a, b, c: (np.hypot(a - x, c - z) < 12.4) & ((b > y + 4) | (np.hypot(a - x, c - z) > 9)), "air")
+    w.points["ember_niflheim"] = (x - 4, y + 1, z); w.points["exposed_root"] = (x + 2, y + 1, z + 10)
 
 
-def root(w):
-    """드러난 뿌리. 세계수의 뿌리 하나가 빙벽에서 나와 땅을 뚫고 들어간다. 니드호그가 갉은 자국이 있다."""
-    y = w.g(250, -215)
-    bark = Mix("dark_oak_wood", 5, "stripped_dark_oak_wood", .7, "spruce_wood", 2)
-    p = curve([(400, -150), (345, -175), (290, -190), (255, -222), (205, -262), (150, -275), (112, -300)], 4)
-    ys = np.interp(np.linspace(0, 1, len(p)), [0, .25, .5, .72, .9, 1], [y + 70, y + 44, y + 22, y + 16, y + 2, y - 16])
-    main = [(a, h, c, 11 - 5 * i / len(p)) for i, ((a, c), h) in enumerate(zip(p, ys))]
-    w.tube(main, 9, bark, rough=.12, seed=2)
-    for i, (at, to) in enumerate(((.35, (300, -120)), (.5, (225, -160)), (.6, (270, -285)), (.75, (150, -215)))):
-        a = main[int(at * len(main))]; g0 = w.g(*to)
-        m = ((a[0] + to[0]) / 2, max(a[1], g0) + 2, (a[2] + to[1]) / 2, 3.6)
-        w.tube([(a[0], a[1], a[2], 5), m, (to[0], g0 - 4, to[1], 1.4)], 3, bark, rough=.15, seed=i)
-    # 갉은 자국
-    t = main[int(len(main) * .52)]
-    w.ball(t[0] - 2, t[1] + 6, t[2] + 7, 7, 6, 6, "air", rough=.4, seed=3); w.ball(t[0] - 2, t[1] + 4, t[2] + 4, 6, 5, 5, Mix("stripped_dark_oak_wood", 2, "resin_block", 1, "orange_terracotta", 1), only=("dark_oak_wood", "spruce_wood"), rough=.3)
-    for i in range(12): w.set(round(t[0] - 6 + i), w.g(t[0] - 6 + i, t[2] + 13) + 1, round(t[2] + 13 + i % 3), "resin_clump[down=true]")
-    for a, c in ((214, -210), (232, -222)): bl.stone_lamp("cobblestone_wall", "soul_lantern").place(w, a, w.g(a, c), c)
+def rootcave(w):
+    """히든: 흐베르겔미르의 뿌리굴. 샘의 동쪽, 뿌리 뒤의 틈으로 내려간다."""
+    x, z = ROOTC; y = RY; X, Z = w.X, w.Z; H0 = w.H.copy()
+    pts = [(124, 50, w.g(124, 50)), (138, 58, 72), (156, 58, 64), (168, 40, 56), (164, 14, 46), (148, 6, 39), (140, 14, 36)]; way(w, pts, 3.4, "stone", "stone", "stone_brick_slab", 31, 1.2)
+    c = Cave(w, x, y, z, 31, 27, 17, "snow_block", 6, .10, .5, 6); d = c.D
+    for k in range(y - 1, y + 30):
+        v = w.b[k - w.ymin]; q = (d > .94) & (d < 1.13) & (v != 0) & (v != B("snow_block")); v[q] = B("blue_ice"); v[q & ((X + Z + k // 5) % 7 < 2)] = B("packed_ice")
+    j, i = np.nonzero((np.abs(d - .8) < .05) & (w.H == y) & (Z > z - 24)); w.b[y - w.ymin, j, i] = B("water"); w.b[y - 1 - w.ymin, j, i] = B("prismarine")
+    way(w, pts[-3:], 3, "stone", "stone", "stone_brick_slab", 31, 1.2)
+    g = bl.rng(3)
+    for i in range(9):          # 천장을 뚫고 내려온 뿌리와 갉힌 자국
+        t = -2.7 + i * .29; e = (x + 23 * math.cos(t), y + 1, z + 20 * math.sin(t)); w.tube([(x + 2, y + 21, z - 16, 3.2), (x + 14 * math.cos(t), y + 13, z - 8 + 10 * math.sin(t), 2), (e[0], e[1] + 3, e[2], 1.8), (e[0] + 3 * math.cos(t), y - 1, e[2] + 3 * math.sin(t), 1.2)], 2, "oak_wood", rough=.12, seed=i)
+        w.ball(x + 13 * math.cos(t), y + 11, z - 8 + 10 * math.sin(t), 1.6, 1.8, 1.6, "stripped_oak_wood", only=["oak_wood"])
+        w.ball(e[0], y + 4, e[2], 1.8, 1.4, 1.8, "stripped_oak_wood", only=["oak_wood"])
+    for i in range(3):          # 발톱 자국 세 줄
+        for t in np.linspace(0, 1, 40): w.set(round(x - 9 + 17 * t + i * 1.2), y, round(z + 1 + i * 3 + 6 * math.sin(t * 2.2)), "gray_concrete")
+    for i in range(12): a = g.random() * 6.3; q = g.uniform(6, 20); w.set(round(x + q * math.cos(a)), y + 1, round(z + q * .8 * math.sin(a)), "stripped_oak_log[axis=%s]" % "xz"[i % 2])
+    for px, pz in ((-16, 12), (14, 14), (18, -4)): w.cyl(x + px, z + pz, 2.6, y, y, "polished_blackstone", only="solid")
+    drip(w, c, 7, 5, "packed_ice", 7); bl.glow(w, x - 28, y + 7, z - 24, x + 28, z + 24, 8, 12, c.inside(w)); w.points["root_cave"] = (x, y + 1, z + 4)
+    w.set_biome("niflheim_tomb", c.D < 1.2, y - 6, y + 26); w.H = H0
 
 
-def tomb_room(w):
-    """얼음에 묻힌 거인의 무덤. 빙산 안의 둥근 방. 벽 속에 거인이 얼어 있다."""
-    x, z = TOMB; y = 84
-    ice = Mix("packed_ice", 6, "blue_ice", 2, "snow_block", 1)
-    w.ball(x, y + 4, z, 37, 27, 37, "air", rough=.10, seed=4)
-    w.box(x - 40, y - 22, z - 40, x + 40, y, z + 40, ice, only="air")
-    w.cyl(x, z, 33, y, y, Mix("packed_ice", 4, "snow_block", 2, "calcite", 1, "blue_ice", 1.5))
-    # 동쪽 들머리
-    for t in np.linspace(0, 1, 34):
-        px, pz = x + 32 + 34 * t, z + 6 + 24 * t
-        w.ball(px, y + 4, pz, 4.4, 4.4, 4.4, "air"); w.cyl(px, pz, 4, y, y, Mix("gravel", 1, "packed_ice", 2, "snow_block", 2))
-        w.box(px - 4, y - 2, pz - 4, px + 4, y - 1, pz + 4, "packed_ice", only="air")
-    # 거인: 머리와 어깨, 두 손이 벽에서 나온다
-    body = Mix("cyan_terracotta", 3, "prismarine", 2, "packed_ice", 2, "stone", 1)
-    w.ball(x - 28, y + 3, z - 4, 13, 12, 24, body, rough=.1); giant_skull(w, x - 23, y + 21, z - 4, 11, Mix("bone_block", 4, "calcite", 2, "packed_ice", 1.5), 3)
-    for q in (-4.4, 3.8): w.ball(x - 15, y + 22.4, z - 4 + q, 1.6, 1.6, 1.6, "sea_lantern")
-    for sgn in (-1, 1):
-        w.tube([(x - 28, y + 9, z - 4 + sgn * 22, 5.4), (x - 14, y + 6, z - 4 + sgn * 27, 4.4), (x - 4, y + 1.5, z - 4 + sgn * 25, 3.4)], 4, body, rough=.15)
-        for f in range(4): w.tube([(x - 3, y + 2, z - 9 + sgn * 25 + f * 3, 1.4), (x + 3, y + 1, z - 10 + sgn * 24 + f * 3.4, .9)], 1, body)
-    # 숨을 얼음 기둥 여덟, 화로 셋
-    for i in range(8):
-        a = i * math.pi / 4 + .39; px, pz = x + 4 + 19 * math.cos(a), z + 19 * math.sin(a)
-        w.tube([(px, y - 1, pz, 2.7), (px + .6, y + 10, pz, 1.9), (px, y + 26, pz, 2.6)], 2, Mix("blue_ice", 2, "packed_ice", 3), rough=.12, seed=i)
-        w.points[f"tomb_pillar_{i + 1}"] = (round(px), y + 1, round(pz))
-    for i, (a, c) in enumerate(((26, -14), (30, 2), (24, 18))): bl.brazier("deepslate_brick", "campfire", 1).place(w, x + a, y, z + c)
-    for i in range(10):
-        a = i * .628; px, pz = round(x + 29 * math.cos(a)), round(z + 29 * math.sin(a))
-        if w.get(px, y + 1, pz) == "air": w.set(px, y + 1, pz, "sea_lantern"); w.set(px, y + 2, pz, "light_blue_stained_glass")
-    for i in range(26):
-        a, r = i * 2.4, 6 + i * 1.1; px, pz = round(x + r * math.cos(a)), round(z + r * math.sin(a)); q = y + 34
-        while q > y + 8 and w.get(px, q, pz) == "air": q -= 1
-        q = y + 8
-        while q < y + 40 and w.get(px, q, pz) == "air": q += 1
-        for t in range(3 + i % 5): w.set(px, q - 1 - t, pz, "packed_ice" if t < 2 else "light_blue_stained_glass")
-    w.set_biome("niflheim_tomb", w.dist(x, z) < 40, y - 4, y + 36)
-    w.points["boss_giant_zombie"] = (x + 6, y + 1, z)
-    # 들머리 바깥의 거인 손과 비석
-    gx, gz = x + 70, z + 36
-    for sgn in (-7, 7): bl.standing_stone(sgn + 30, 9, Mix("packed_ice", 2, "diorite", 2, "stone", 2), rune="chiseled_stone_bricks").place(w, gx + sgn // 2 - 2, w.g(gx, gz + sgn), gz + sgn)
-    hx, hz = x + 58, z - 30; hy = w.g(hx, hz)
-    w.tube([(hx, hy - 6, hz, 6), (hx, hy + 8, hz, 4.6)], 5, body, rough=.12)
-    for f in range(5): 
-        a = -.9 + f * .45; w.tube([(hx + f * 2.2 - 4.4, hy + 8, hz, 1.8), (hx + f * 3 - 6, hy + 15 - abs(f - 2), hz + 1, 1.5), (hx + f * 3 - 6, hy + 18 - abs(f - 2) * 1.4, hz + 5, 1.1)], 1, body)
+def tomb(w):
+    """거인의 무덤. 배 모양의 산속 동굴 61x77칸. 북쪽에 석관, 얼음 기둥 여덟, 남쪽에 화로 둘."""
+    x, z = TOMB; y = TY; X, Z = w.X, w.Z; E = lambda a, c: np.maximum(np.abs(c) / 38.5, np.abs(a) / np.maximum(30.5 * (1 - (c / 38.5) ** 2), .01))
+    m = arena(w, x, y, z, E, "deepslate_bricks", 10, 4, "stone"); e = E(X - x, Z - z); hollow(w, m, np.full(e.shape, y, np.float32), y + 10 + 14 * np.sqrt(np.clip(1 - np.minimum(e, 1) ** 2, 0, 1)))
+    w.paint(m & (e > .86) & (e < .93), "light_blue_concrete"); w.paint(m & (e > .62) & (e < .66), "light_blue_concrete")
+    # 바닥 가운데의 배 문양: 용골 한 줄과 늑재
+    w.paint(m & (e < .62) & (X == x), "light_blue_concrete"); w.paint(m & (e < .62) & ((Z - z) % 8 == 0), "polished_deepslate")
+    for a, c in ROOMS["tomb"]["pillar"]: w.box(x + a - 1, y + 1, z + c - 1, x + a + 1, y + 6, z + c + 1, "packed_ice"); w.box(x + a - 1, y + 1, z + c - 1, x + a + 1, y + 1, z + c + 1, "polished_deepslate"); w.box(x + a, y + 2, z + c, x + a, y + 5, z + c, "sea_lantern"); w.box(x + a - 1, y + 6, z + c - 1, x + a + 1, y + 6, z + c + 1, "blue_ice")
+    for a, c in ROOMS["tomb"]["brazier"]: w.box(x + a - 1, y + 1, z + c - 1, x + a + 1, y + 2, z + c + 1, "polished_deepslate"); w.set(x + a, y + 3, z + c, "campfire")
+    # 석관
+    n = z - 29; w.box(x - 5, y + 1, n - 3, x + 5, y + 1, n + 3, "polished_deepslate"); w.box(x - 4, y + 2, n - 2, x + 4, y + 4, n + 2, "stone_bricks"); w.box(x - 5, y + 5, n - 3, x + 5, y + 5, n + 3, "polished_deepslate"); w.box(x - 3, y + 6, n - 1, x + 3, y + 6, n + 1, "light_blue_concrete"); w.box(x - 5, y + 1, n + 4, x + 5, y + 1, n + 4, "deepslate_brick_stairs[facing=north]")
+    g = bl.rng(9)
+    for i in range(64):         # 벽의 고드름과 얼음
+        t = i * 2 * math.pi / 64; q = next((k for k in np.arange(8, 48, .5) if w.get(round(x + k * math.cos(t)), y + 3, round(z + k * math.sin(t))) not in ("air",)), 40); px, pz = x + (q + .4) * math.cos(t), z + (q + .4) * math.sin(t)
+        if abs(px - x) < 9: continue
+        h = g.uniform(5, 13); w.tube([(px, y - 1, pz, 1.5), (px, y + h, pz, .4)], 1, "packed_ice" if i % 3 else "blue_ice", only="air")
+    # 남쪽 문: 산에서 튀어나온 세 겹의 뾰족한 아치
+    f = -52; w.box(x - 8, y + 1, f - 8, x + 8, y + 14, z + 36, "air") if False else None
+    w.shape(x - 6, y + 1, z + 30, x + 6, y + 12, f + 14, lambda a, b, c: np.abs(a - x) <= np.minimum(5, (y + 12 - b) * .9), "air"); w.box(x - 5, y, z + 30, x + 5, y, f + 6, "deepslate_bricks")
+    f = next(q for q in range(f + 14, f - 24, -1) if w.g(x + 12, q) > y + 14)
+    for k in range(3):
+        r = 6 + k * 2; w.shape(x - 16, y - 3, f - 6, x + 16, y + 24, f + 4 - k * 2, lambda a, b, c: (np.abs(a - x) <= np.minimum(r + 1, (y + 13 + k * 3 - b) * .9 + 1)) & (np.abs(a - x) > np.minimum(r - 1, (y + 12 + k * 3 - 2 - b) * .9)), ("polished_deepslate", "stone_bricks", "deepslate_bricks")[k])
+    w.shape(x - 6, y + 1, z + 30, x + 6, y + 12, f + 14, lambda a, b, c: np.abs(a - x) <= np.minimum(4, (y + 11 - b) * .9), "air")
+    for sg in (-1, 1): w.box(x + sg * 12, y - 2, f + 4, x + sg * 13, y + 3, f + 5, "polished_deepslate"); w.set(x + sg * 12, y + 4, f + 4, "campfire")
+    bl.glow(w, x - 28, y + 8, z - 34, x + 28, z + 34, 8, 11); mark(w, x, y, z, "tomb", "tomb"); w.points["boss_giant_zombie"] = w.points.pop("boss_tomb"); w.points["giant_tomb"] = (x, y + 1, z + 34); w.set_biome("niflheim_tomb", e < 1.25, y - 4, y + 32)
 
 
-def hel_bridge(w):
-    """북쪽 끝. 끝없는 틈 위로 헬에 내려가는 다리가 놓여 있다."""
-    y = 84
-    st = Mix("deepslate_bricks", 4, "cracked_deepslate_bricks", 2, "deepslate_tiles", 1, "polished_blackstone_bricks", 1)
-    for q in range(-9, 10):
-        if abs(q) > 4: w.box(q, w.g(0, -398) - 6, -404, q, y + 14 - abs(abs(q) - 6), -400, st)
-    bl.arch(w, 0, y, -402, 8, 13, st, 4)
-    w.box(-4, y + 1, -404, 4, y + 9, -399, "air")
-    for q in (-7, 7): bl.statue(20, st, "polished_blackstone", "spear", "soul_lantern").place(w, q * 2, w.g(q * 2, -390), -390, 0)
-    bl.bridge(w, (0, y, -402), (0, 72, -470), 7, deck="deepslate_tiles", side="polished_blackstone_brick_wall", rise=0, pier=None, arch_block="deepslate_bricks", lamp="soul_lantern", post="polished_blackstone_bricks")
-    w.ball(0, 58, -482, 20, 15, 16, Mix("deepslate", 4, "blackstone", 2, "tuff", 1), rough=.25); w.cyl(0, -480, 15, 72, 72, st); w.cyl(0, -480, 16, 73, 92, "air")
-    bl.portal(3, Mix("polished_blackstone_bricks", 3, "cracked_polished_blackstone_bricks", 1), "cyan_stained_glass", "sea_lantern", ("헬",)).place(w, 0, 72, -478, 0)
-    for a in (-10, 10): bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, a, 72, -474)
+def bridge(w):
+    """헬로 가는 끊긴 다리. 앞의 눈밭에는 여덟 다리 말의 발자국이 있고, 다리가 끊긴 곳에 포털이 서 있다."""
+    y = 76; z0 = BRZ
+    while w.g(0, z0) >= y - 1: z0 -= 1
+    end = z0 - 26
+    for z in range(end - 9, z0 + 5):
+        for x in range(-5, 6):
+            if z < end and (abs(x) + (end - z) * 1.1 + (x * 7 + z * 3) % 5 > 10): continue
+            w.box(x, y - 2, z, x, y - 1, z, "deepslate_bricks"); w.set(x, y, z, "polished_deepslate" if abs(x) == 5 else "deepslate_tiles"); w.box(x, y + 1, z, x, y + 12, z, "air")
+            if abs(x) == 5 and z >= end: w.set(x, y + 1, z, "polished_deepslate_wall")
+    for q, z in enumerate((z0, z0 - 13, end)):
+        for sg in (-1, 1):
+            w.box(sg * 5 - 1, y - 14, z - 1, sg * 5 + 1, y + 6, z + 1, "deepslate_bricks"); w.set(sg * 5, y + 7, z, "soul_campfire")
+            for k in range(6): w.box(sg * 5 - 1 + 0, y - 15 - k, z - 1 + k // 3, sg * 5 + 1 - k // 2 * (sg < 0), y - 15 - k, z + 1 - k // 3, "deepslate_bricks")
+    bl.portal(5, "deepslate_bricks", "cyan_stained_glass", "soul_lantern", ("헬",), "dark_oak").place(w, 0, y, end + 4, 0)
+    w.points["portal_helheim"] = (0, y + 1, end + 4)
+    for i in range(26):         # 말발굽 자국
+        t = i / 26; px, pz = 7 + (i % 2) * 2 + (i // 2 % 2) * 3 + math.sin(t * 5) * 2, BRZ + 34 - t * 34; yy = w.g(px, pz)
+        for a, b in ((0, 0), (1, 0), (0, 1)):
+            if w.get(round(px) + a, yy, round(pz) + b) == "snow_block": w.set(round(px) + a, yy, round(pz) + b, "gray_concrete_powder" if (a, b) != (1, 0) else "gray_concrete_powder")
+
+
+def wreck(w):
+    """눈 덮인 모래톱에 얹힌 난파선."""
+    x, z = -76, 196; X, Z = w.X, w.Z; r = np.hypot((X - x) / 1.6, Z - z) + w.noise(12, 3, 44) * 3
+    j, i = np.nonzero(r < 21)
+    for a, b in zip(i - w.half, j - w.half): q = r[b + w.half, a + w.half]; h = SEA + 1 + int(max(0, (21 - q) / 5)); w.box(a, SEA - 5, b, a, h - 1, b, "sand"); w.set(a, h, b, "snow_block" if q < 17 else "sand"); w.box(a, h + 1, b, a, h + 20, b, "air")
+    w.rescan(); y = w.g(x, z); s = bl.ship(43, 13, "dark_oak", mast=0, shields=False); q = Struct(); g = bl.rng(5)
+    for (a, b, c), v in s.d.items():
+        if 2 < c < 6 + (a + b) % 3 or b > 1 and g.random() < .16 or c > 8 and b > 3 and a > 0: continue
+        dy = round(-c * .10) + (1 if c > 5 else 0); q.set(a + (2 if c > 5 else 0), b + dy + 1, c, v)
+    q.place(w, x, y + 1, z, 1)
+    for a, b, h in ((-8, 0, 19), (6, 1, 14)): w.line((x + a, y, z + b), (x + a - 5, y + h, z + b - 4), "stripped_spruce_log"); w.line((x + a - 9, y + h - 5, z + b - 7), (x + a + 2, y + h - 3, z + b + 2), "stripped_spruce_log"); w.line((x + a - 8, y + h - 6, z + b - 6), (x + a - 7, y + h - 9, z + b - 6), "gray_wool")
+    w.line((x + 13, y + 2, z + 5), (x + 22, y + 1, z + 10), "stripped_spruce_log"); w.rescan()
+
+
+def boat_stones(w, x, z, L, wd, ang, seed):
+    """배 모양으로 둘러 세운 비석."""
+    c, s = math.cos(ang), math.sin(ang); n = int(L * .85)
+    for i in range(n):
+        t = i / n * 2 * math.pi; a = L / 2 * math.cos(t); b = wd / 2 * math.sin(t) * (1 - .35 * math.cos(t) ** 2) if abs(math.sin(t)) > .01 else 0; px, pz = round(x + a * c - b * s), round(z + a * s + b * c); y = w.g(px, pz); h = 2 + round(3.4 * abs(math.cos(t)) ** 3)
+        w.box(px, y, pz, px, y + h, pz, "stone_bricks"); w.set(px, y + h + 1, pz, "snow[layers=2]")
+
+
+def dress(w, p, road, rv, coast, s0):
+    X, Z = w.X, w.Z; s = slope(w.H); edge = np.maximum(np.abs(X), np.abs(Z)) < 368
+    near = np.minimum.reduce([road, p.near(w) - 9.5, rv - 3, w.dist(*SPRING) - 30, w.dist(*LIGHT) - 25, np.maximum(np.abs(X) - 34, np.abs(Z - 188) - 18), np.maximum(np.abs(X) - 12, np.abs(Z - BRZ + 14) - 40), np.hypot((X + 76) / 1.6, Z - 196) - 24])
+    for a, b in ((-52, 26), (6, 62), (46, 60), (80, 40), (38, 6), (-46, 0), (28, -26), (82, -20), (-66, 56)): near = np.minimum(near, np.where(w.dist(a, b) < 14, 3.9, near))
+    ok = (near > 4) & (s < 1.1) & (w.H > 40) & edge
+    big = [ice(i, 9, 12 + i * 2) for i in range(6)]; low = [ice(20 + i, 5, 4 + i) for i in range(5)]; n = w.noise(38, 3, 61)
+    c = w.scatter(ok & (near > 8) & (n > .2) & (w.H < 110), 12, 2); bl.sprinkle(w, big, c, 2)
+    bl.sprinkle(w, low, w.scatter(ok & (n <= .2) & (w.H < 110), 27, 3), 3)
+    bl.sprinkle(w, [ice(40 + i, 4, 3 + i, cap=False) for i in range(3)], w.scatter((rv > 3.4) & (rv < 6) & (road > 6) & (p.near(w) > 11) & (Z < 60) & (Z > -180), 8, 4), 4)
+    # 바다 위의 얼음 봉우리
+    bl.sprinkle(w, big, w.scatter((coast > 14) & (w.dist(*LIGHT) > 32) & (w.noise(40, 3, 62) > .1) & edge, 13, 5), 5)
+    bl.sprinkle(w, [no.fir(i, 10 + i * 2, 3 + i * .2, snow=True) for i in range(4)], w.scatter(ok & (Z > 60) & (np.abs(X) > 88) & (w.H < 130) & (near > 4), 12, 6), 6)
+    bl.sprinkle(w, [bl.dead_tree(i, 9 + i, "spruce_wood") for i in range(4)], w.scatter(ok & (n < -.1) & (w.H < 100), 34, 7), 7)
+    graves = ((-52, 26, 21, .4), (6, 62, 15, 0), (46, 60, 21, -.5), (80, 40, 19, 1.4), (38, 6, 17, .2), (-46, 0, 21, .9), (28, -26, 17, 0), (82, -20, 17, 1.2), (-66, 56, 17, 1.3))
+    # 얼음 묘지: 자리 밖에 배 모양의 비석 무리
+    for i, (x, z, L, a) in enumerate(graves):
+        if near[z + w.half, x + w.half] > 2: boat_stones(w, x, z, L, L * .46, a, i)
+    # 안개 들판: 얼어붙은 깃대
+    for i, (x, z) in enumerate(((20, 118), (-22, 162), (72, 134), (-78, 92), (28, 78), (-36, 84), (74, 88), (-80, 140))):
+        y = w.g(x, z)
+        if near[z + w.half, x + w.half] < 2: continue
+        w.line((x, y, z), (x + 1, y + 9, z + 1), "stripped_spruce_log"); w.box(x + 1, y + 8, z + 1, x + 4, y + 8, z + 1, "spruce_fence"); [w.box(x + 1 + q, y + 7 - (q * 3 + i) % 4, z + 1, x + 1 + q, y + 7, z + 1, "light_blue_wool") for q in range(1, 4)]
+    w.rescan(); m = (w.H > SEA) & (road > 3.6) & (p.near(w) > 4.6) & (w.noise(12, 3, 71) > .15); w.grow(m, .5, Mix("snow[layers=1]", 3, "snow[layers=2]", 2, "snow[layers=3]", 1), ["snow_block"])
 
 
 SHOTS = [
-    ("01_light", (-40, 100, 330), (8, 84, 384), {}), ("02_field", (40, 100, 330), (-20, 70, 200), {}), ("03_grave", (30, 104, 96), (-30, 74, 0), {"biome": "niflheim_grave"}), ("04_spring", (110, 108, 0), (152, 74, -44), {"biome": "niflheim_grave"}),
-    ("05_rivers", (60, 170, -160), (40, 70, -330), {"biome": "niflheim_river"}), ("06_root", (190, 122, -160), (262, 98, -222), {}), ("07_tomb", (-233, 97, -222), (-290, 97, -240), {"gain": 1.7, "biome": "niflheim_tomb"}), ("08_tombout", (-170, 118, -190), (-214, 90, -212), {}),
-    ("09_bridge", (34, 116, -372), (0, 76, -440), {"biome": "niflheim_river"}), ("10_ship", (-30, 84, 420), (-74, 66, 448), {}),
+    ("00_bird", (30, 260, 330), (10, 60, 30), {"fog": 1 / 4000}), ("01_light", (-16, 84, 172), (20, 88, 214), {}), ("02_mist", (-20, 100, 172), (0, 70, 108), {}), ("03_grave", (-8, 92, 74), (10, 74, 8), {"biome": "niflheim_grave"}),
+    ("04_bank", (-10, 104, -30), (36, 70, -88), {"biome": "niflheim_river"}), ("05_spring", (80, 100, 56), (128, 78, 24), {"biome": "niflheim_river"}), ("06_rootcave", (132, 48, 52), (134, 40, 20), {"biome": "niflheim_tomb", "gain": 1.4}), ("07_tombgate", (-104, 92, -14), (-110, 84, -60), {"biome": "niflheim_river"}),
+    ("08_tomb", (-110, 88, -64), (-110, 80, -110), {"biome": "niflheim_tomb", "gain": 1.4}), ("09_bridge", (18, 92, -128), (-2, 78, -186), {"biome": "niflheim_river"}), ("11_sea", (60, 110, 300), (0, 70, 200), {}), ("10_wreck", (-58, 84, 226), (-78, 70, 192), {}),
 ]
