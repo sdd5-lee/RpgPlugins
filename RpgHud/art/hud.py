@@ -1,6 +1,9 @@
 """리소스팩의 그림을 모두 만든다. 실행: python3 RpgHud/art/hud.py
 
-그림은 화면의 한 칸을 2픽셀로 그린다. 어디에 놓을지는 코드(Glyph.java)가 정한다.
+그림은 화면의 한 칸을 2픽셀로 그린다. 어디에 놓을지는 코드(Sprites.java)가 정한다.
+
+창, 설명창, 메뉴 버튼, 바의 테두리, 레벨 문양은 여기서 그리지 않는다. pictures 폴더의 그림을 Pictures.java가 켤 때 맞춘다.
+그 그림은 받은 원본을 art/pictures.py로 줄인 것이다.
 """
 from pathlib import Path
 
@@ -12,6 +15,7 @@ PACK = Path(__file__).resolve().parent.parent / "src/main/resources/pack"
 HUD = PACK / "assets/rpghud/textures/hud"
 ICON = PACK / "assets/rpghud/textures/icon"
 SPRITES = PACK / "assets/minecraft/textures/gui/sprites"
+PICTURES = PACK.parent / "pictures"
 
 PIECES = (1, 2, 4, 8, 16, 32, 64)  # 채움을 이어 붙이는 조각의 너비
 
@@ -23,6 +27,7 @@ FILLS = {
     "heal": ((230, 255, 220), (150, 245, 140), (84, 206, 96), (40, 140, 60)),
     "shield": ((235, 250, 255), (150, 215, 255), (84, 160, 240), (40, 100, 190)),
     "elite": ((255, 236, 150), (250, 184, 60), (204, 116, 20), (138, 66, 6)),
+    "exp": ((226, 255, 150), (150, 226, 60), (84, 160, 34), (44, 96, 20)),
 }
 
 
@@ -67,8 +72,7 @@ def panel(width, height, border=(214, 176, 96), dark_border=(120, 84, 34), radiu
 
 
 def health_bar():
-    # 81x12칸. 안쪽은 77x8칸이고, 왼쪽 9칸은 하트가 덮는다
-    save(panel(162, 24), HUD / "health_frame.png")
+    # 81x12칸. 안쪽은 77x8칸이고, 왼쪽 9칸은 하트가 덮는다. 테두리는 pictures/bar_frame.png다
     gloss = Image.new("RGBA", (162, 24))
     draw = ImageDraw.Draw(gloss)
     draw.rectangle([4, 6, 157, 9], fill=(255, 255, 255, 38))
@@ -80,9 +84,20 @@ def health_bar():
     icons.heart(pen, (240, 60, 66), 1.32, 8, 8.4)
     pen.circle(5.0, 5.4, 1.2, (255, 235, 235), 0)
     save(pen.image.resize((30, 30), Image.LANCZOS), HUD / "health_heart.png")
-    for name in ("health", "danger", "trail", "heal"):
+    for name in ("health", "danger", "trail", "heal", "exp"):
         save(pieces(column(name, 16)), HUD / f"health_{name}.png")
     save(pieces(column("shield", 6)), HUD / "health_shield.png")
+
+
+def exp_bar():
+    """체력바와 같은 크기. 10%마다 눈금이 있다."""
+    gloss = Image.new("RGBA", (162, 24))
+    draw = ImageDraw.Draw(gloss)
+    draw.rectangle([4, 6, 157, 9], fill=(255, 255, 255, 38))
+    for part in range(1, 10):
+        x = 4 + round(154 * part / 10)
+        draw.rectangle([x, 4, x, 19], fill=(0, 0, 0, 70))
+    save(gloss, HUD / "exp_gloss.png")
 
 
 def monster_bar():
@@ -185,15 +200,39 @@ def vanilla_hearts():
                     save(cell, SPRITES / f"hud/heart/{prefix}{hardcore}{half}{blink}.png")
 
 
+# ==========================================
+# 메뉴 버튼의 글자
+# ==========================================
+
+# "메뉴"의 16x16 점 글자 두 개 (GNU Unifont, SIL OFL 1.1)
+MENU_LABEL = ("0000000000123F9220922092209220F220922092209220921F92001200120012",
+              "0000000010001000100010000FFC000000007FFF041004100410041004100410")
+
+
+def menu_label():
+    """메뉴 버튼에 얹는 글자. 한 점이 화면의 한 칸이다."""
+    label = Image.new("RGBA", (33, 17))
+    for shift, color in ((1, (30, 18, 8, 255)), (0, (255, 228, 150, 255))):
+        for index, rows in enumerate(MENU_LABEL):
+            for y in range(16):
+                bits = int(rows[y * 4:y * 4 + 4], 16)
+                for x in range(16):
+                    if bits >> 15 - x & 1:
+                        label.putpixel((index * 16 + x + shift, y + shift), color)
+    return label
+
+
 def main():
     for name in icons.ICONS:
         save(icons.draw(name), ICON / f"{name}.png")
     health_bar()
+    exp_bar()
     monster_bar()
     digits()
     icon_overlays()
     boss_bars()
     vanilla_hearts()
+    save(menu_label(), PICTURES / "menu_label.png")
     cover = icons.tile("boss")
     pen = icons.Pen()
     icons.heart(pen, icons.RED, 1.15, 8, 8.6)

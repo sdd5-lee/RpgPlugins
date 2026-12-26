@@ -1,5 +1,6 @@
 package org.rpg.rpgCore.core;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -23,6 +24,8 @@ import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
@@ -32,20 +35,26 @@ import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 
-/** 모든 월드에 똑같이 적용하는 규칙. 죽어도 아이템을 지키고, 맵의 블록을 바꾸지 못하게 한다. */
+/** 모든 월드에 똑같이 적용하는 규칙. 죽어도 아이템을 지키고, 맵의 블록을 바꾸지 못하게 하고, 배고픔을 없앤다. */
 public final class WorldRules implements Listener {
 
     public static final String BUILD_PERMISSION = "rpgcore.build";
 
+    private static final int FULL = 20;
+
     /** 설정을 읽기 전에도 지킨다. */
     private boolean keepInventory = true;
     private boolean protectBlocks = true;
+    private boolean noHunger = true;
 
-    public void set(boolean keepInventory, boolean protectBlocks) {
+    public void set(boolean keepInventory, boolean protectBlocks, boolean noHunger) {
         this.keepInventory = keepInventory;
         this.protectBlocks = protectBlocks;
+        this.noHunger = noHunger;
+        if (noHunger) Bukkit.getOnlinePlayers().forEach(player -> player.setFoodLevel(FULL));
     }
 
     // ==========================================
@@ -61,6 +70,27 @@ public final class WorldRules implements Listener {
         // 지우지 않으면 가지고 있으면서 떨어지기도 해서 복제된다
         event.getDrops().clear();
         event.setDroppedExp(0);
+    }
+
+    // ==========================================
+    // 배고픔
+    // ==========================================
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHunger(FoodLevelChangeEvent event) {
+        if (noHunger) event.setFoodLevel(FULL);
+    }
+
+    /** 배고픔이 가득하면 저절로 차는 체력. 스킬, 물약, 체력 재생 스탯의 회복은 그대로다. */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onFullHeal(EntityRegainHealthEvent event) {
+        if (noHunger && event.getEntity() instanceof Player && event.getRegainReason() == EntityRegainHealthEvent.RegainReason.SATIATED) event.setCancelled(true);
+    }
+
+    /** 배고픔을 없애기 전에 배고픈 채로 나간 유저. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        if (noHunger) event.getPlayer().setFoodLevel(FULL);
     }
 
     // ==========================================

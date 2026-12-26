@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** /화면관리: 누가 리소스팩을 받았는지 보고, 설정을 열고, 버프 그림을 바꾼 뒤 다시 만든다. */
+/** /화면관리: 누가 리소스팩을 받았는지 보고, 설정을 열고, 그림을 바꾼 뒤 다시 만든다. */
 public final class HudAdminCommand implements TabExecutor {
 
     private static final List<String> ACTIONS = List.of("확인", "설정", "다시만들기");
@@ -43,7 +43,7 @@ public final class HudAdminCommand implements TabExecutor {
             default -> {
                 sender.sendMessage("§6[화면] §f/화면관리 확인 §7- 유저마다 리소스팩을 받았는지 봅니다.");
                 sender.sendMessage("§6[화면] §f/화면관리 설정 §7- 설정 창을 엽니다.");
-                sender.sendMessage("§6[화면] §f/화면관리 다시만들기 §7- plugins/RpgHud/icons 폴더의 버프 그림을 바꾼 뒤 적용합니다.");
+                sender.sendMessage("§6[화면] §f/화면관리 다시만들기 §7- plugins/RpgHud의 icons(버프)와 images(창, 바) 폴더의 그림을 바꾼 뒤 적용합니다.");
             }
         }
         return true;

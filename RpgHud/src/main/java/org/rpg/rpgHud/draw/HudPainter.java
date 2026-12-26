@@ -14,6 +14,9 @@ public final class HudPainter {
     private static final int FRAME_X = -91;
     private static final int HEART_X = -95;
     private static final int FILL_X = -80;
+    private static final int EXP_X = 10;
+    private static final int EXP_FILL_X = 12;
+    private static final int LEVEL_X = -12;
     private static final int SLOTS = 5;
     private static final int SLOT_WIDTH = 18;
     /** 핫바의 오른쪽 옆. 체력바 위에 놓으면 채팅에 가려진다. */
@@ -34,6 +37,7 @@ public final class HudPainter {
         int start = -(widths.of(message, sprites.glyphs) / 2);
         Canvas canvas = new Canvas(sprites.glyphs, start);
         if (frame.health() != null) paint(canvas, frame.health());
+        if (frame.exp() != null) paint(canvas, frame.exp());
         paint(canvas, frame.buffs(), sprites.buffRow);
         paint(canvas, frame.debuffs(), sprites.debuffRow);
         return canvas.move(start).finish(message.isEmpty() ? null : TextComponent.fromLegacy(message));
@@ -46,8 +50,22 @@ public final class HudPainter {
         Sprites.fill(canvas, sprites.health(Sprites.Fill.TRAIL), FILL_X + Math.max(health.fill(), health.heal()), FILL_X + health.trail());
         Sprites.fill(canvas, sprites.shield, FILL_X, FILL_X + health.shield());
         canvas.put(FRAME_X, sprites.healthGloss).put(HEART_X, sprites.heart);
-        String number = sprites.number(health.number());
-        canvas.shadow(true).put(FILL_X + (HudFrame.HEALTH_WIDTH - widths.of(number, sprites.glyphs)) / 2 + 1, number).shadow(false);
+        number(canvas, health.number(), FILL_X + HudFrame.HEALTH_WIDTH / 2);
+    }
+
+    private void paint(Canvas canvas, HudFrame.Exp exp) {
+        canvas.put(EXP_X, sprites.expFrame);
+        Sprites.fill(canvas, sprites.health(Sprites.Fill.EXP), EXP_FILL_X, EXP_FILL_X + exp.fill());
+        canvas.put(EXP_X, sprites.expGloss);
+        number(canvas, exp.number(), EXP_FILL_X + HudFrame.EXP_WIDTH / 2);
+        canvas.put(LEVEL_X, sprites.level);
+        number(canvas, exp.level(), 0);
+    }
+
+    private void number(Canvas canvas, String text, int center) {
+        String number = sprites.number(text);
+        // 글자마다 오른쪽에 한 칸의 사이가 있다
+        canvas.shadow(true).put(center - (widths.of(number, sprites.glyphs) - 1) / 2, number).shadow(false);
     }
 
     private void paint(Canvas canvas, List<HudFrame.Buff> buffs, Sprites.Row row) {

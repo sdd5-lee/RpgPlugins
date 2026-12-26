@@ -48,5 +48,5 @@ luck:
   extra-material: 0.3    # luck: amount 인 드롭을 하나 더 얻을 확률
   money: 0.2
 
-exp-bar: true            # 화면 아래의 경험치 바에 RPG 레벨과 경험치를 보여 줍니다
+exp-bar: true            # 화면 아래의 경험치 바에 RPG 레벨과 경험치를 보여 줍니다. RpgHud가 켜져 있으면 RpgHud의 설정을 씁니다
 ground-title: true       # 사냥터에 들어갈 때 이름과 권장 레벨을 보여 줍니다

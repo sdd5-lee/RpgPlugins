@@ -46,29 +46,37 @@ public final class ItemText {
     private static List<String> equipment(Content content, ItemDef.Equipment def, ItemData data) {
         List<String> lines = new ArrayList<>();
         String kind = def.weaponType() != null ? def.weaponType().name() : def.slot().displayName();
-        lines.add("§7" + kind + " · 아이템 레벨 " + def.level() + " · 필요 레벨 " + def.requiredLevel());
-        def.stats().forEach(modifier -> lines.add("§f" + describe(modifier)));
+        lines.add("§7" + kind + " §8| §7아이템 레벨 " + def.level());
+        lines.add("§7필요 레벨 §f" + def.requiredLevel());
+        if (!def.stats().isEmpty()) {
+            lines.add("");
+            lines.add("§e◆ 기본 능력치");
+            def.stats().forEach(modifier -> lines.add("§f  " + describe(modifier)));
+        }
 
         List<String> options = new ArrayList<>();
         data.options().forEach((id, roll) -> {
             OptionDef option = content.options().get(id);
-            if (option != null) options.add("§9" + describe(optionModifier(content, def, option, roll)));
+            if (option != null) options.add("§b  " + describe(optionModifier(content, def, option, roll)));
         });
         if (!options.isEmpty()) {
             lines.add("");
+            lines.add("§3◆ 추가 옵션");
             lines.addAll(options);
         }
         for (EffectDef effect : def.effects()) {
             lines.add("");
-            lines.add("§6고유 효과: " + effect.name());
-            effect.description().forEach(line -> lines.add("§e " + line));
+            lines.add("§6◆ 고유 효과: " + effect.name());
+            effect.description().forEach(line -> lines.add("§e  " + line));
         }
         int slots = content.rule(def.grade()).runeSlots();
         if (slots > 0) {
             lines.add("");
             List<String> names = data.runes().stream()
                     .map(id -> content.item(id) instanceof ItemDef.Rune rune ? rune.name() : "§8(없어진 룬)§d").toList();
-            lines.add("§d룬 " + names.size() + "/" + slots + (names.isEmpty() ? "" : ": " + String.join(", ", names)));
+            int empty = Math.max(0, slots - names.size());
+            lines.add("§d◆ 룬 " + "●".repeat(names.size()) + "§8" + "○".repeat(empty));
+            names.forEach(rune -> lines.add("§d  " + rune));
         }
         return lines;
     }
