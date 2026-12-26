@@ -28,7 +28,7 @@ alfheim:
   ember: true
   areas:
     - {world: world_rpg_alfheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_alfheim, x: 0.5, y: 68, z: 240.5, yaw: 180}
+  arrival: {world: world_rpg_alfheim, x: 0.5, y: 71, z: 120.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -40,7 +40,7 @@ nidavellir:
   ember: true
   areas:
     - {world: world_rpg_nidavellir, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_nidavellir, x: 0.5, y: 151, z: 62.5, yaw: 180}
+  arrival: {world: world_rpg_nidavellir, x: -29.5, y: 151, z: 80.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -52,7 +52,7 @@ vanaheim:
   ember: true
   areas:
     - {world: world_rpg_vanaheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_vanaheim, x: 0.5, y: 68, z: 284.5, yaw: 180}
+  arrival: {world: world_rpg_vanaheim, x: 0.5, y: 67, z: 190.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -64,7 +64,7 @@ niflheim:
   ember: true
   areas:
     - {world: world_rpg_niflheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_niflheim, x: 0.5, y: 71, z: 366.5, yaw: 180}
+  arrival: {world: world_rpg_niflheim, x: 0.5, y: 72, z: 190.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -76,7 +76,7 @@ helheim:
   ember: true
   areas:
     - {world: world_rpg_helheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_helheim, x: 0.5, y: 73, z: 322.5, yaw: 180}
+  arrival: {world: world_rpg_helheim, x: 30.5, y: 73, z: 170.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -88,7 +88,7 @@ jotunheim:
   ember: true
   areas:
     - {world: world_rpg_jotunheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_jotunheim, x: 200.5, y: 95, z: 224.5, yaw: 180}
+  arrival: {world: world_rpg_jotunheim, x: 160.5, y: 91, z: -109.5, yaw: 180}
   complete: {monsters: true, boss: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -100,7 +100,7 @@ muspelheim:
   ember: true
   areas:
     - {world: world_rpg_muspelheim, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_muspelheim, x: 0.5, y: 77, z: 408.5, yaw: 180}
+  arrival: {world: world_rpg_muspelheim, x: 0.5, y: 81, z: 215.5, yaw: 180}
   complete: {monsters: true}
   complete-rewards:
     - {type: stat-points, amount: 5}
@@ -110,6 +110,6 @@ asgard:
   icon: GOLD_BLOCK
   areas:
     - {world: world_rpg_asgard, from: [-30000000, -64, -30000000], to: [30000000, 384, 30000000]}
-  arrival: {world: world_rpg_asgard, x: 0.5, y: 125, z: 316.5, yaw: 180}
+  arrival: {world: world_rpg_asgard, x: 0.5, y: 124, z: 290.5, yaw: 180}
   complete-rewards:
     - {type: stat-points, amount: 5}

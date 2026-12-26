@@ -15,21 +15,22 @@ LOOKS = {
         "midgard_peak": dict(sky_color="#86b4ff", fog_color="#d4e4f7", water="#3d57d6", grass="#80a890", foliage="#70987c", temp=-.5, rain=True),
         "midgard_barrow": dict(sky_color="#59636e", fog_color="#1d2420", water="#4c6b4a", grass="#6a7a45", foliage="#5f6e3c", temp=.5, rain=False, fog_end=60, particle=("ash", .01), loop="ambient.soul_sand_valley.loop"),
     }),
-    "alfheim": dict(min_y=-64, height=384, time=13200, stars=.55, dark="#2c2838", skylight="#efe2ff", biomes={
-        "alfheim": dict(sky_color="#b9a2ff", fog_color="#ffd9ee", water="#7fd4f2", grass="#9fdc9a", foliage="#a6e0a0", temp=.6, particle=("end_rod", .0009), sunc=(.55, .47, .45), amb=(.56, .5, .66), music="music.overworld.cherry_grove"),
-        "alfheim_dusk": dict(sky_color="#4b3f86", fog_color="#6a5798", water="#5a6fc0", grass="#5f8f8a", foliage="#5a7f8c", temp=.6, particle=("witch", .0012), fog_end=130, music="music.overworld.lush_caves"),
-        "alfheim_lake": dict(sky_color="#9d95ff", fog_color="#cfd6ff", water="#8fe0ff", grass="#8fd0a8", foliage="#90d0b0", temp=.6, particle=("end_rod", .0012), music="music.overworld.lush_caves"),
+    "alfheim": dict(min_y=-64, height=384, time=1500, stars=0.0, dark="#2c2838", biomes={
+        "alfheim": dict(sky_color="#8fc0ff", fog_color="#e6e4ff", water="#5fbcf0", grass="#b4e48a", foliage="#b4e48a", temp=.6, particle=("end_rod", .0009), music="music.overworld.cherry_grove"),
+        "alfheim_dusk": dict(sky_color="#4b3f86", fog_color="#6a5798", water="#5a6fc0", grass="#6a4f9a", foliage="#6a5a9c", temp=.6, particle=("witch", .0012), fog_end=130, music="music.overworld.lush_caves"),
+        "alfheim_lake": dict(sky_color="#8fb4ff", fog_color="#d6e0ff", water="#4fa8f0", grass="#b4e48a", foliage="#b4e48a", temp=.6, particle=("end_rod", .0012), music="music.overworld.lush_caves"),
     }),
-    "nidavellir": dict(bright=8, min_y=-64, height=320, sky=False, ceiling=True, ambient=.25, dark="#544c43", biomes={
-        "nidavellir": dict(sky_color="#1a1410", fog_color="#2a2018", water="#3f76c4", grass="#7d8a55", foliage="#7d8a55", temp=.8, fog_end=260, sky=False, amb=(.16, .15, .15), sunc=(0, 0, 0), fog=1 / 520, music="music.overworld.dripstone_caves"),
+    "nidavellir": dict(bright=8, min_y=-64, height=320, time=2500, stars=0.0, ambient=.12, dark="#4a433b", biomes={
+        "nidavellir": dict(sky_color="#7fb2ff", fog_color="#c9d8ea", water="#3f76c4", grass="#7fa860", foliage="#5f8a4c", temp=.4, music="music.overworld.stony_peaks"),
+        "nidavellir_city": dict(sky_color="#1a1410", fog_color="#2a2018", water="#3f76c4", grass="#7d8a55", foliage="#7d8a55", temp=.8, fog_end=260, sky=False, amb=(.16, .15, .15), sunc=(0, 0, 0), fog=1 / 520, music="music.overworld.dripstone_caves"),
         "nidavellir_mine": dict(sky_color="#0e0c0b", fog_color="#15120f", water="#3f5a74", grass="#7d8a55", foliage="#7d8a55", temp=.8, fog_end=90, loop="ambient.basalt_deltas.loop", particle=("ash", .004), music="music.overworld.dripstone_caves"),
         "nidavellir_gnoll": dict(sky_color="#1c1206", fog_color="#2b1c0c", water="#5c5a3a", grass="#8a7d45", foliage="#8a7d45", temp=.8, fog_end=130, music="music.nether.crimson_forest"),
-        "nidavellir_vein": dict(sky_color="#141030", fog_color="#251d4a", water="#5f8cff", grass="#7d8a90", foliage="#7d8a90", temp=.8, fog_end=150, particle=("end_rod", .0015), music="music.overworld.lush_caves"),
+        "nidavellir_vein": dict(sky_color="#141030", fog_color="#4a3a86", amb=(.26, .22, .34), water="#5f8cff", grass="#7d8a90", foliage="#7d8a90", temp=.8, fog_end=150, particle=("end_rod", .0015), music="music.overworld.lush_caves"),
         "nidavellir_fafnir": dict(sky_color="#0b1408", fog_color="#1c2c12", water="#6fae3a", grass="#7d8a55", foliage="#7d8a55", temp=.8, fog_end=80, particle=("spore_blossom_air", .004), loop="ambient.warped_forest.loop"),
     }),
     "vanaheim": dict(min_y=-64, height=384, time=None, biomes={
         "vanaheim": dict(sky_color="#77b8ff", fog_color="#cfe7f5", water="#2fa3c8", grass="#8fb94e", foliage="#7aa83c", temp=.9, rain=True),
-        "vanaheim_goblin": dict(sky_color="#86b27a", fog_color="#a8bf8f", water="#4c7d4a", grass="#5f8f2f", foliage="#4c7a25", temp=.9, rain=True, fog_end=150, music="music.overworld.jungle"),
+        "vanaheim_goblin": dict(sky_color="#86b27a", fog_color="#a8bf8f", water="#4c7d4a", grass="#5f8f2f", foliage="#6aa838", temp=.9, rain=True, fog_end=150, music="music.overworld.jungle"),
         "vanaheim_orc": dict(sky_color="#d9b07a", fog_color="#e3c79b", water="#6f8a6a", grass="#bdb04c", foliage="#a59a40", temp=2.0, music="music.overworld.badlands"),
         "vanaheim_troll": dict(sky_color="#7d8f86", fog_color="#7f8f7c", water="#3f4f2c", grass="#55662f", foliage="#4a5a2a", temp=.8, rain=True, fog_end=100, particle=("spore_blossom_air", .002), music="music.overworld.swamp"),
         "vanaheim_ogre": dict(sky_color="#9fb4cc", fog_color="#d6cdbf", water="#4f7f8f", grass="#9a9a58", foliage="#86864a", temp=.3, rain=True, music="music.overworld.stony_peaks"),
@@ -41,11 +42,11 @@ LOOKS = {
         "niflheim_river": dict(sky_color="#3f5480", fog_color="#6f8bb0", water="#2a5fc0", grass="#8fa8a0", foliage="#809890", temp=-.9, rain=True, fog_end=120, particle=("snowflake", .008), loop="ambient.soul_sand_valley.loop"),
         "niflheim_tomb": dict(sky_color="#2f4468", fog_color="#4d6a94", water="#2a5fc0", grass="#8fa8a0", foliage="#809890", temp=-.9, fog_end=70, particle=("snowflake", .012)),
     }),
-    "helheim": dict(min_y=-64, height=320, time=18000, stars=0.0, ambient=.18, light=.8, dark="#34413d", skylight="#a9d8c9", biomes={
-        "helheim": dict(sky_color="#0b1512", fog_color="#16261f", water="#1f4d44", grass="#4c5a50", foliage="#48564c", temp=.2, fog_end=140, particle=("ash", .02), loop="ambient.soul_sand_valley.loop", amb=(.36, .46, .43), sunc=(.12, .17, .15), blockc=(.75, 1.0, .95), fog=1 / 360),
-        "helheim_palace": dict(sky_color="#0a0f12", fog_color="#121a1c", water="#1f4d44", grass="#4c5a50", foliage="#48564c", temp=.2, fog_end=110, particle=("ash", .004), loop="ambient.soul_sand_valley.loop"),
-        "helheim_hunger": dict(sky_color="#140a0c", fog_color="#201214", water="#4d1f24", grass="#4c5a50", foliage="#48564c", temp=.2, fog_end=100, particle=("white_ash", .006), loop="ambient.crimson_forest.loop"),
-        "helheim_cave": dict(sky_color="#100606", fog_color="#1c0c0c", water="#4d1f24", grass="#4c5a50", foliage="#48564c", temp=.2, fog_end=70, particle=("ash", .01), loop="ambient.basalt_deltas.loop"),
+    "helheim": dict(min_y=-64, height=320, time=18000, stars=0.0, ambient=.2, light=.85, dark="#3a434c", skylight="#c3d2e2", biomes={
+        "helheim": dict(sky_color="#5c6d82", fog_color="#74818f", water="#16262e", grass="#6a6f72", foliage="#5f6668", temp=.2, fog_end=190, particle=("white_ash", .01), loop="ambient.soul_sand_valley.loop", amb=(.52, .56, .62), sunc=(.34, .36, .40), blockc=(.75, 1.0, .95), fog=1 / 520),
+        "helheim_palace": dict(sky_color="#1c252c", fog_color="#2a343a", water="#16262e", grass="#6a6f72", foliage="#5f6668", temp=.2, fog_end=150, particle=("ash", .004), loop="ambient.soul_sand_valley.loop"),
+        "helheim_hunger": dict(sky_color="#231a1a", fog_color="#33272a", water="#16262e", grass="#6a6f72", foliage="#5f6668", temp=.2, fog_end=150, particle=("white_ash", .006), loop="ambient.crimson_forest.loop"),
+        "helheim_cave": dict(sky_color="#0d1a1c", fog_color="#16282b", water="#16262e", grass="#6a6f72", foliage="#5f6668", temp=.2, fog_end=110, particle=("ash", .01), loop="ambient.basalt_deltas.loop"),
     }),
     "jotunheim": dict(min_y=-64, height=448, time=None, biomes={
         "jotunheim": dict(sky_color="#7aa7e8", fog_color="#cadbec", water="#3a63b8", grass="#7f9f72", foliage="#6f8f64", temp=.1, rain=True, music="music.overworld.grove"),
@@ -131,7 +132,7 @@ def write_datapack(root):
         put(f"data/rpg/dimension/{name}.json", {"type": f"rpg:{name}", "generator": {"type": "minecraft:flat", "settings": {"biome": f"rpg:{name}", "layers": [], "structure_overrides": []}}})
 
 
-SMALL = ("alfheim", "nidavellir", "helheim", "asgard")      # 768칸. 나머지는 1024칸
+SMALL = tuple(n for n in LOOKS if n != "midgard")      # 768칸. 미드가르드만 1024칸
 RULES = dict(random_tick_speed=0, fire_spread_radius_around_player=0, max_snow_accumulation_height=0, spread_vines="false", mob_griefing="false", spawn_mobs="false", spawn_phantoms="false",
              spawn_patrols="false", spawn_wandering_traders="false", raids="false", respawn_radius=0, allow_entering_nether_using_portals="false")
 

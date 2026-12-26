@@ -4,7 +4,7 @@ import numpy as np
 from vox import Struct, Mix, one, part, RING, B, PAL
 
 
-def rng(seed): return np.random.default_rng(seed)
+def rng(seed): return np.random.default_rng(abs(int(seed)))
 
 
 # ---------------------------------------------------------------- 나무

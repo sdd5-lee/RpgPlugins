@@ -29,6 +29,6 @@ barrow:
 valhalla_gate:
   name: 발할라의 문 앞
   radius: 20
-  area: {world: world_rpg_asgard, from: [-36, 112, -84], to: [36, 192, -6]}
-  entrance: {x: 0.5, y: 121, z: -14.5, yaw: 180}
-  center: {x: 0.5, y: 121, z: -34.5}
+  area: {world: world_rpg_asgard, from: [-36, 112, -36], to: [36, 160, 36]}
+  entrance: {x: 0.5, y: 121, z: 15.5, yaw: 180}
+  center: {x: 0.5, y: 121, z: 0.5}

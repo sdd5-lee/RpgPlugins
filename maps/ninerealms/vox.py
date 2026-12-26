@@ -225,7 +225,7 @@ def _surface(b, solid):
 
 
 NOT_GROUND = ("air", "leaves", "log", "grass", "fern", "flower", "vine", "lantern", "torch", "snow[", "petals", "carpet",
-              "mushroom", "wood[", "roots", "sapling", "bush", "tulip", "dandelion", "poppy", "chain", "lichen", "light[")
+              "mushroom", "wood[", "roots", "sapling", "bush", "tulip", "dandelion", "poppy", "bluet", "allium", "daisy", "lily_of", "eyeblossom", "chain", "lichen", "light[")
 
 
 class World:

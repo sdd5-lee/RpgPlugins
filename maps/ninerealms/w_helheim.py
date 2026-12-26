@@ -1,356 +1,384 @@
-"""헬. 걀라르브루 다리, 헬의 문, 궁전 엘류드니르 차례로 들어간다. 사냥은 모두 궁전 안에서 한다."""
+"""헬. 디자인 v7 45~52쪽. 검은 강을 금빛 지붕의 다리로 건너 관문을 지나면 궁전 엘류드니르가 나온다.
+1층의 바깥 홀과 2층의 굶주림의 식당이 앞뒤로 이어진다. 관문의 서쪽 바위산에는 가름의 동굴, 강 하류에는 빈 배터가 있다.
+좌표는 모두 도착 지점이 (0, 0)이다(plan.At)."""
 import math
 import numpy as np
 from vox import *
 from land import *
 import build as bl
+import norse as no
+import halls as ha
+from plan import *
+from caves import hollow
 
-G = 72                      # 땅 높이
-F1, C1 = 73, 99             # 궁전 1층 바닥과 천장
-F2, C2 = 102, 132           # 2층
-X0, X1, Z0, Z1 = -112, 112, -250, 42
-BRICK = Mix("deepslate_bricks", 6, "cracked_deepslate_bricks", 2, "deepslate_tiles", 2, "polished_deepslate", 1)
-BLACK = Mix("polished_blackstone_bricks", 5, "cracked_polished_blackstone_bricks", 2, "blackstone", 1)
-PALE = Mix("tuff_bricks", 4, "polished_tuff", 2, "tuff", 2, "stone_bricks", 1)
-FLOOR = Mix("deepslate_tiles", 5, "cracked_deepslate_tiles", 2, "polished_deepslate", 2)
+G, W = 72, 62               # 땅과 강물의 높이
+F1, F2, CEIL = 76, 88, 22   # 1층과 2층의 바닥, 천장까지의 높이
+GARM, GY = (-95, -90), 73
+WOOD, PLANK, ROOF, RIDGE = "dark_oak_log", "dark_oak_planks", "bamboo_planks", "gold_block"
+RIVER = [(-430, 96), (-270, 62), (-175, 12), (-95, -10), (-44, -32), (0, -40), (60, -42), (112, -26), (165, 2), (230, 12), (290, -14), (370, -20)]
+HIDE = (176, 20)            # 강 하류의 배터
 
 
 def build():
-    w = World("helheim", 768, -64, 256, "helheim")
-    X, Z = w.X, w.Z
-    n1, n2, n3 = w.noise(150, 5, 1), w.noise(44, 4, 2), w.noise(80, 4, 3)
-    ridge = w.noise(90, 5, 7, ridged=True)
-    H = G + n1 * 4 + n2 * 2.5
-    edge = np.maximum(smooth(190, 300, np.abs(X + n1 * 60) + n3 * 50), np.maximum(smooth(335, 375, Z + n3 * 26), smooth(-285, -330, Z + n3 * 26)))
-    H = H + edge * (46 + 70 * np.clip(ridge + .2, 0, 1.4))
-    river = curve([(-384, 230), (-250, 262), (-120, 246), (0, 262), (120, 280), (250, 250), (384, 270)])
-    rd, _ = w.path_dist(river); rd = rd + n3 * 8
-    H = erode(H, 90000, 3)
-    H = lerp(H, 24 + n2 * 3, 1 - smooth(25, 36, rd))
-    H = flat_box(w, H, -16, 300, 16, 338, G, 16)
-    H = flat_box(w, H, -120, -258, 120, 128, G, 26)
-    H = flat_box(w, H, -14, 120, 14, 228, G, 10)
-    cx, cz = -118, 176
-    H = lerp(H, np.maximum(H, G + 40 + n2 * 7), 1 - smooth(34, 58, w.dist(cx - 20, cz - 4) + n2 * 5))
-    main = [(0, 330), (0, 296)]; m2 = [(0, 228), (0, 46)]
-    side = curve([(0, 178), (-34, 186), (-62, 178), (-78, 176)])
-    H, ds = grade(w, H, side, 4, 9, ends=(G, G))
-    s = slope(H)
-    top = layers(w, H, [
-        (n3 > .1, Mix("deepslate", 2, "tuff", 3, "gravel", 2, "soul_soil", 3)),
-        (s > .9, Mix("deepslate", 5, "tuff", 2, "cobbled_deepslate", 2, "blackstone", 2)),
-        (H < 44, Mix("blackstone", 3, "deepslate", 2, "gravel", 2)),
-    ], Mix("soul_soil", 4, "coarse_dirt", 1, "tuff", 2, "gravel", 1.4, "soul_sand", 1.2))
-    sub = np.where(s > .9, B("deepslate"), B("soul_soil")).astype(np.uint16)
-    guard = np.minimum.reduce([ds, w.path_dist(m2)[0], w.path_dist(main)[0]])
-    w.terrain(H, top, sub, Mix("deepslate", 8, "tuff", 2, "blackstone", 2), 2, 7 * smooth(.6, 1.6, s) * smooth(8, 18, guard) * (1 - ((np.abs(X) < 130) & (Z < 130) & (Z > -270))))
-    w.water(32, H < 34, bottom=10)
-    w.rescan()
-    path = Mix("deepslate_tiles", 3, "cracked_deepslate_tiles", 2, "gravel", 1, "polished_blackstone_bricks", 1)
-    for p, k in ((main, 4), (m2, 5), (side, 2.6)): bl.road(w, p, k, path)
-    arrival(w)
-    gjallarbru(w)
-    gates(w)
-    garm(w, cx, cz)
-    palace(w)
-    near = np.minimum.reduce([guard, w.dist(0, 320) - 14])
-    s = slope(w.H); out = (near > 9) & (s < .9) & (w.H > 60) & ~((np.abs(X) < 132) & (Z < 60) & (Z > -266)) & (w.dist(cx, cz) > 60) & (np.abs(Z - 130) > 8)
-    bl.sprinkle(w, [bl.dead_tree(i, 12 + i % 4 * 3, ("pale_oak_wood", "dark_oak_wood")[i % 2], i % 3 == 0) for i in range(8)], w.scatter(out, 17, 1), 1)
-    bl.sprinkle(w, [bl.rock(i, 1.8 + i % 3, Mix("deepslate", 3, "tuff", 2, "blackstone", 1)) for i in range(6)], w.scatter(out, 21, 2), 2, sink=1)
-    bl.sprinkle(w, [bl.grave(i, ("deepslate_brick", "polished_blackstone_brick", "tuff_brick")[i % 3]) for i in range(9)], w.scatter(out & (w.noise(40, 2, 5) > 0), 6, 3), 3)
-    for x, z in w.scatter(out, 24, 4): w.set(x, w.g(x, z), z, "soul_soil"); w.set(x, w.g(x, z) + 1, z, "soul_fire")
-    w.rescan(); g = (near > 2) & (Z > 60)
-    w.grow(g, .035, Mix("closed_eyeblossom", 1, "wither_rose", 1, "dead_bush", 2, "warped_roots", 1), ["soul_soil", "coarse_dirt"])
-    inside = (np.abs(X) < 114) & (Z < 44) & (Z > -252)
-    w.set_biome("helheim_palace", inside, 68, C1 + 1)
-    w.set_biome("helheim_hunger", inside, C1 + 1, C2 + 4)
-    w.set_biome("helheim_cave", w.dist(cx - 30, cz) < 44, 64, 116)
-    w.areas["outer_hall"] = (X0, F1, Z0, X1, C1, 2)
-    w.areas["hunger_hall"] = (X0, F2, Z0, X1, C2, Z1)
-    w.points.update(arrival=(0, G + 1, 322, 180), portal_midgard=(0, G + 1, 334), hel=(32, F1 + 1, 22), hunger_hall=(0, F2 + 1, -120), gnipahellir=(cx + 28, G + 1, cz))
-    return w
+    w = World("helheim", 768, -64, 256, "helheim"); p = Plan("helheim"); o = At(w, *ORIGIN["helheim"]); X, Z = o.X, o.Z
+    n1, n2, n3 = w.noise(140, 4, 1), w.noise(44, 4, 2), w.noise(18, 3, 3); ridge = w.noise(80, 5, 7, ridged=True)
+    H = G + n1 * 3 + n2 * 3
+    # 바위산: 궁전의 뒤와 양옆, 관문의 서쪽(가름)
+    far = np.maximum.reduce([smooth(120, 190, np.abs(X + n2 * 18)) * smooth(-20, -80, Z + n2 * 20), smooth(-345, -385, Z + n2 * 14), smooth(170, 235, np.hypot(X * .8, Z) - 40 + n2 * 24) * smooth(20, 70, np.abs(Z + 30) + n3 * 4)])
+    H = H + far * (34 + 52 * np.clip(ridge + .25, 0, 1.3) + n2 * 9)
+    rk = np.maximum(np.abs(X - GARM[0] + 4) / 50, np.where(Z < GARM[1], -(Z - GARM[1]) / 40, (Z - GARM[1]) / 44)) + (n3 * .10 + n2 * .06) * smooth(-126, -108, Z)
+    ek = np.maximum(np.abs(X - 122) / 40, np.abs(Z + 100) / 34) + n3 * .10; H = lerp(H, np.maximum(H, 96 + n2 * 10 + n3 * 4), 1 - smooth(.7, 1.05, ek))
+    # 강가의 층진 바위
+    river = curve([o.p(*q) for q in RIVER]); H = flat_box(w, H, *o.p(-30, -12), *o.p(30, 26), G, 16); H = flat_box(w, H, *o.p(-34, -106), *o.p(34, -62), G, 10)
+    H = flat_box(w, H, *o.p(-78, -222), *o.p(78, -124), F1, 12); H = flat_box(w, H, *o.p(-78, -330), *o.p(78, -222), F2, 14); H = flat_box(w, H, *o.p(-34, -124), *o.p(34, -104), F1, 6); H = flat_box(w, H, *o.p(-34, -103), *o.p(34, -62), G, 2)
+    H = lerp(H, np.maximum(H, 104 + n2 * 9 + n3 * 5), 1 - smooth(.86, 1.0, rk))
+    H = np.where((far < .1) & (rk > 1.05) & (ek > 1.1) & (np.abs(X) > 34) & (Z > -110), np.floor(H / 2) * 2 + .2, H)
+    R = {}
+    for k, pts, ends in (("main", [(0, 12), (8, 2), (9, -14), (4, -18)], (G, G)), ("garm", [(0, -63), (-20, -61), (-44, -52), (-68, -42), (-88, -42), (-95, -50), (-95, -58)], (G, GY)), ("bank", [(8, 4), (34, 8), (70, 0), (104, 12), (140, 32), (160, 34)], (G, 67))):
+        c = curve([o.p(*q) for q in pts]); H, d = grade(w, H, c, 3.2, 6, ends=ends, least=67); R[k] = (c, d)
+    H, rv = dig(w, H, river, 17, W - 8, 9)
+    sand = np.hypot((X - HIDE[0]) / 1.7, Z - HIDE[1]) + n3 * 2; H = np.where(sand < 20, np.maximum(np.minimum(H, 66), W + 1.4 - np.maximum(0, sand - 11) * .55), H)
+    for a, c, r in ((-34, -20, 6), (40, -34, 8), (72, -50, 6), (-120, 2, 8), (132, -14, 7), (-150, 12, 5)): d = o.dist(a, c) + n3 * 2; H = np.where(d < r + 3, np.maximum(H, W + 3.4 - np.maximum(0, d - r + 2) * 1.5), H)
+    road = np.minimum.reduce([v[1] for v in R.values()]); s = slope(H)
+    # 가까운 산: 앞산의 재색 바위. 바닥은 응회암, 절벽은 안산암 한 가지에 심층암의 결
+    top = layers(w, H, [(H < W + 1.5, "gravel"), (s > 1.25, "andesite")], "tuff"); sub = np.where(s > 1.0, B("andesite"), B("tuff")).astype(np.uint16)
+    inside = (np.abs(X) < 90) & (Z < -96) & (Z > -340); guard = np.minimum.reduce([road, np.where(inside, 0, 99), o.dist(0, -8) - 20])
+    w.terrain(H, top, sub, Mix("andesite", 1), 3, 6 * smooth(.9, 2, s) * smooth(4, 12, guard)); shade_rock(w, "andesite", "deepslate", "tuff", 0, 250, 3, 13)
+    w.water(W, rv < 60, bottom=W - 14); w.rescan()
+    for k in R: pave(w, R[k][1], 2.4, "polished_tuff" if k != "bank" else "gravel", "deepslate_bricks" if k != "bank" else "tuff", ["tuff", "andesite", "gravel", "deepslate"])
+    arrival(w, o); bridge(w, o); gate(w, o); fence(w, o); palace(w, o, p); garm(w, o); naglfar(w, o); landing(w, o)
+    keep = w.H.copy(); w.rescan(); dress(w, o, p, road, rv, s)
+    m = (np.abs(X) < 71) & (Z < -124) & (Z > -326); w.H = np.where(m, np.where(Z > -216, F1, F2), w.H)
+    for sp in p.spots: sp[4] = F1 if sp[0] == "outer_hall" else F2
+    p.floor(w, {"outer_hall": ("deepslate_bricks", "polished_deepslate"), "hunger_hall": ("andesite", "polished_andesite")})
+    p.sign(w, "outer_hall", *o.p(-6, -119), 0, "dark_oak", F1); p.sign(w, "hunger_hall", *o.p(-5, -208), 0, "dark_oak", F1)
+    p.finish(w, dict(outer_hall=F1 - 1, hunger_hall=F2 - 1), dict(outer_hall=F1 + 24, hunger_hall=F2 + 40))
+    pal = (np.abs(X) < 73) & (Z < -100) & (Z > -220); w.set_biome("helheim_palace", pal, F1 - 2, F1 + 60); w.set_biome("helheim_hunger", (np.abs(X) < 73) & (Z <= -220) & (Z > -330), F2 - 4, F2 + 64); w.set_biome("helheim_cave", o.dist(*GARM) < 44, GY - 4, GY + 26)
+    o.point("arrival", 0, G + 1, 0, 180); o.point("portal_midgard", 0, G + 1, 14); return w
 
 
-def arrival(w):
-    w.box(-12, G - 3, 308, 12, G, 338, FLOOR)
-    w.box(-12, G + 1, 308, 12, G + 18, 338, "air")
-    bl.portal(2, BLACK, "lime_stained_glass", "sea_lantern", ("미드가르드",)).place(w, 0, G, 334, 2)
-    for x in (-10, 10):
-        for z in (310, 322): bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, x, G, z)
+def fire(o, x, y, z, h=3, stone="tuff_bricks"):
+    """청록 불을 올린 돌기둥."""
+    o.box(x - 1, y - 3, z - 1, x + 1, y + h, z + 1, stone); o.box(x - 1, y + h, z - 1, x + 1, y + h, z + 1, "polished_deepslate"); o.set(x, y + h + 1, z, "soul_campfire")
 
 
-def gjallarbru(w):
-    """금으로 지붕을 인 다리. 건너편에서 모드구드가 이름을 묻는다."""
-    roof = Mix("gold_block", 3, "raw_gold_block", 1, "waxed_cut_copper", 1, "gilded_blackstone", .6)
-    w.box(-6, G - 1, 226, 6, G, 306, BRICK); w.box(-6, G + 1, 226, 6, G + 16, 306, "air")
-    for z in range(226, 307):
-        for x in (-6, 6): w.set(x, G + 1, z, "polished_blackstone_brick_wall")
-        t = (z - 266) / 40
-        # 다리 밑 아치 셋
-        q = ((z - 226) % 27) - 13
-        for y in range(G - 26, G - 1):
-            if (q / 11.5) ** 2 + ((y - (G - 26)) / 22) ** 2 > 1: w.box(-5, y, z, 5, y, z, one(BRICK))
-        for y in range(20, G - 26):
-            if abs(q) >= 11: w.box(-5, y, z, 5, y, z, one(BRICK))
-        if (z - 226) % 8 == 0:
-            for x in (-6, 6): w.box(x, G + 1, z, x, G + 8, z, "polished_blackstone_bricks"); w.set(x - x // 6, G + 5, z, "soul_lantern"); w.set(x - x // 6, G + 4, z, "polished_blackstone_brick_wall")
-        for i in range(8):
-            for x in (-8 + i, 8 - i): w.set(x, G + 8 + i, z, one(roof))
-        w.set(0, G + 16, z, "gold_block" if z % 4 else "lightning_rod")
-        if (z - 226) % 8 == 4: w.set(0, G + 14, z, "soul_lantern[hanging=true]"); w.set(0, G + 15, z, "gold_block")
-    for z in (226, 306):
-        for x in (-8, 8): w.box(x - 1, G - 4, z - 1, x + 1, G + 12, z + 1, BLACK); w.set(x, G + 13, z, "soul_campfire")
-    # 모드구드의 돌 자리: 불씨와 문제를 두는 곳
-    w.cyl(0, 206, 15, G, G, FLOOR); w.cyl(0, 206, 15, G, G, "polished_blackstone_bricks", inner=13.6)
-    for i in range(8):
-        a = i * math.pi / 4 + .39; px, pz = round(12 * math.cos(a)), round(206 + 12 * math.sin(a))
-        bl.standing_stone(i, 5, "deepslate_bricks", rune="chiseled_deepslate", wide=1).place(w, px, G, pz); w.set(px, G + 6, pz, "soul_lantern") if w.get(px, G + 6, pz) == "air" else None
-        w.points[f"modgud_stone_{i + 1}"] = (px, G + 1, pz)
-    w.points["modgud"] = (6, G + 1, 214); w.points["ember_helheim"] = (0, G + 1, 200)
-    w.box(-1, G + 1, 198, 1, G + 2, 200, "crying_obsidian"); w.set(0, G + 3, 199, "campfire")
+def arrival(w, o):
+    """도착한 곳과 불씨. 뒤에는 미드가르드로 가는 포털, 앞에는 다리가 있다."""
+    X, Z = o.X, o.Z; d = np.maximum(np.abs(X) - 3, np.hypot(X, Z + 1) - 8); m = (np.hypot(X, Z + 6) < 12.4) | (np.abs(X) < 10) & (Z > -6) & (Z < 17)
+    w.paint(m, "polished_tuff"); w.paint(rim(m, 1), "deepslate_bricks"); bl.portal(4, "deepslate_bricks", "lime_stained_glass", "sea_lantern", ("미드가르드",), "dark_oak").place(w, *[v for v in (o.ox, G, 14 + o.oz)], 2)
+    altar(w, o.ox, G, -9 + o.oz, "tuff_bricks", "polished_deepslate", "tuff_brick_stairs", "soul_campfire"); o.point("ember_helheim", 0, G + 1, -6)
+    for i, (a, c) in enumerate(((9, 4), (9, -1), (10, -6), (9, -11), (-9, -11), (-10, -6), (-9, -1), (-9, 4))):       # 이름을 새긴 돌 여덟
+        o.box(a, G + 1, c, a, G + 2, c, "deepslate_bricks"); o.set(a, G + 3, c, "chiseled_deepslate"); o.point(f"modgud_stone_{i + 1}", a - (1 if a > 0 else -1), G + 1, c)
+    o.point("modgud", 5, G + 1, -14)
+    for a in (-13, 13): fire(o, a, G, 11, 2)
 
 
-def gates(w):
-    """헬그린드. 산에서 산까지 막아선 벽과 문."""
-    z = 130
-    for x in range(-232, 233):
-        g0 = w.g(x, z); top = G + 34 + (3 if x % 7 < 4 else 0)
-        if g0 > top: continue
-        if abs(x) > 9: w.box(x, G - 6, z - 4, x, G + 34, z + 4, BRICK); w.box(x, G + 35, z - 4, x, top, z - 4, one(BRICK)); w.box(x, G + 35, z + 4, x, top, z + 4, one(BRICK))
-        if x % 22 == 0 and abs(x) > 14:
-            w.box(x - 3, G - 6, z - 6, x + 3, G + 40, z + 6, BRICK)
-            for i in range(9): w.box(x - 3 + i // 3, G + 41 + i, z - 6 + i * 2 // 3, x + 3 - i // 3, G + 41 + i, z + 6 - i * 2 // 3, "deepslate_tiles")
-            w.set(x, G + 20, z + 7, "soul_lantern"); w.set(x, G + 19, z + 7, "polished_blackstone_brick_wall")
-    bl.arch(w, 0, G + 1, z, 16, 28, BLACK, 12)
-    for x in (-15, 15):
-        w.cyl(x, z, 7, G - 6, G + 52, BLACK)
-        for i in range(24): w.cyl(x, z, 8 * (1 - i / 24), G + 53 + i, G + 53 + i, "deepslate_tiles")
-        for y in (G + 14, G + 30, G + 44): w.set(x, y, z + 8, "soul_lantern"); w.set(x, y - 1, z + 8, "polished_blackstone_brick_wall")
-    for x in range(-90, 91, 30):
-        for z2 in (66, 92, 112):
-            if w.get(x, G + 9, z2) == "air": w.set(x, G + 9, z2, "light[level=13]")
-    # 반쯤 열린 쇠문과 머리뼈
-    for s in (-1, 1):
-        for i in range(8):
-            w.box(s * (8 - i // 3), G + 1, z + 2 + i, s * (8 - i // 3), G + 18, z + 2 + i, "iron_bars" if i % 4 else "polished_blackstone_bricks")
-    from w_niflheim import giant_skull
-    giant_skull(w, 0, G + 41, z + 5, 8, Mix("bone_block", 4, "calcite", 1), 0)
-    for q in (-3, 3): w.set(q, G + 42, z + 11, "soul_lantern")
-    for x in (-24, 24): bl.statue(24, PALE, "polished_blackstone", "spear", "soul_lantern").place(w, x, w.g(x, z + 16), z + 16)
-    # 안뜰
-    w.box(-110, G, 46, 110, G, 124, FLOOR); w.box(-110, G + 1, 46, 110, G + 26, 124, "air")
-    for x in (-60, 60):
-        w.cyl(x, 86, 16, G, G, "polished_blackstone_bricks", inner=14.6); w.cyl(x, 86, 14, G - 3, G - 1, "polished_deepslate"); w.cyl(x, 86, 14, G - 1, G, "water"); w.cyl(x, 86, 14, G - 2, G - 2, Mix("sea_lantern", 1, "dark_prismarine", 6))
-        bl.dead_tree(5 if x > 0 else 6, 26, "pale_oak_wood", True).place(w, x, G + 1, 86)
-        w.cyl(x, 86, 3, G - 3, G + 1, "soul_soil")
-    for x in range(-96, 97, 24):
-        for z2 in (56, 114):
-            if abs(x) > 6: bl.stone_lamp("polished_blackstone_brick_wall", "soul_lantern", 4).place(w, x, G, z2)
-    for z2 in range(52, 122, 14):
-        for x in (-14, 14): bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, x, G, z2)
-    for i in range(40):
-        a = bl.rng(i); x, z2 = int(a.uniform(-105, 105)), int(a.uniform(52, 120))
-        if abs(x) > 18 and w.get(x, G + 1, z2) == "air" and "water" not in w.get(x, G, z2): bl.grave(i, "polished_blackstone_brick").place(w, x, G, z2, 0)
+def gable_roof(o, x0, x1, z0, z1, y, ends=True, band=12, rise=2):
+    """용마루가 남북으로 뻗은 금빛 지붕. rise는 한 칸 오르는 데 필요한 너비(1이면 45도). 처마의 높이가 y."""
+    c = (x0 + x1) / 2; half = (x1 - x0) / 2
+    for i in range(int(half) + 1):
+        for x in {x0 + i, x1 - i}:
+            yy = y + i // rise; low = rise == 2 and i % 2 == 0
+            o.box(x, yy - 1, z0, x, yy - 1, z1, ROOF); o.box(x, yy, z0, x, yy, z1, "bamboo_slab" if low else ROOF)
+            for z in list(range(z0 + 1, z1, band)) + [z1 - 1]: o.set(x, yy + (0 if low else 1), z, ROOF if low else "bamboo_slab"); o.set(x, yy - (1 if low else 0), z, RIDGE)
+            if ends:
+                for z in (z0, z1): o.box(x, yy - 2, z, x, yy, z, "dark_oak_wood")
+    t = y + int(half) // rise; o.box(math.floor(c), t + 1, z0, math.ceil(c), t + 1, z1, RIDGE)
+    return t
 
 
-def garm(w, x, z):
-    """그니파헬리르. 사슬이 박힌 말뚝 여섯이 둘러선 컴컴한 굴."""
-    c = x - 30; y = G
-    rock = Mix("deepslate", 5, "blackstone", 2, "tuff", 1)
-    w.ball(c, y + 2, z, 36, 26, 34, "air", rough=.1, seed=2)
-    w.box(c - 40, y - 20, z - 38, c + 40, y, z + 38, rock, only="air"); w.cyl(c, z, 31, y, y, Mix("cobbled_deepslate", 3, "deepslate", 2, "soul_soil", 2, "bone_block", .25, "red_nether_bricks", .3))
-    for t in range(0, 42):
-        w.ball(c + 26 + t, y + 4, z, 2, 6, 5.5, "air"); w.box(c + 26 + t, y, z - 4, c + 26 + t, y, z + 4, Mix("cobbled_deepslate", 2, "gravel", 1, "deepslate", 1))
-    for s in (-1, 1):
-        w.tube([(x + 14, y - 2, z + s * 8, 3.4), (x + 15, y + 9, z + s * 7, 2.4), (x + 15, y + 14, z + s * 2, 1.4)], 2, Mix("bone_block", 4, "calcite", 1)); bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, x + 19, y, z + s * 8)
-    for i in range(6):
-        a = i * math.pi / 3; px, pz = round(c + 20 * math.cos(a)), round(z + 20 * math.sin(a))
-        w.box(px - 1, y + 1, pz - 1, px + 1, y + 1, pz + 1, "polished_blackstone_bricks"); w.box(px, y + 2, pz, px, y + 6, pz, "iron_block" if i % 2 else "polished_basalt"); w.set(px, y + 7, pz, "soul_lantern")
-        for t in range(3, 17):
-            q = 20 - t; w.set(round(c + q * math.cos(a)), y + 1, round(z + q * math.sin(a)), "iron_chain[axis=%s]" % ("x" if abs(math.cos(a)) > .6 else "z"))
-        w.points[f"garm_stake_{i + 1}"] = (round(c + 17 * math.cos(a)), y + 1, round(z + 17 * math.sin(a)))
-    w.cyl(c, z, 3, y, y, "chiseled_deepslate")
-    for i in range(22):
-        g = bl.rng(i + 50); a, r = g.random() * 6.3, g.uniform(7, 28); px, pz = round(c + r * math.cos(a)), round(z + r * math.sin(a))
-        if w.get(px, y + 1, pz) == "air": w.set(px, y + 1, pz, ("bone_block", "skeleton_skull", "bone_block[axis=x]")[i % 3])
-    for i in range(8):
-        a = i * .785 + .4; px, pz = round(c + 28 * math.cos(a)), round(z + 28 * math.sin(a))
-        if w.get(px, y + 1, pz) == "air": w.set(px, y, pz, "soul_soil"); w.set(px, y + 1, pz, "soul_fire")
-    bl.glow(w, c - 28, y + 5, z - 28, c + 28, z + 28, 9, 10)
-    w.points["boss_garm"] = (c, y + 1, z)
+def horns(o, x, y, z, n, b="dark_oak_wood"):
+    """용마루 끝에서 엇갈려 올라간 판자."""
+    for i in range(-3, n + 1):
+        for sg in (-1, 1): o.box(x + sg * i, y + i, z, x + sg * i, y + i + 1, z, b)
+    for sg in (-1, 1): o.box(x + sg * n, y + n + 1, z, x + sg * (n + 1), y + n + 2, z, b)
 
 
-def column(w, x, z, y0, y1, r=3, block="polished_blackstone_bricks", cap="polished_deepslate"):
-    w.cyl(x, z, r, y0, y1, block)
-    for i in range(4): w.cyl(x, z, r + 2.6 - i * .8, y0 + i, y0 + i, cap); w.cyl(x, z, r + 2.6 - i * .8, y1 - i, y1 - i, cap)
+def bridge(w, o):
+    """걀라르브루. 폭 13칸, 금빛 지붕. 도착 지점의 북쪽에서 관문 앞까지 놓였다."""
+    z0, z1 = -58, -18; y = G
+    o.box(-6, y - 1, z0, 6, y - 1, z1, WOOD.replace("log", "planks")); o.box(-5, y, z0, 5, y, z1, "stripped_dark_oak_wood"); o.box(-1, y, z0, 1, y, z1, ROOF); o.box(-6, y + 1, z0, 6, y + 14, z1, "air")
+    for x in (-6, 6):
+        o.box(x, y, z0, x, y, z1, "dark_oak_wood"); o.box(x, y + 1, z0, x, y + 1, z1, "bamboo_fence"); o.box(x, y + 7, z0, x, y + 7, z1, "dark_oak_log[axis=z]")
+        for z in range(z1, z0 - 1, -5):
+            o.box(x, y - 1, z, x, y + 7, z, WOOD); o.set(x, y + 6, z + 1, "dark_oak_stairs[facing=south,half=top]"); o.set(x, y + 6, z - 1, "dark_oak_stairs[facing=north,half=top]")
+    t = gable_roof(o, -8, 8, z0 - 1, z1 + 1, y + 7, band=10, rise=1)
+    for z in (z0 - 1, z1 + 1): horns(o, 0, t, z, 3)
+    for z in range(z1 - 5, z0, -10): o.line((-5, y + 9, z), (5, y + 9, z), "dark_oak_log[axis=x]"); o.set(0, y + 8, z, "soul_lantern[hanging=true]")
+    for z in range(z1 - 5, z0 + 4, -10):       # 교각과 불
+        o.box(-5, W - 10, z - 1, 5, y - 2, z + 1, "tuff_bricks"); o.box(-6, y - 3, z - 2, 6, y - 2, z + 2, "polished_deepslate", only="air")
+        for sg in (-1, 1): o.box(sg * 8, W - 10, z - 1, sg * 10, W + 4, z + 1, "tuff_bricks"); o.box(sg * 8, W + 4, z - 1, sg * 10, W + 4, z + 1, "polished_deepslate"); o.set(sg * 9, W + 5, z, "soul_campfire")
+    for sg in (-1, 1): fire(o, sg * 10, G, z1, 5); fire(o, sg * 10, G, z0 + 1, 5)
 
 
-def chandelier(w, x, y, z, drop=6):
-    for i in range(drop): w.set(x, y - i, z, "iron_chain")
-    q = y - drop
-    for a in range(8):
-        px, pz = round(x + 3 * math.cos(a * .785)), round(z + 3 * math.sin(a * .785)); w.set(px, q, pz, "polished_blackstone_brick_slab"); w.set(px, q + 1, pz, "soul_lantern")
-    w.line((x - 3, q, z), (x + 3, q, z), "polished_blackstone_brick_slab"); w.line((x, q, z - 3), (x, q, z + 3), "polished_blackstone_brick_slab"); w.set(x, q - 1, z, "soul_lantern[hanging=true]"); w.set(x, q, z, "polished_blackstone_bricks")
+GX, GZ = 27, (-97, -69)     # 관문 55x29칸
 
 
-def palace(w):
-    """엘류드니르."""
-    w.box(X0 - 4, G - 8, Z0 - 4, X1 + 4, G, Z1 + 4, BRICK)
-    w.box(X0 - 4, G + 1, Z0 - 4, X1 + 4, 200, Z1 + 4, "air")
-    # 바깥벽, 바닥, 천장
-    w.walls(X0 - 2, G, Z0 - 2, X1 + 2, C2 + 4, Z1 + 2, BRICK, 4)
-    w.box(X0, F1 - 1, Z0, X1, F1, Z1, FLOOR)
-    w.box(X0, C1, Z0, X1, F2, Z1, BRICK); w.box(X0, F2, Z0, X1, F2, Z1, FLOOR)
-    w.box(X0, C2, Z0, X1, C2 + 2, Z1, BRICK)
-    # 큰 지붕: 가운데는 높고 양옆은 낮다
-    for i in range(46):
-        r = 46 - i; y = C2 + 3 + int(i * 1.35)
-        for yy in (y, y + 1):
-            for s in (-1, 1): w.box(s * r, yy, Z0 - 4, s * (r - 1), yy, Z1 + 4, Mix("deepslate_tiles", 5, "cracked_deepslate_tiles", 1))
-            for z in (Z0 - 2, Z1 + 2): w.box(-r + 1, yy, z, r - 1, yy, z, BRICK)
-    for s in (-1, 1):
-        for i in range(30):
-            y = C2 + 3 + i // 2; a, b = s * (X1 + 3 - i * 2), s * (X1 + 1 - i * 2)
-            w.box(a, y, Z0 - 3, b, y, Z1 + 3, "deepslate_tiles")
-    # 버팀벽과 첨탑, 긴 창
-    for z in range(Z0, Z1 + 1, 24):
-        for s in (-1, 1):
-            x = s * (X1 + 5)
-            w.box(x - 3, G - 8, z - 3, x + 3, C2 + 6, z + 3, BLACK)
-            for i in range(16): w.box(x - 3 + i // 5, C2 + 7 + i, z - 3 + i // 5, x + 3 - i // 5, C2 + 7 + i, z + 3 - i // 5, "deepslate_tiles")
-            w.set(x, C2 + 23, z, "lightning_rod")
-            for y0, y1 in ((F1 + 6, C1 - 5), (F2 + 6, C2 - 6)):
-                q = z + 12
-                if q > Z1 - 6: continue
-                w.shape(min(s * (X1 - 2), s * (X1 + 4)), y0, q - 4, max(s * (X1 - 2), s * (X1 + 4)), y1 + 4, q + 4, lambda X, Y, Z: (np.abs(Z - q) <= 3) & (Y <= y1) | (np.abs(Z - q) <= 3 - (Y - y1)), "air", only="solid")
-                w.shape(s * X1, y0, q - 4, s * X1, y1 + 4, q + 4, lambda X, Y, Z: (np.abs(Z - q) <= 3) & (Y <= y1) | (np.abs(Z - q) <= 3 - (Y - y1)), Mix("cyan_stained_glass", 3, "black_stained_glass", 1, "light_blue_stained_glass", 1), only="air")
-    # 앞면: 두 탑과 장미창, 큰 문
-    for s in (-1, 1):
-        for x, r, h in ((s * 54, 13, 104), (s * 104, 11, 84)):
-            w.cyl(x, Z1 + 6, r, G - 8, G + h, BRICK, inner=r - 3); w.cyl(x, Z1 + 6, r + 1, G + h, G + h + 2, BLACK)
-            for i in range(int(r * 3.4)): w.cyl(x, Z1 + 6, (r + 1.5) * (1 - i / (r * 3.4)), G + h + 3 + i, G + h + 3 + i, "deepslate_tiles")
-            for y in range(G + 16, G + h - 8, 18):
-                w.box(x - 1, y, Z1 + 6 + r - 3, x + 1, y + 7, Z1 + 8 + r, "air"); w.box(x - 1, y, Z1 + 5 + r, x + 1, y + 7, Z1 + 5 + r, "cyan_stained_glass"); w.set(x, y + 3, Z1 + 3 + r, "sea_lantern"); w.set(x, y + 2, Z1 + 3 + r, "polished_blackstone")
-    w.shape(-14, C2 + 8, Z1 - 1, 14, C2 + 38, Z1 + 5, lambda X, Y, Z: np.hypot(X, Y - C2 - 22) <= 13, "air")
-    w.shape(-14, C2 + 8, Z1 + 2, 14, C2 + 38, Z1 + 2, lambda X, Y, Z: (np.hypot(X, Y - C2 - 22) <= 13) & ((np.hypot(X, Y - C2 - 22).astype(int) % 5 == 0) | (np.abs(np.sin(np.arctan2(Y - C2 - 22, X + .01) * 4)) < .2)), "polished_blackstone")
-    w.shape(-14, C2 + 8, Z1 + 2, 14, C2 + 38, Z1 + 2, lambda X, Y, Z: np.hypot(X, Y - C2 - 22) <= 13, Mix("cyan_stained_glass", 2, "light_blue_stained_glass", 1, "purple_stained_glass", 1), only="air")
-    w.box(-30, C2 + 5, Z1 - 8, 30, C2 + 6, Z1 - 7, "sea_lantern")
-    bl.arch(w, 0, F1 + 1, Z1 + 3, 16, 24, BLACK, 12); w.box(-8, F1, Z1 - 2, 8, F1, Z1 + 10, "polished_deepslate")
-    w.shape(-9, F1 + 1, Z1 - 3, 9, F1 + 25, Z1 + 10, lambda X, Y, Z: (np.abs(X) <= 8) & (Y <= F1 + 16) | (np.hypot(X, Y - F1 - 16) <= 8), "air")
-    for i in range(3): w.box(-12 - i, G, Z1 + 10, 12 + i, G, Z1 + 12, "polished_deepslate")
-    w.box(-10, F1, Z1 + 9, 10, F1, Z1 + 10, "polished_deepslate_stairs[facing=north]")
-    for x in (-13, 13): bl.statue(22, PALE, "polished_blackstone", "sword", "soul_lantern").place(w, x * 1.9, G, Z1 + 18)
-    foyer(w); first(w); second(w)
-    for y, k in ((F1 + 5, 11), (F1 + 16, 10)): bl.glow(w, X0 + 4, y, Z0 + 4, X1 - 4, Z1 - 4, 9, k)
-    for y, k in ((F2 + 5, 10), (F2 + 18, 9)): bl.glow(w, X0 + 4, y, Z0 + 4, X1 - 4, Z1 - 4, 9, k)
+def gate(w, o):
+    """헬그린드. 벽 높이 25칸, 박공 18칸. 폭 15, 높이 18의 통로가 남북으로 뚫렸다."""
+    y = G; za, zb = GZ; X, Z = o.X, o.Z
+    m = (np.abs(X) < GX + 11) & (Z > za - 8) & (Z < zb + 9); w.paint(m & (np.abs(X) < 9), "polished_tuff"); w.paint(m & (np.abs(np.abs(X) - 9) < .6), "deepslate_bricks")
+    o.box(-GX, y - 6, za, GX, y, zb, "deepslate_bricks"); o.box(-GX, y + 1, za, GX, y + 44, zb, "air"); o.walls = lambda *a: w.walls(a[0] + o.ox, a[1], a[2] + o.oz, a[3] + o.ox, a[4], a[5] + o.oz, a[6])
+    o.walls(-GX, y + 1, za, GX, y + 25, zb, PLANK); o.walls(-GX, y + 1, za, GX, y + 2, zb, "deepslate_bricks")
+    for x in (-8, 8): o.box(x, y + 1, za, x, y + 19, zb, PLANK)
+    o.box(-8, y + 19, za, 8, y + 19, zb, PLANK); o.box(-GX, y + 25, za, GX, y + 25, zb, PLANK)
+    for z in (za, zb):
+        d = -1 if z == za else 1
+        for q in range(0, 19):       # 박공
+            r = GX - round(q * 1.5)
+            if r >= 0: o.box(-r, y + 25 + q, z, r, y + 25 + q, z, PLANK)
+        for x in (-27, -20, -13, 13, 20, 27): o.box(x, y + 1, z + d, x, y + 25, z + d, WOOD); o.set(x, y + 25, z + d * 2, "gold_block")
+        for x in (-20, -13, -6, 0, 6, 13, 20): o.box(x, y + 25, z + d, x, y + 25 + int((GX - abs(x)) / 1.5) - 2, z + d, WOOD)
+        for yy, r in ((y + 25, 28), (y + 33, 14), (y + 20, 28)): o.box(-r, yy, z + d, r, yy, z + d, "dark_oak_log[axis=x]")
+        for x in (-8, 8): o.box(x, y + 1, z + d, x, y + 19, z + d, "polished_deepslate"); o.box(x, y + 1, z + d * 2, x, y + 17, z + d * 2, WOOD)
+        o.box(-8, y + 19, z + d, 8, y + 19, z + d, "polished_deepslate")
+        for i in range(4):
+            for sg in (-1, 1): o.box(sg * (7 - i), y + 18, z, sg * (7 - i), y + 15 + i, z, PLANK)
+    o.box(-7, y + 1, za, 7, y + 14, zb, "air"); o.box(-3, y + 15, za, 3, y + 18, zb, "air"); o.box(-7, y + 1, za + 1, 7, y + 18, zb - 1, "air"); o.box(-7, y, za - 2, 7, y, zb + 2, "polished_tuff")
+    for z in range(za + 4, zb, 7):
+        o.box(-7, y + 18, z, 7, y + 18, z, "dark_oak_log[axis=x]"); o.set(0, y + 17, z, "soul_lantern[hanging=true]")
+        for x in (-7, 7): o.box(x, y + 1, z, x, y + 17, z, WOOD)
+        for x in (-3, 3): o.box(x, y + 11, z, x, y + 17, z, "iron_chain")        # 수직 사슬
+    # 지붕: 폭 3칸에 2칸씩 오른다
+    for x in range(-GX - 3, GX + 4):
+        h = y + 25 + (GX - abs(x)) / 1.5; q = math.floor(h); half = h - q >= .5
+        o.box(x, q, za - 3, x, q + (1 if half else 0), zb + 3, ROOF)
+        for z in range(za - 2, zb + 3, 8): o.set(x, q + (2 if half else 1), z, "gold_block")
+        for z in (za - 4, zb + 4): o.box(x, q - 1, z, x, q + 1, z, "dark_oak_wood"); o.set(x, q + 2, z, "gold_block")
+    o.box(-1, y + 44, za - 3, 1, y + 44, zb + 3, RIDGE)
+    for z in (za - 4, zb + 4): horns(o, 0, y + 43, z, 7)
+    for sg, a, b in ((-1, "cyan_terracotta", "warped_planks"), (1, "white_wool", "light_gray_wool")):       # 반반의 깃발: 서쪽은 검푸르고 동쪽은 희다
+        for z, d in ((za, -1), (zb, 1)):
+            s = Struct(); ha.banner(s, 0, 0, 0, 14, "cyan_wool" if sg < 0 else a, "white_wool" if sg < 0 else "cyan_wool", WOOD, 2); s.place(w, sg * 16 + sg * 0 + o.ox, y + 23, z + d * 2 + o.oz, 0)
+    for sg in (-1, 1):       # 곁방: 서쪽은 창고, 동쪽은 문지기의 방
+        o.box(sg * 8, y + 1, -84, sg * 8, y + 4, -82, "air"); o.box(sg * 9, y, za + 1, sg * 26, y, zb - 1, PLANK); o.box(sg * 9, y + 9, za + 1, sg * 26, y + 9, zb - 1, PLANK)
+        for a, c in ((14, -92), (22, -92), (14, -74), (22, -74), (24, -83)): o.set(sg * a, y + 8, c, "soul_lantern[hanging=true]"); o.set(sg * a, y + 1, c + 1, "barrel[facing=up]" if sg < 0 else "dark_oak_stairs[facing=south]")
+        for c in range(-94, -72, 5): o.box(sg * 25, y + 1, c, sg * 26, y + 1, c + 2, ("dark_oak_slab", "chest[facing=east]", "hay_block")[abs(c) % 3] if sg < 0 else "light_gray_carpet")
+        fire(o, sg * 12, y, zb + 7, 5)
 
 
-def foyer(w):
-    """문간방. 쉬는 곳이다. 헬이 반은 검고 반은 흰 자리에 앉아 있다."""
-    y = F1; z = 4
-    w.box(X0, y + 1, z - 2, X1, C1 - 1, z + 1, BRICK)
-    for x in (-46, 46): w.box(x - 1, y + 1, z, x + 1, C1 - 1, Z1, BRICK)
-    w.shape(-9, y + 1, z - 3, 9, y + 22, z + 2, lambda X, Y, Z: (np.abs(X) <= 6) & (Y <= y + 13) | (np.hypot(X, Y - y - 13) <= 6), "air")
-    # 문턱: 걸려 넘어지는 곳
-    w.box(-6, y, z - 2, 6, y, z + 1, "polished_blackstone"); w.box(-6, y + 1, z, 6, y + 1, z, "polished_blackstone_slab")
-    for x in (-24, 24):
-        for q in (14, 32): column(w, x, q, y + 1, C1 - 1, 2, "polished_blackstone_bricks")
-    w.box(-3, y + 1, z + 3, 3, y + 1, Z1 - 1, "cyan_carpet"); w.box(-2, y + 1, z + 3, 2, y + 1, Z1 - 1, "black_carpet")
-    # 헬의 자리(동쪽)
-    w.box(36, y + 1, 14, 44, y + 2, 30, "polished_deepslate"); w.box(34, y + 1, 16, 35, y + 1, 28, "polished_deepslate_stairs[facing=east]")
-    w.box(35, y + 1, 17, 36, y + 1, 27, "polished_deepslate")
-    w.box(41, y + 3, 18, 44, y + 14, 22, "polished_blackstone_bricks"); w.box(41, y + 3, 23, 44, y + 14, 27, "quartz_bricks"); w.box(39, y + 3, 20, 40, y + 3, 22, "polished_blackstone"); w.box(39, y + 3, 23, 40, y + 3, 25, "smooth_quartz")
-    for q, b in ((18, "polished_blackstone"), (27, "smooth_quartz")): w.box(39, y + 3, q, 41, y + 5, q, b)
-    for i in range(5): w.box(43, y + 15 + i, 18 + i, 44, y + 15 + i, 22, "polished_blackstone_bricks"); w.box(43, y + 15 + i, 23, 44, y + 15 + i, 27 - i, "quartz_bricks")
-    # 서쪽: 가게와 물약
-    for i, q in enumerate((14, 24, 34)): bl.stall(("cyan", "black", "gray")[i], "light_gray", "dark_oak").place(w, -38, y, q, 1)
-    w.set(-30, y + 1, 36, "ender_chest[facing=north]"); w.set(-28, y + 1, 36, "brewing_stand")
-    for x in (-12, 12): bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, x, y, 24)
-    for x in (-34, 0, 34): chandelier(w, x, C1 - 1, 23, 8)
+def fence(w, o):
+    """관문에서 양쪽 바위산까지 이은 높은 통나무 담. 끝이 금색이다."""
+    g = bl.rng(5)
+    for sg, pts in ((-1, [(-29, -72), (-40, -76), (-52, -74), (-62, -76)]), (1, [(29, -72), (46, -78), (66, -76), (84, -84), (98, -88)])):
+        c = curve(pts, 2); L = [math.dist(a[:2], b[:2]) for a, b in zip(c, c[1:])]; run = 0.0; k = 0
+        for (a, b), q in zip(zip(c, c[1:]), L):
+            while run < q:
+                x, z = a[0] + (b[0] - a[0]) * run / q, a[1] + (b[1] - a[1]) * run / q; run += 2; k += 1; x, z = round(x), round(z); y = o.g(x, z); big = k % 6 == 0; h = max(y + 11, G + (22 if big else 12 + (0, 4, 1, 5, 2)[k % 5]))
+                if y > G + 24: continue
+                r = 1; o.box(x, y - 3, z, x + r, h, z + r, WOOD); o.box(x, h + 1, z, x + r, h + 1, z + r, ROOF); o.set(x + k % 2, h + 2, z, "gold_block")
+                if big: o.box(x - 1, y - 3, z - 1, x + 2, y + 2, z + 2, "tuff_bricks"); o.box(x, h + 2, z, x + r, h + 2, z + r, "gold_block")
+            run -= q
+        for a, b in zip(c, c[1:]):
+            for dy in (5, 10): o.line((round(a[0]), G + dy, round(a[1]) + 2), (round(b[0]), G + dy, round(b[1]) + 2), "dark_oak_log[axis=x]", only="air")
 
 
-def first(w):
-    """바깥 홀. 기둥 숲과 곁방."""
-    y = F1
-    for z in range(-12, -190, -24):
-        for x in (-40, -14, 14, 40): column(w, x, z, y + 1, C1 - 1, 3)
-    # 곁방을 나누는 벽과 문
-    for s in (-1, 1):
-        w.box(s * 58, y + 1, Z0, s * 60, C1 - 1, 1, BRICK)
-        for z in range(-24, -240, -36):
-            w.shape(min(s * 57, s * 61), y + 1, z - 6, max(s * 57, s * 61), y + 14, z + 6, lambda X, Y, Z: (np.abs(Z - z) <= 4) & (Y <= y + 8) | (np.hypot(Z - z, Y - y - 8) <= 4), "air")
-        for z in range(-42, -240, -36):
-            w.box(s * 61, y + 1, z - 1, s * X1, C1 - 1, z, BRICK)
-            w.shape(min(s * 84, s * 96), y + 1, z - 2, max(s * 84, s * 96), y + 13, z + 1, lambda X, Y, Z: (np.abs(X - s * 90) <= 4) & (Y <= y + 7) | (np.hypot(X - s * 90, Y - y - 7) <= 4), "air")
-        for i, z in enumerate(range(-24, -240, -36)):
-            cx = s * 86
-            chandelier(w, cx, C1 - 1, z, 9)
-            for a in (-20, 20):
-                for c in (-11, 11):
-                    px, pz = cx + a, z + c
-                    if i % 3 == 0:      # 병상: 헬의 침상은 쾨르(병상)라 불린다
-                        w.box(px - 1, y + 1, pz - 2, px + 1, y + 1, pz + 2, "polished_deepslate_slab[type=top]"); w.box(px - 1, y + 2, pz - 2, px + 1, y + 2, pz + 1, "light_gray_carpet"); w.set(px, y + 2, pz + 2, "bone_block[axis=x]")
-                    elif i % 3 == 1: w.box(px - 1, y + 1, pz - 2, px + 1, y + 2, pz + 2, "chiseled_tuff_bricks"); w.box(px - 1, y + 3, pz - 2, px + 1, y + 3, pz + 2, "tuff_brick_slab"); w.set(px, y + 4, pz, "candle[candles=2,lit=true]")
-                    else: w.box(px, y + 1, pz, px, y + 4, pz, "bookshelf"); w.box(px + 1, y + 1, pz, px + 1, y + 3, pz, "bookshelf"); w.set(px, y + 1, pz + 2, "lectern[facing=north]"); w.set(px, y + 5, pz, "soul_lantern")
-    w.box(-4, y + 1, -186, 4, y + 1, 0, "cyan_carpet"); w.box(-3, y + 1, -186, 3, y + 1, 0, "black_carpet")
-    for z in range(-24, -186, -24):
-        for x in (-27, 0, 27): chandelier(w, x, C1 - 1, z, 7 + (abs(x) > 0) * 3)
-        for x in (-50, 50): bl.statue(13, PALE, "polished_blackstone", ("sword", "spear")[z // 24 % 2]).place(w, x, y, z, 3 if x > 0 else 1)
-    for z in range(-12, -190, -24):
-        for s in (-1, 1):
-            for dz in (-5, 5): w.set(s * 57, y + 12, z + dz, f"cyan_wall_banner[facing={'west' if s > 0 else 'east'}]")
-    # 양쪽 큰 계단
-    for s in (-1, 1):
-        n = F2 - F1
-        for i in range(n):
-            z = -200 - i
-            a, b = sorted((s * 14, s * 34))
-            w.box(a, y + 1, z, b, y + i, z, BRICK) if i else None
-            w.box(a, y + 1 + i, z, b, y + 1 + i, z, "polished_deepslate_stairs[facing=north]")
-            w.box(a, y + 2 + i, z, b, min(y + 12 + i, C2 - 8), z, "air")
-            for x in (a, b): w.set(x, y + 2 + i, z, "polished_blackstone_brick_wall")
-        w.box(s * 14, F2, -230, s * 34, F2, -247, FLOOR); w.box(*(s * 14, y + 1, -230, s * 34, F2 - 1, -247), BRICK)
-    w.box(-12, y + 1, -240, 12, y + 2, -226, "polished_deepslate"); bl.statue(22, Mix("polished_blackstone_bricks", 1, "deepslate_bricks", 1), "polished_blackstone", "spear", "soul_lantern").place(w, 0, y + 2, -233)
-    for x in (-9, 9): bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, x, y, -222)
+def shell(o, x1, za, zb, f, h, base, front=0, back=0):
+    """궁전 한 채의 벽과 지붕. za가 북쪽, zb가 남쪽. 안쪽은 모두 비운다."""
+    top = f + h; o.box(-x1 - 1, f - 14, za - 1, x1 + 1, f - 1, zb + 1, "deepslate_bricks", only="air"); o.box(-x1 - 1, f - 3, za - 1, x1 + 1, f, zb + 1, "deepslate_bricks"); o.box(-x1 - 1, f + 1, za - 1, x1 + 1, top + x1 // 2 + 6, zb + 1, "air")
+    o.box(-x1, f, za, x1, f, zb, base)
+    for x in (-x1 - 1, x1 + 1):
+        o.box(x, f, za - 1, x, top, zb + 1, PLANK); o.box(x, f, za - 1, x, f + 2, zb + 1, "deepslate_bricks")
+        for z in range(za - 1, zb + 2, 7): o.box(x + (1 if x > 0 else -1), f - 3, z, x, top, z, WOOD); o.set(x + (1 if x > 0 else -1), f + 14, z, "gold_block")
+        o.box(x, top, za - 1, x, top, zb + 1, "dark_oak_log[axis=z]")
+        for z in range(za + 3, zb, 14): o.box(x, f + 9, z - 1, x, f + 16, z + 1, "light_gray_stained_glass"); o.box(x, f + 9, z, x, f + 16, z, WOOD)
+    for z in (za - 1, zb + 1):
+        d = -1 if z < za else 1
+        for i in range(x1 + 2): o.box(-(x1 + 1 - i), f, z, x1 + 1 - i, top + i // 2, z, PLANK) if i % 2 == 0 else None
+        o.box(-x1 - 1, f, z, x1 + 1, f + 2, z, "deepslate_bricks")
+        for x in range(-x1 - 1, x1 + 2, 1):
+            if (x + x1 + 1) % 11 == 0 or x == 0: o.box(x, f - 3, z + d, x, top + (x1 + 1 - abs(x)) // 2, z + d, WOOD); o.set(x, top, z + d * 2, "gold_block")
+        for yy in (top, top + 14, top + 24): r = x1 + 1 - (yy - top) * 2; o.box(-r, yy, z + d, r, yy, z + d, "dark_oak_log[axis=x]")
+    return gable_roof(o, -x1 - 4, x1 + 4, za - 5, zb + 5, top, True, 13)
 
 
-def second(w):
-    """굶주림의 식당. 끝없이 긴 식탁에 빈 접시만 놓여 있다."""
-    y = F2
-    for z in range(20, -200, -24):
-        for x in (-92, -46, 46, 92): column(w, x, z, y + 1, C2 - 1, 3, "polished_blackstone_bricks", "red_nether_bricks")
-    for x in (-69, -24, 24, 69):
-        for z0, z1 in ((-60, 10), (-160, -84)):
-            w.box(x - 2, y + 2, z0, x + 2, y + 2, z1, "dark_oak_planks"); w.box(x - 2, y + 3, z0, x + 2, y + 3, z1, "air")
-            for z in range(z0, z1 + 1):
-                if (z - z0) % 9 == 0:
-                    for q in (-2, 2): w.set(x + q, y + 1, z, "dark_oak_log")
-                if (z - z0) % 3 == 1:
-                    for q, f in ((-4, "west"), (4, "east")): w.set(x + q, y + 1, z, f"dark_oak_stairs[facing={f}]")
-                    for q in (-2, 2): w.set(x + q, y + 3, z, "heavy_weighted_pressure_plate")
-                if (z - z0) % 9 == 4: w.set(x, y + 3, z, "candle[candles=4,lit=true]")
-                if (z - z0) % 9 == 8: w.set(x, y + 3, z, ("decorated_pot", "skeleton_skull", "bone_block[axis=x]")[(z - z0) // 9 % 3])
-                w.set(x, y + 3, z, "red_carpet") if (z - z0) % 9 in (1, 6) else None
-    w.box(-5, y + 1, -188, 5, y + 1, 30, "red_carpet"); w.box(-4, y + 1, -188, 4, y + 1, 30, "black_carpet")
-    for z in range(8, -190, -24):
-        for x in (-69, -24, 24, 69): chandelier(w, x, C2 - 1, z, 9)
-        if z % 48 == 8: chandelier(w, 0, C2 - 1, z - 12, 6)
-    # 불 꺼진 부엌(서북, 동북)
-    for s in (-1, 1):
-        for i in range(5):
-            x = s * (66 + i * 10)
-            w.box(x - 3, y + 1, -248, x + 3, y + 7, -243, "red_nether_bricks"); w.box(x - 1, y + 1, -245, x + 1, y + 3, -243, "air"); w.set(x, y + 1, -245, "soul_campfire" if i % 2 else "cauldron")
-        w.box(s * 60, y + 1, -232, s * 104, y + 1, -230, "smooth_stone")
-    # 남쪽 끝의 높은 자리: 굶주림이라는 접시와 배고픔이라는 칼
-    w.box(-22, y + 1, 26, 22, y + 2, Z1, "polished_blackstone_bricks"); w.box(-22, y + 1, 25, 22, y + 1, 25, "polished_blackstone_brick_stairs[facing=south]"); w.box(-21, y + 2, 26, 21, y + 2, 26, "polished_blackstone_brick_stairs[facing=south]")
-    w.box(-12, y + 3, 30, 12, y + 3, 33, "polished_blackstone"); w.cyl(0, 31, 1, y + 4, y + 4, "gold_block"); w.box(4, y + 4, 31, 9, y + 4, 31, "iron_block")
-    w.box(-3, y + 3, 37, 3, y + 14, 39, BLACK); w.box(-1, y + 4, 36, 1, y + 4, 36, "gilded_blackstone")
-    for x in (-18, 18): bl.brazier("polished_blackstone_brick", "soul_campfire").place(w, x, y + 2, 34)
+def windows(o, z, y, ys, w=9):
+    """박공 가운데의 높고 좁은 창 여러 줄."""
+    for i in range(-w // 2, w // 2 + 1):
+        if i % 2 == 0: o.box(i * 2, y, z, i * 2 + 1 if i else i, y + ys - abs(i), z, "light_blue_stained_glass")
+
+
+def brazier(o, x, y, z): o.box(x - 1, y + 1, z - 1, x + 1, y + 1, z + 1, "tuff_bricks"); o.box(x, y + 2, z, x, y + 3, z, "tuff_bricks"); o.set(x, y + 4, z, "soul_campfire")
+
+
+def palace(w, o, p):
+    """엘류드니르. 문간방, 1층의 바깥 홀, 2층의 식당."""
+    X, Z = o.X, o.Z; busy = lambda x, z, r=11: p.busy(x + o.ox, z + o.oz, r)
+    shell(o, 70, -215, -125, F1, CEIL, "tuff_bricks"); t2 = shell(o, 70, -325, -226, F2, CEIL, PLANK)
+    # 홀과 식당 사이: 계단 셋이 오르는 벽
+    o.box(-71, F1 - 2, -226, 71, F2, -216, "deepslate_bricks"); o.box(-70, F2, -226, 70, F2, -217, PLANK)
+    for cx in (-45, 0, 45):
+        for i in range(12):
+            z = -213 - i; o.box(cx - 2, F1 + 1 + i, z, cx + 2, F1 + 1 + i, z, "tuff_brick_stairs[facing=north]"); o.box(cx - 2, F1, z, cx + 2, F1 + i, z, "deepslate_bricks"); o.box(cx - 2, F1 + 2 + i, z, cx + 2, F1 + 8 + i, z, "air")
+            for a in (-3, 3): o.box(cx + a, F1, z, cx + a, F1 + 2 + i, z, "polished_deepslate")
+        o.box(cx - 2, F2 + 1, -227, cx + 2, F2 + 8, -216, "air"); o.box(cx - 3, F1 + 1, -216, cx - 3, F2 + 9, -216, WOOD); o.box(cx + 3, F1 + 1, -216, cx + 3, F2 + 9, -216, WOOD); o.box(cx - 3, F2 + 9, -216, cx + 3, F2 + 9, -216, "dark_oak_log[axis=x]")
+        for a in (-3, 3): o.set(cx + a, F1 + 3, -213, "soul_lantern")
+        o.box(cx - 2, F2, -227, cx + 2, F2, -225, PLANK)
+    # 1층: 격자 천장, 네 줄의 기둥
+    c = F1 + CEIL; o.box(-70, c, -215, 70, c, -125, "dark_oak_planks")
+    zs = list(range(-131, -212, -13))
+    for z in zs: o.box(-70, c - 1, z, 70, c - 1, z, "dark_oak_log[axis=x]")
+    for x in (-54, -26, 0, 26, 54): o.box(x, c - 1, -215, x, c - 1, -125, "dark_oak_log[axis=z]")
+    for z in zs:
+        for x in (-54, -26, 26, 54):
+            if busy(x, z, 12): continue
+            o.box(x - 1, F1 + 1, z - 1, x + 1, c - 1, z + 1, WOOD); o.box(x - 2, F1 + 1, z - 2, x + 2, F1 + 2, z + 2, "deepslate_bricks"); o.box(x - 1, F1 + 14, z - 1, x + 1, F1 + 14, z + 1, "gold_block"); o.box(x - 3, c - 2, z, x + 3, c - 2, z, "dark_oak_log[axis=x]")
+            for sg in (-1, 1): o.set(x + sg * 2, F1 + 8, z, "soul_lantern")
+        for x in (-40, -13, 13, 40):
+            for q in range(3): o.set(x, c - 2 - q, z, "iron_chain")
+            o.set(x, c - 5, z, "soul_lantern[hanging=true]")
+    w.H = np.where((np.abs(X) < 71) & (Z > -216) & (Z < -124), F1, w.H); m = (np.abs(X) < 71) & (Z > -216) & (Z < -124)
+    lane = m & ((np.abs(np.abs(X) - 5) < .6) & (Z > -134)); w.paint(m & ((np.abs(np.abs(X) - 62) < .6) | (np.abs(Z + 128) < .6) & (np.abs(X) < 62)), "deepslate_bricks"); w.paint(lane, "deepslate_bricks")
+    for sg in (-1, 1):       # 벽을 따라 놓인 관과 이름이 지워진 돌, 불
+        for i, z in enumerate(range(-138, -208, -13)):
+            if i % 2: o.box(sg * 66, F1 + 1, z - 2, sg * 68, F1 + 2, z + 2, "polished_deepslate"); o.box(sg * 66, F1 + 3, z - 2, sg * 68, F1 + 3, z + 2, "deepslate_tile_slab"); o.set(sg * 67, F1 + 4, z, "candle[candles=3,lit=true]")
+            else: brazier(o, sg * 66, F1, z)
+        for i, z in enumerate(range(-131, -212, -13)):      # 죽은 이의 천. 흰 줄과 검푸른 줄이 번갈아 걸린다
+            s = Struct(); ha.banner(s, 0, 0, 0, 9, ("white_wool", "cyan_wool")[i % 2], None, WOOD, 1); s.place(w, sg * 70 + o.ox, F1 + 17, z + o.oz, 3 if sg < 0 else 1)
+    # 2층: 지붕까지 트인 홀. 트러스가 이어진다
+    c = F2 + CEIL; zs = list(range(-233, -322, -13))
+    for z in zs:
+        o.box(-70, c, z, 70, c, z, "dark_oak_log[axis=x]"); o.box(-44, c + 13, z, 44, c + 13, z, "dark_oak_log[axis=x]"); o.box(0, c, z, 0, c + 35, z, WOOD)
+        for x in (-26, 26): o.box(x, c, z, x, c + 22, z, WOOD); o.box(x - 1, c, z - 1, x + 1, c, z + 1, "gold_block"); o.set(x, c + 13, z, "gold_block")
+        for sg in (-1, 1):
+            o.line((sg * 27, c + 1, z), (sg * 40, c + 12, z), "dark_oak_wood"); o.line((sg * 25, c + 1, z), (sg * 14, c + 12, z), "dark_oak_wood"); o.line((sg * 1, c + 14, z), (sg * 13, c + 26, z), "dark_oak_wood")
+        for x in (-54, -26, 26, 54):
+            if busy(x, z, 12): continue
+            o.box(x - 1, F2 + 1, z - 1, x + 1, c - 1, z + 1, WOOD); o.box(x - 1, F2 + 13, z - 1, x + 1, F2 + 13, z + 1, "gold_block"); o.box(x - 2, F2 + 1, z - 2, x + 2, F2 + 1, z + 2, "tuff_bricks")
+            for sg in (-1, 1):
+                if not busy(x + sg * 4, z, 11): brazier(o, x + sg * 4, F2, z)
+        for x in (-40, -13, 13, 40):
+            for q in range(1, 6): o.set(x, c - q, z, "iron_chain")
+            o.set(x, c - 6, z, "soul_lantern[hanging=true]")
+    for x in (-54, 54): o.box(x, c, -325, x, c, -226, "dark_oak_log[axis=z]")
+    w.H = np.where((np.abs(X) < 71) & (Z > -326) & (Z < -216), F2, w.H)
+    for sg in (-1, 1):       # 붉은 휘장
+        for z in range(-240, -315, -13):
+            s = Struct(); s.box(-3, 1, 0, 3, 1, 0, f"{WOOD}[axis=x]")
+            for a in range(-2, 3): s.box(a, -13, 0, a, 0, 0, "red_wool"); s.box(a, -11, 0, a, -11, 0, "yellow_terracotta"); s.set(a, -13, 0, "yellow_terracotta" if a % 2 == 0 else "red_wool")
+            s.place(w, sg * 70 + o.ox, F2 + 16, z + o.oz, 3 if sg < 0 else 1)
+    # 서쪽 벽을 따라 놓인 긴 식탁. 빈 접시와 식칼뿐이다
+    for z0, z1 in ((-310, -274), (-268, -236)):
+        o.box(-65, F2 + 2, z0, -61, F2 + 2, z1, "spruce_planks"); [o.box(-64, F2 + 1, z, -62, F2 + 1, z, "stripped_spruce_log[axis=x]") for z in range(z0 + 1, z1, 7)]
+        for z in range(z0 + 2, z1 - 1, 4): o.set(-65, F2 + 3, z, "heavy_weighted_pressure_plate"); o.set(-61, F2 + 3, z, "heavy_weighted_pressure_plate"); o.set(-61, F2 + 3, z + 1, "lightning_rod[facing=west]"); o.set(-67, F2 + 1, z, "spruce_stairs[facing=west]"); o.set(-59, F2 + 1, z, "spruce_stairs[facing=east]")
+        for z in range(z0 + 6, z1 - 3, 8): o.set(-63, F2 + 3, z, "candle[candles=2,lit=true]")
+    # 북쪽 방: 문턱 뒤의 병상
+    o.box(-70, F2 + 1, -316, 70, F2 + 13, -316, PLANK); o.box(-70, F2 + 13, -316, 70, F2 + 13, -316, "dark_oak_log[axis=x]")
+    for x in range(-68, 69, 8): o.box(x, F2 + 1, -315, x, F2 + 12, -315, WOOD) if not busy(x, -315) else o.box(x, F2 + 1, -316, x, F2 + 12, -316, WOOD)
+    for cx in (-25, 25): o.box(cx - 2, F2 + 1, -316, cx + 2, F2 + 6, -316, "air"); o.box(cx - 2, F2 + 1, -316, cx + 2, F2 + 1, -316, "polished_deepslate_slab"); o.box(cx - 3, F2 + 1, -316, cx - 3, F2 + 7, -316, "polished_deepslate"); o.box(cx + 3, F2 + 1, -316, cx + 3, F2 + 7, -316, "polished_deepslate"); o.box(cx - 3, F2 + 7, -316, cx + 3, F2 + 7, -316, "polished_deepslate")
+    for x in range(-64, 65, 8):
+        if min(abs(x - 25), abs(x + 25)) < 4: continue
+        o.box(x - 1, F2 + 1, -324, x + 1, F2 + 1, -321, "dark_oak_slab[type=top]"); o.box(x - 1, F2 + 2, -324, x + 1, F2 + 2, -321, "light_gray_carpet"); o.box(x - 1, F2 + 2, -324, x + 1, F2 + 2, -324, "white_carpet")
+        o.box(x + 3, F2 + 1, -324, x + 3, F2 + 7, -321, "gray_wool" if (x // 8) % 2 else "light_gray_wool"); o.set(x, F2 + 6, -325, "soul_wall_torch[facing=south]") if False else o.set(x - 2, F2 + 1, -324, "soul_lantern")
+    for z, y in ((-326, F2 + 24), (-124, F1 + 25)): windows(o, z, y, 14)
+    windows(o, -326, F2 + 15, 22)
+    for z, y in ((-329, F2 + CEIL + 37), (-331, F2 + CEIL + 37), (-120, F1 + CEIL + 37)): horns(o, 0, y, z, 8)
+    foyer(w, o)
+    ins = lambda a, b: True
+    for x in range(-63, 64, 9):       # 어두운 곳을 메우는 빛
+        for z in range(-211, -126, 9): o.set(x, F1 + 7, z, "light[level=13]") if o.get(x, F1 + 7, z) == "air" else None
+        for z in range(-321, -228, 9):
+            for yy in (F2 + 7, F2 + 24): o.set(x, yy, z, "light[level=13]") if o.get(x, yy, z) == "air" else None
+    o.point("hunger_hall", 0, F2 + 1, -229)
+
+
+def foyer(w, o):
+    """문간방. 헬이 반은 희고 반은 검은 자리에 앉아 있다. 싸우지 않는 곳."""
+    f = F1; za, zb = -123, -103
+    o.box(-23, f - 8, za, 23, f, zb + 1, "deepslate_bricks"); o.box(-22, f + 1, za, 22, f + 34, zb, "air"); o.box(-20, f, za, 20, f, zb, "polished_tuff"); o.box(-5, f, za - 3, 5, f, zb, "tuff_bricks")
+    for x in (-21, 21): o.box(x, f + 1, za, x, f + 12, zb, PLANK); [o.box(x + (1 if x > 0 else -1), f - 3, z, x, f + 12, z, WOOD) for z in range(zb, za, -6)]
+    for i in range(0, 21):
+        o.box(-(21 - i), f + 12 + i, zb, 21 - i, f + 12 + i, zb, PLANK)
+    o.box(-21, f + 1, zb, 21, f + 12, zb, PLANK); o.box(-21, f + 1, zb, 21, f + 2, zb, "deepslate_bricks")
+    for x in (-21, -14, -7, 7, 14, 21): o.box(x, f - 3, zb + 1, x, f + 12 + (21 - abs(x)), zb + 1, WOOD)
+    for yy, r in ((f + 12, 22), (f + 21, 12)): o.box(-r, yy, zb + 1, r, yy, zb + 1, "dark_oak_log[axis=x]")
+    t = gable_roof(o, -24, 24, za - 1, zb + 4, f + 10, True, 9, 1); horns(o, 0, t, zb + 4, 5)
+    for z in range(za + 3, zb, 6): o.box(-20, f + 12, z, 20, f + 12, z, "dark_oak_log[axis=x]"); [o.set(x, f + 11, z, "soul_lantern[hanging=true]") for x in (-13, 0, 13)]
+    o.box(-4, f + 1, zb, 4, f + 9, zb + 1, "air"); o.box(-5, f + 1, zb + 1, -5, f + 10, zb + 1, "polished_deepslate"); o.box(5, f + 1, zb + 1, 5, f + 10, zb + 1, "polished_deepslate"); o.box(-5, f + 10, zb + 1, 5, f + 10, zb + 1, "polished_deepslate")
+    o.box(-5, f + 1, za - 3, 5, f + 13, za, "air"); o.box(-6, f + 1, -123, -6, f + 14, -123, "polished_deepslate"); o.box(6, f + 1, -123, 6, f + 14, -123, "polished_deepslate"); o.box(-6, f + 14, -123, 6, f + 14, -123, "polished_deepslate")
+    for i in range(4): o.box(-9, f - i, zb + 2 + i, 9, f - i, zb + 2 + i, "tuff_brick_stairs[facing=north]"); o.box(-9, G - 2, zb + 2 + i, 9, f - i - 1, zb + 2 + i, "deepslate_bricks"); o.box(-9, f - i + 1, zb + 2 + i, 9, f + 4, zb + 2 + i, "air"); [o.box(x, G - 2, zb + 2 + i, x, f + 1, zb + 2 + i, "polished_deepslate") for x in (-10, 10)]
+    # 헬의 자리: 북쪽 반은 희고 남쪽 반은 검다
+    o.box(12, f + 1, -118, 20, f + 1, -108, "polished_deepslate"); o.box(11, f + 1, -117, 11, f + 1, -109, "polished_deepslate_stairs[facing=east]")
+    o.box(17, f + 2, -115, 19, f + 9, -113, "calcite"); o.box(17, f + 2, -112, 19, f + 9, -111, "polished_blackstone"); o.box(15, f + 2, -115, 16, f + 2, -113, "calcite"); o.box(15, f + 2, -112, 16, f + 2, -111, "polished_blackstone"); o.box(15, f + 3, -116, 17, f + 3, -116, "calcite"); o.box(15, f + 3, -110, 17, f + 3, -110, "polished_blackstone"); o.box(15, f + 2, -116, 17, f + 2, -116, "calcite"); o.box(15, f + 2, -110, 17, f + 2, -110, "polished_blackstone")
+    o.box(18, f + 10, -114, 19, f + 12, -113, "calcite"); o.box(18, f + 10, -112, 19, f + 12, -111, "polished_blackstone"); o.point("hel", 13, f + 2, -113, 90)
+    for i, z in enumerate((-119, -113, -107)): bl.stall(("cyan", "white", "gray")[i], "light_gray", "dark_oak").place(w, -16 + o.ox, f, z + o.oz, 3)
+    o.set(-20, f + 1, -122, "ender_chest[facing=east]"); o.point("foyer", 0, f + 1, -110)
+
+
+def garm(w, o):
+    """그니파헬리르. 71x63칸. 말뚝 여섯에 사슬이 세로로 내려오고, 뼈는 네 모서리에만 있다."""
+    x, z = o.p(*GARM); y = GY; X, Z = w.X, w.Z; E = lambda a, c: room_edge("garm", a, c, 6, .10, 5)
+    m = arena(w, x, y, z, E, "tuff", 10, 4, "andesite"); e = E(X - x, Z - z); hollow(w, m, np.full(e.shape, y, np.float32), y + 8 + 13 * np.sqrt(np.clip(1 - e ** 2, 0, 1)))
+    w.paint(rim(m, 3), "deepslate"); w.paint(m & (np.abs(w.dist(x, z) - 20.5) < .6), "polished_deepslate")
+    o.box(-99, y + 1, -62, -91, y + 7, -50, "air"); o.box(-98, y + 8, -62, -92, y + 9, -50, "air"); o.box(-99, y - 2, -62, -91, y, -52, "tuff")
+    f = next(q for q in range(-44, -64, -1) if o.g(-104, q) > y + 9)      # 입: 앞으로 튀어나온 바위 이빨
+    o.shape(-106, y + 1, f - 14, -84, y + 16, f + 6, lambda a, b, c: ((a + 95) / 9) ** 2 + ((b - y) / (14 - (f - c) * .35)) ** 2 < 1, "air")
+    for a, h in ((-104, 9), (-101, 6), (-98, 4), (-92, 4), (-89, 6), (-86, 9)): o.tube([(a, y + 17, f - 1, 2.2), (a + .3, y + 16 - h * .7, f, .5)], 1.4, "deepslate")
+    for sg in (-1, 1): fire(o, -95 + sg * 11, y, f + 4, 3)
+    g = bl.rng(8)
+    for i, (a, c) in enumerate(ROOMS["garm"]["stake"]):
+        w.box(x + a - 1, y + 1, z + c - 1, x + a + 1, y + 1, z + c + 1, "polished_deepslate"); w.box(x + a, y + 2, z + c, x + a, y + 4, z + c, WOOD); w.set(x + a, y + 5, z + c, "gold_block"); q = y + 6
+        while w.get(x + a, q, z + c) == "air" and q < y + 34: w.set(x + a, q, z + c, "iron_chain"); q += 1
+        d = 1 if a > 0 else -1; [w.set(x + a + d * k, y + 4, z + c, "iron_chain[axis=x]") for k in range(1, 12) if w.get(x + a + d * k, y + 4, z + c) == "air"]      # 바닥 밖에서 꺾여 벽으로 들어간다
+    for a, c in ROOMS["garm"]["shade"]:
+        for k in range(4): t = g.random() * 6.3; no.rib(w, x + a + 2 * math.cos(t) * (k > 1), y, z + c + 2 * math.sin(t), 4, *((-1 if a > 0 else 1), 0), block="bone_block") if k < 2 else w.set(round(x + a + 3 * math.cos(t)), y + 1, round(z + c + 3 * math.sin(t)), "bone_block[axis=x]")
+        w.cyl(x + a, z + c, 3, y, y, "deepslate")
+    for i in range(70):         # 벽을 두른 밝은 종유석과 석순
+        t = i * 2 * math.pi / 70; q = next((k for k in np.arange(14, 46, .5) if w.get(round(x + k * math.cos(t)), y + 5, round(z + k * math.sin(t))) != "air"), 40); px, pz = x + (q - .3) * math.cos(t), z + (q - .3) * math.sin(t)
+        if abs(px - x) < 10 and pz > z: continue
+        h = g.uniform(4, 9); w.tube([(px, y + 15, pz, 1.8), (px, y + 15 - h, pz, .4)], 1, "tuff", only="air")
+        if i % 3 == 0: w.tube([(px, y - 1, pz, 1.6), (px, y + h * .6, pz, .4)], 1, "tuff", only="air")
+        if i % 9 == 4: a, b = round(x + (q - 2) * math.cos(t)), round(z + (q - 2) * math.sin(t)); w.set(a, y + 1, b, "polished_deepslate"); w.set(a, y + 2, b, "soul_campfire")
+    bl.glow(w, x - 34, y + 7, z - 30, x + 34, z + 30, 9, 10); mark(w, x, y, z, "garm", "garm"); o.point("gnipahellir", -95, y + 1, -61)
+
+
+def naglfar(w, o):
+    """강가에 누운 손톱배 나글파르의 선체. 짓다 만 늑재가 드러났다. 곁에 청록 불 제단 하나."""
+    s = bl.ship(47, 13, "pale_oak", mast=0, shields=False); q = Struct(); g = bl.rng(7)
+    for (a, b, c), v in s.d.items():
+        if v == "spruce_planks": v = "stripped_pale_oak_wood"
+        if a > 1 and b > 0 and c % 4 and c > -14 and abs(c) < 18: continue       # 물 쪽은 늑재만
+        q.set(a, b, c, v)
+    x, z = 62, -16; X, Z = o.X, o.Z; y = 66; m = np.hypot((X - x) / 1.7, Z - z) < 17
+    j, i = np.nonzero(m)
+    for a, b in zip(i - w.half, j - w.half):
+        h = int(np.clip(w.g(a, b), y - 3, y + 1)) if w.g(a, b) > W else w.g(a, b)
+        if h < w.g(a, b): w.box(a, h + 1, b, a, w.g(a, b) + 1, b, "air"); w.set(a, h, b, "gravel"); w.H[b + w.half, a + w.half] = h
+    q.place(w, x + o.ox, y + 1, z + o.oz, 1)
+    for i in range(-3, 4): o.line((x + i * 5, y - 4, z + 7), (x + i * 5, y + 3, z + 6), WOOD)
+    ax, az = 38, 0; ay = o.g(ax, az); altar(w, ax + o.ox, ay, az + o.oz, "tuff_bricks", "polished_deepslate", "tuff_brick_stairs", "soul_campfire"); o.point("naglfar", ax, ay + 1, az + 4)
+
+
+def landing(w, o):
+    """히든: 강 하류의 배터. 모래톱에 빈 배 한 척. 발자국은 물가에서 끝난다."""
+    X, Z = o.X, o.Z; x, z = HIDE; m = (np.hypot((X - x) / 1.7, Z - z) + w.noise(18, 3, 3) * 2 < 19) & (w.H >= W); w.paint(m, "sand"); w.paint(m & (w.H < W + 1), "gravel")
+    s = bl.ship(17, 5, "dark_oak", mast=0, shields=False); y = o.g(x + 4, z - 6); s.place(w, x + 4 + o.ox, y + 1, z - 7 + o.oz, 1); o.set(x + 4, y + 3, z - 7, "soul_lantern")
+    pts = [(x - 14, z + 9), (x - 8, z + 6), (x - 2, z + 4), (x + 5, z + 2), (x + 13, z - 1), (x + 18, z - 5), (x + 21, z - 10)]; c = curve(pts, 3)
+    for i, a in enumerate(c):
+        for k in range(3):      # 여러 사람의 발자국
+            px, pz = round(a[0] + (k - 1) * 1.6 + i % 2), round(a[1] + (k - 1) * 1.4); g = o.g(px, pz)
+            if g > W and o.get(px, g, pz) == "sand": o.set(px, g, pz, "soul_sand" if k != 1 else "light_gray_concrete_powder")
+    for a, c_ in ((-10, 12), (12, 8)): y = o.g(x + a, z + c_); o.box(x + a, y + 1, z + c_, x + a, y + 4, z + c_, WOOD); o.set(x + a, y + 5, z + c_, "soul_lantern")
+    o.point("last_landing", x, o.g(x, z + 3) + 1, z + 3)
+
+
+def dress(w, o, p, road, rv, s0):
+    X, Z = o.X, o.Z; s = slope(w.H); edge = np.maximum(np.abs(w.X), np.abs(w.Z)) < 370
+    near = np.minimum.reduce([road, rv - 14, np.maximum(np.abs(X) - 82, np.abs(Z + 226) - 112), np.maximum(np.abs(X) - 38, np.abs(Z + 82) - 28), o.dist(0, 0) - 22, np.maximum(np.abs(X) - 14, np.abs(Z + 38) - 24), np.hypot((X - 62) / 1.7, Z + 16) - 20, np.hypot((X - HIDE[0]) / 1.7, Z - HIDE[1]) - 20, o.dist(38, 0) - 6, np.maximum(np.abs(X - GARM[0]) - 14, np.abs(Z + 50) - 12)])
+    ok = (near > 3) & (s < 1.2) & edge & (w.H > W + 1)
+    bl.sprinkle(w, [bl.dead_tree(i, 10 + i % 4 * 3, "dark_oak_wood", i % 2 == 0) for i in range(8)], w.scatter(ok & (w.H < 130) & (o.dist(6, -14) > 44) & (np.maximum(np.abs(X - GARM[0]), np.abs(Z + 46)) > 26) & (o.dist(-60, -48) > 16), 19, 1), 1)
+    bl.sprinkle(w, [bl.rock(i, 1.8 + i % 3, "andesite") for i in range(5)], w.scatter(ok & (w.H < 100), 26, 2), 2, sink=1)
+    for x, z in w.scatter(ok & (w.H < 112), 46, 3): y = w.g(x, z); w.box(x - 1, y - 2, z - 1, x + 1, y + 1, z + 1, "tuff_bricks"); w.set(x, y + 2, z, "soul_campfire")
+    for x, z in w.scatter((rv < 16) & (w.H > W + 1) & (np.abs(X) > 16) & edge & (np.hypot(X - HIDE[0], Z - HIDE[1]) > 40) & (np.hypot((X - 62) / 1.7, Z + 16) > 20), 14, 4): y = w.g(x, z); w.box(x - 1, y - 2, z - 1, x + 1, y + 1, z + 1, "tuff_bricks"); w.set(x, y + 2, z, "soul_campfire")
+    lamp = Struct(); lamp.box(0, 0, 0, 0, 2, 0, "polished_deepslate_wall"); lamp.set(0, 3, 0, "soul_lantern")
+    c = curve([o.p(*q) for q in [(-20, -61), (-44, -52), (-68, -42), (-84, -42)]]); lamps(w, c, lamp, 16, 4.4); c = curve([o.p(*q) for q in [(20, 7), (34, 8), (70, 0), (104, 12), (140, 32)]]); lamps(w, c, lamp, 34, 4)
+    for a in (-1, 1): [o.place(lamp, a * 14, o.g(a * 14, z), z) for z in (-101,)]
+    # 붉은 풀: 무리를 지어 난다
+    w.rescan(); n = w.noise(9, 2, 41); m = (near > 1.5) & (w.H > W + 1) & (s < 1.6) & (n > .34) & (w.H < 130); r = np.random.default_rng(4).random(m.shape) < .55; w.paint(m & r, "soul_soil", ["tuff", "andesite"]); w.grow(m & r, 1.0, "crimson_roots", ["soul_soil"])
 
 
 SHOTS = [
-    ("01_bridge", (62, 104, 330), (0, 76, 240), {}), ("02_gate", (-30, 104, 226), (4, 96, 130), {}), ("03_palace", (74, 118, 128), (-6, 116, 20), {}), ("04_foyer", (-20, 84, 12), (36, 80, 25), {"gain": 1.4, "biome": "helheim_palace"}),
-    ("05_first", (8, 84, -6), (-10, 84, -110), {"gain": 1.4, "biome": "helheim_palace"}), ("06_stairs", (0, 88, -180), (0, 88, -235), {"gain": 1.5, "biome": "helheim_palace"}), ("07_second", (0, 114, -10), (-26, 106, -90), {"gain": 1.5, "biome": "helheim_hunger"}),
-    ("08_garm", (-122, 82, 178), (-160, 78, 172), {"gain": 1.6, "biome": "helheim_cave"}), ("09_high", (160, 190, 250), (0, 100, 0), {"fog": 1 / 900}), ("10_side", (80, 86, -28), (104, 78, -60), {"gain": 1.6, "biome": "helheim_palace"}),
+    ("00_bird", (120, 210, 260), (10, 60, 60), {}), ("01_bridge", (62, 96, 196), (18, 78, 106), {}), ("02_gate", (64, 100, 142), (28, 90, 84), {}), ("03_palace", (110, 150, 100), (30, 100, -40), {}),
+    ("04_foyer", (22, 82, 66), (44, 80, 56), {"biome": "helheim_palace", "gain": 1.3}), ("05_hall", (30, 84, 40), (18, 82, -40), {"biome": "helheim_palace", "gain": 1.3}), ("06_stairs", (30, 88, -12), (42, 84, -50), {"biome": "helheim_palace", "gain": 1.3}), ("07_dining", (30, 98, -60), (24, 100, -150), {"biome": "helheim_hunger", "gain": 1.3}),
+    ("08_table", (-14, 96, -70), (-36, 90, -120), {"biome": "helheim_hunger", "gain": 1.3}), ("09_garmgate", (-44, 86, 146), (-65, 80, 106), {}), ("10_garm", (-65, 84, 106), (-65, 78, 70), {"biome": "helheim_cave", "gain": 1.4}), ("11_naglfar", (62, 86, 190), (96, 68, 152), {}), ("12_landing", (190, 78, 212), (212, 64, 184), {}), ("13_river", (-90, 110, 210), (20, 74, 110), {}),
 ]
-MAP = {}
