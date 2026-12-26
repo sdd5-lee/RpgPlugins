@@ -14,6 +14,7 @@ import org.rpg.rpgQuest.RpgQuest;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Names;
 import org.rpg.rpgQuest.content.Quest;
+import org.rpg.rpgQuest.content.Spot;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -156,15 +157,34 @@ public final class Editor {
     /** 서 있는 곳에 NPC를 세운다. 없는 인물이면 만들고, 이름을 다시 고칠 수 있게 창도 연다. */
     public void standNpc(Player player, String name) {
         guard(player, () -> {
-            String id = content.npcs().ids().stream().filter(each -> each.equals(name) || content.names().npc(each).equals(name)).findFirst().orElse(null);
+            String id = findNpc(name);
             boolean made = id == null;
-            if (made) {
-                id = Content.newId(content.npcs(), name, kinds.npcs().fallbackId(), true);
-                content.add(content.npcs(), id, section -> section.set("name", name));
-            }
+            if (made) id = addNpc(name);
             NpcStand.place(player, content.npcs().get(id));
             if (made) open(player, kinds.npcs(), id, null);
         });
+    }
+
+    /** 서 있는 곳을 그 인물이 유저를 보내 줄 곳으로 정한다. 없는 인물이면 만든다. 도착할 곳을 먼저 정하고 NPC를 나중에 세워도 된다. */
+    public void setWarp(Player player, String name) {
+        guard(player, () -> {
+            String found = findNpc(name);
+            String id = found == null ? addNpc(name) : found;
+            content.edit(content.npcs(), id, section -> Spot.write(section, "warp", player.getLocation(), 1));
+            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), id) + "§a와(과) 대화하면 이곳으로 옵니다: §f" + content.npcs().get(id).warp().describe());
+            if (found == null) player.sendMessage("§7새로 만든 인물입니다. NPC를 둘 곳에 서서 §e/퀘스트관리 인물 " + Names.plain(name) + "§7을(를) 써 주세요.");
+        });
+    }
+
+    /** 항목 이름이나 보이는 이름으로 찾는다. 없으면 null. */
+    private String findNpc(String name) {
+        return content.npcs().ids().stream().filter(id -> id.equals(name) || label(kinds.npcs(), id).equals(Names.plain(name))).findFirst().orElse(null);
+    }
+
+    private String addNpc(String name) {
+        String id = Content.newId(content.npcs(), name, kinds.npcs().fallbackId(), true);
+        content.add(content.npcs(), id, section -> section.set("name", name));
+        return id;
     }
 
     /**

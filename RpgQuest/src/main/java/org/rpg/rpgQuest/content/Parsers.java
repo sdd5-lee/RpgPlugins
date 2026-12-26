@@ -59,7 +59,8 @@ final class Parsers {
             talks.add(new Npc.Talk(Yaml.conditions(core, talk.getList("conditions")), Yaml.lines(talk, "lines"), Yaml.rewards(core, actions)));
         }
         List<?> visible = section.getList("visible");
-        return new Npc(id, Yaml.text(section, "name"), List.copyOf(talks), visible == null || visible.isEmpty() ? null : core.parseConditions(visible));
+        return new Npc(id, Yaml.text(section, "name"), List.copyOf(talks), visible == null || visible.isEmpty() ? null : core.parseConditions(visible),
+                Spot.read(section, "warp", 1));
     }
 
     private static void requireRepeatable(Object action) {

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /** RpgCore의 {@link Fields}에 없는 칸. */
 final class Buttons {
@@ -82,14 +83,23 @@ final class Buttons {
 
     /** 서 있는 곳으로 정하는 위치. */
     static Field spot(String path, String name, double radius, String... help) {
-        return of(Material.LODESTONE, "§b" + name, now -> {
+        return spot(Material.LODESTONE, path, name, radius, "§c아직 정하지 않았습니다", now -> true, help);
+    }
+
+    /** 정하지 않아도 되는 위치. 정했을 때만 목록에 나온다. */
+    static Field optionalSpot(Material icon, String path, String name, String... help) {
+        return spot(icon, path, name, 1, "§8없음", now -> now.contains(path), help);
+    }
+
+    private static Field spot(Material icon, String path, String name, double radius, String none, Predicate<ConfigurationSection> listed, String... help) {
+        return of(icon, "§b" + name, now -> {
             List<String> lore = new ArrayList<>();
             for (String line : help) lore.add("§7" + line);
-            lore.add(describe(now, path));
+            lore.add(describe(now, path, none));
             lore.add("§e클릭: 지금 서 있는 곳으로 정하기");
             lore.add("§8오른쪽 클릭: 그곳으로 가기 · Q: 지우기");
             return lore;
-        }, now -> "§7" + name + ": " + describe(now, path), (menu, player, click) -> {
+        }, now -> listed.test(now) ? "§7" + name + ": " + describe(now, path, none) : null, (menu, player, click) -> {
             if (isDrop(click)) {
                 menu.change(player, section -> section.set(path, null));
             } else if (click.isRightClick()) {
@@ -105,10 +115,10 @@ final class Buttons {
         });
     }
 
-    private static String describe(ConfigurationSection now, String path) {
+    private static String describe(ConfigurationSection now, String path, String none) {
         try {
             Spot spot = Spot.read(now, path, 1);
-            return spot == null ? "§c아직 정하지 않았습니다" : "§f" + spot.describe();
+            return spot == null ? none : "§f" + spot.describe();
         } catch (IllegalArgumentException e) {
             return "§c" + e.getMessage();
         }

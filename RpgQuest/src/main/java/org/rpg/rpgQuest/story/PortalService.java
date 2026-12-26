@@ -5,12 +5,13 @@ import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Portal;
 import org.rpg.rpgQuest.content.RpgWorld;
+import org.rpg.rpgQuest.content.Spot;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** 포털에 들어온 유저를 다른 세계로 보낸다. */
+/** 포털에 들어온 유저를 다른 세계로, 인물과 대화한 유저를 그 인물이 정한 곳으로 보낸다. */
 public final class PortalService {
 
     private final RpgCoreApi core;
@@ -35,6 +36,13 @@ public final class PortalService {
         String problem = story.travel(player, world);
         if (problem != null) core.sendNotice(player, "§c[세계] " + problem);
         else remember(player, at(player)); // 도착한 자리가 다른 포털 안이면 바로 되돌아가지 않게 한다
+    }
+
+    /** 갈 수 없으면 이유를 알린다. */
+    public void warp(Player player, Spot spot) {
+        String problem = story.warp(player, spot);
+        if (problem != null) core.sendNotice(player, "§c[이동] " + problem);
+        else remember(player, at(player)); // 도착한 자리가 포털 안이어도 바로 또 움직이지 않게 한다
     }
 
     /** 접속한 자리가 포털 안이어도 바로 움직이지 않게 한다. */
