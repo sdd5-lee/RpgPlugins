@@ -31,7 +31,7 @@ final class Pool {
         int every = Looks.Phase.POOL.every();
         if (time++ % every == 0) fight.looks().play(fight.entity(), move.look(), Looks.Phase.POOL, zone.area().withTicks(every));
         if (time % SECOND == 0) {
-            for (Player player : fight.run().standing()) {
+            for (Player player : fight.arena().standing()) {
                 if (!zone.contains(player.getLocation())) continue;
                 fight.hurt(player, strike.pool().percent(), strike.kind(), move.name(), false);
                 fight.apply(strike.effect(), player);

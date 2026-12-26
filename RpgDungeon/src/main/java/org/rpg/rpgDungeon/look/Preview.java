@@ -1,12 +1,10 @@
 package org.rpg.rpgDungeon.look;
 
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.util.RayTraceResult;
-import org.bukkit.util.Vector;
+import org.rpg.rpgDungeon.boss.Ground;
 import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Boss;
 import org.rpg.rpgDungeon.content.Move;
@@ -25,7 +23,6 @@ public final class Preview {
     private static final double DISTANCE = 9;
     /** 유저를 노리는 공격을 보여 줄 자리까지의 거리. */
     private static final double TARGET_DISTANCE = 5;
-    private static final double DEPTH = 30;
     private static final double BODY = 2.5;
     private static final int WARN_TICKS = 30;
     private static final int REPEATS = 5;
@@ -49,7 +46,7 @@ public final class Preview {
         this.looks = new Looks(services.mobs());
         this.look = look;
         this.player = player;
-        this.stage = floor(player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(DISTANCE)));
+        this.stage = Ground.below(player.getLocation().add(player.getLocation().getDirection().setY(0).normalize().multiply(DISTANCE)));
         // 옆모습이 보이게 세운다
         stage.setYaw(player.getLocation().getYaw() + 90);
         stage.setPitch(0);
@@ -65,13 +62,6 @@ public final class Preview {
     // ==========================================
     // 세우기
     // ==========================================
-
-    /** 날면서 내려다볼 때도 땅에 세운다. */
-    private static Location floor(Location place) {
-        RayTraceResult ground = place.getWorld().rayTraceBlocks(place, new Vector(0, -1, 0), DEPTH, FluidCollisionMode.NEVER, true);
-        if (ground != null) place.setY(ground.getHitPosition().getY());
-        return place;
-    }
 
     /** 이 이펙트를 쓰는 보스. 없으면 null. */
     private Boss user() {

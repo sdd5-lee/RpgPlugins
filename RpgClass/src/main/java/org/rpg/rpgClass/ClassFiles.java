@@ -129,7 +129,7 @@ final class ClassFiles {
                 Fields.text("weapon-name", "무기 글자", "-", "화면에만 보입니다."),
                 Fields.choices("weapon-types", "쓸 수 있는 RPG 무기", () -> items == null ? Map.of() : items.getWeaponTypes()),
                 Fields.materials("vanilla-weapons", "쓸 수 있는 바닐라 무기", "*_SWORD처럼 적으면 끝이 같은 것을 모두 씁니다."),
-                Fields.rewards("first-rewards", "처음 골랐을 때의 보상", "유저마다 한 번만 줍니다.", "RPG 무기는 없어지면 /직업무기로 다시 받고,", "그 대신 팔거나 버릴 수 없습니다."));
+                Fields.rewards("first-rewards", "처음 골랐을 때의 보상", "유저마다 한 번만 줍니다.", "RPG 무기는 직업무기 얻기권으로 다시 받고,", "팔거나 버릴 수 없으며 직업을 바꾸면 사라집니다."));
         return new SectionType("직업", (id, now) -> {
             Material icon = Material.matchMaterial(now.getString("icon", ""));
             List<String> titles = now.getStringList("titles");

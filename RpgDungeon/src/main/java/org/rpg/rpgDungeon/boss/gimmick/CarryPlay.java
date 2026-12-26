@@ -78,9 +78,9 @@ final class CarryPlay extends GimmickPlay {
     @Override
     public void begin() {
         Material block = gimmick.block() != null ? gimmick.block() : Material.MAGMA_BLOCK;
-        for (Location spot : Ground.spots(run, gimmick.spots(), seats(), gimmick.distance())) loads.add(new Load(spot, block));
+        for (Location spot : Ground.spots(arena, gimmick.spots(), seats(), gimmick.distance())) loads.add(new Load(spot, block));
         total = loads.size();
-        List<Location> goals = run.spots(gimmick.to());
+        List<Location> goals = arena.spots(gimmick.to());
         goal = goals.isEmpty() ? null : goals.getFirst();
         mark = mark(goal());
     }
@@ -104,7 +104,7 @@ final class CarryPlay extends GimmickPlay {
     public boolean touch(Player player, Entity entity) {
         Load load = loads.stream().filter(one -> one.carrier == null && one.box.equals(entity)).findFirst().orElse(null);
         if (load == null) return false;
-        load.carrier = run.member(player);
+        load.carrier = arena.member(player);
         load.carrier.setCarrying(true);
         player.playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_LEATHER, 1, 0.8f);
         return true;
@@ -119,9 +119,9 @@ final class CarryPlay extends GimmickPlay {
     private void carry(Load load) {
         Member carrier = load.carrier;
         Player player = carrier.player();
-        if (!carrier.standing() || run.member(carrier.id()) == null) {
+        if (!carrier.standing() || arena.member(carrier.id()) == null) {
             drop(load);
-            load.move(Ground.findOr(run, load.look.getLocation(), run.center()));
+            load.move(Ground.findOr(arena, load.look.getLocation(), arena.center()));
             return;
         }
         load.move(player.getLocation().add(0, HAND_HEIGHT, 0));

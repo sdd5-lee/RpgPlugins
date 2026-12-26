@@ -13,6 +13,8 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDamageEvent.DamageModifier;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.rpg.rpgDungeon.run.Arena;
+import org.rpg.rpgDungeon.run.Arenas;
 import org.rpg.rpgDungeon.run.Member;
 import org.rpg.rpgDungeon.run.Run;
 import org.rpg.rpgDungeon.run.Runs;
@@ -23,26 +25,28 @@ import org.rpg.rpgStat.api.RpgHealEvent;
 import java.util.Set;
 
 /**
- * 던전에서의 피해. RpgStat이 HIGHEST에서 수치를 정하고, 여기서는 그 바로 뒤에 체력 막기와 쓰러짐을 본다.
+ * 던전과 소환한 보스의 피해. RpgStat이 HIGHEST에서 수치를 정하고, 여기서는 그 바로 뒤에 체력 막기와 쓰러짐을 본다.
  * RpgStat에 의존하므로 같은 순위에서도 늘 나중에 불린다.
  */
 @SuppressWarnings("deprecation") // RpgStat이 정한 피해를 바꾸는 다른 방법이 없어 DamageModifier를 쓴다
 public final class BattleListener implements Listener {
 
-    /** 던전의 몬스터에게 들어가지 않는 피해. 벽이나 물로 쉽게 잡는 것을 막는다. */
+    /** 보스와 부하에게 들어가지 않는 피해. 벽이나 물로 쉽게 잡는 것을 막는다. */
     private static final Set<DamageCause> ENVIRONMENT = Set.of(DamageCause.FALL, DamageCause.SUFFOCATION, DamageCause.DROWNING, DamageCause.FIRE,
             DamageCause.FIRE_TICK, DamageCause.LAVA, DamageCause.HOT_FLOOR, DamageCause.CAMPFIRE, DamageCause.CONTACT, DamageCause.FREEZE,
             DamageCause.CRAMMING, DamageCause.LIGHTNING, DamageCause.FLY_INTO_WALL, DamageCause.VOID, DamageCause.DRYOUT);
 
+    private final Arenas arenas;
     private final Runs runs;
 
-    public BattleListener(Runs runs) {
-        this.runs = runs;
+    public BattleListener(Arenas arenas) {
+        this.arenas = arenas;
+        this.runs = arenas.runs();
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onEnvironment(EntityDamageEvent event) {
-        if (ENVIRONMENT.contains(event.getCause()) && !(event.getEntity() instanceof Player) && runs.ofMob(event.getEntity()) != null) event.setCancelled(true);
+        if (ENVIRONMENT.contains(event.getCause()) && !(event.getEntity() instanceof Player) && arenas.ofMob(event.getEntity()) != null) event.setCancelled(true);
     }
 
     // ==========================================
@@ -51,21 +55,21 @@ public final class BattleListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onRpgDamage(RpgDamageEvent event) {
+        Arena arena = arenas.ofMob(event.getVictim());
         if (event.getAttacker() instanceof Player player) {
-            Run run = runs.of(player);
-            if (run != null && !run.member(player).canAct()) {
+            // 소환한 보스를 보스가 갈 수 없는 먼 곳에서 잡지 못하게 한다
+            if (!arenas.canAct(player) || arena != null && !arena.contains(player.getLocation())) {
                 event.setCancelled(true);
                 return;
             }
         } else if (event.isBasicAttack()) {
-            Run run = runs.ofMob(event.getAttacker());
-            if (run != null && run.stage() != null && run.stage().blocksBasicAttack(event.getAttacker())) {
+            Arena home = arenas.ofMob(event.getAttacker());
+            if (home != null && home.stage() != null && home.stage().blocksBasicAttack(event.getAttacker())) {
                 event.setCancelled(true);
                 return;
             }
         }
-        Run run = runs.ofMob(event.getVictim());
-        if (run != null && run.stage() != null) event.setMultiplier(event.getMultiplier() * run.stage().damageTaken(event.getVictim()));
+        if (arena != null && arena.stage() != null) event.setMultiplier(event.getMultiplier() * arena.stage().damageTaken(event.getVictim()));
     }
 
     // ==========================================
@@ -109,10 +113,10 @@ public final class BattleListener implements Listener {
 
     /** 기믹을 할 때까지 보스의 체력이 정한 선 아래로 내려가지 않는다. */
     private void limit(EntityDamageEvent event, LivingEntity victim) {
-        Run run = runs.ofMob(victim);
-        if (run == null || run.stage() == null) return;
+        Arena arena = arenas.ofMob(victim);
+        if (arena == null || arena.stage() == null) return;
         double damage = event.getFinalDamage();
-        double allowed = run.stage().limitDamage(victim, damage);
+        double allowed = arena.stage().limitDamage(victim, damage);
         if (allowed >= damage) return;
         if (allowed <= 0) {
             event.setCancelled(true);
@@ -168,10 +172,10 @@ public final class BattleListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
-        Run run = runs.ofMob(event.getEntity());
-        if (run == null) return;
+        Arena arena = arenas.ofMob(event.getEntity());
+        if (arena == null) return;
         event.getDrops().clear();
         event.setDroppedExp(0);
-        run.died(event.getEntity());
+        arena.died(event.getEntity());
     }
 }

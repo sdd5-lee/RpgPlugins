@@ -29,11 +29,11 @@ final class RescuePlay extends GimmickPlay {
 
     @Override
     public void begin() {
-        List<Player> players = new ArrayList<>(run.standing());
+        List<Player> players = new ArrayList<>(arena.standing());
         Collections.shuffle(players);
         int count = Math.clamp(players.size() / gimmick.per(), 1, players.size() - 1);
         for (Player player : players.subList(0, count)) {
-            Member member = run.member(player);
+            Member member = arena.member(player);
             member.setHeld(true);
             captives.put(member, 0);
             marks.put(member, mark(Zone.circle(player.getLocation(), gimmick.range())));
@@ -49,12 +49,12 @@ final class RescuePlay extends GimmickPlay {
     @Override
     protected Result play() {
         for (Member captive : List.copyOf(captives.keySet())) {
-            if (!captive.standing() || run.member(captive.id()) == null) {
+            if (!captive.standing() || arena.member(captive.id()) == null) {
                 release(captive); // 접속을 끊었거나 쓰러졌다
                 continue;
             }
             Player player = captive.player();
-            Player helper = run.standing().stream().filter(other -> other.isSneaking() && run.member(other).canMove()
+            Player helper = arena.standing().stream().filter(other -> other.isSneaking() && arena.member(other).canMove()
                     && other.getLocation().distanceSquared(player.getLocation()) <= gimmick.range() * gimmick.range()).findFirst().orElse(null);
             int progress = helper == null ? Math.max(0, captives.get(captive) - 1) : captives.get(captive) + 1;
             captives.put(captive, progress);
@@ -62,7 +62,7 @@ final class RescuePlay extends GimmickPlay {
             if (progress >= gimmick.hold()) {
                 release(captive);
                 player.playSound(player.getLocation(), Sound.BLOCK_CHAIN_BREAK, 1, 1);
-                run.broadcast("§a" + captive.name() + "님이 풀려났습니다.");
+                arena.broadcast("§a" + captive.name() + "님이 풀려났습니다.");
             }
         }
         return captives.isEmpty() ? Result.DONE : Result.GOING;

@@ -64,7 +64,9 @@ public final class RpgStat extends JavaPlugin {
         VanillaEquipment equipment = new VanillaEquipment(service);
         PlayerListener playerListener = new PlayerListener(this, service, store, equipment);
         getServer().getPluginManager().registerEvents(playerListener, this);
-        getServer().getPluginManager().registerEvents(new DamageListener(this, service, equipment), this);
+        DamageListener damageListener = new DamageListener(this, service, equipment);
+        getServer().getPluginManager().registerEvents(damageListener, this);
+        damageListener.trackSwings();
         getServer().getPluginManager().registerEvents(gui, this);
         getServer().getPluginManager().registerEvents(new BossRuleListener(service), this);
 

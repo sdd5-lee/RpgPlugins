@@ -20,7 +20,7 @@ final class StandPlay extends GimmickPlay {
 
     @Override
     public void begin() {
-        spots = Ground.spots(run, gimmick.spots(), seats(), gimmick.distance()).stream().map(spot -> mark(Zone.circle(spot, gimmick.range()))).toList();
+        spots = Ground.spots(arena, gimmick.spots(), seats(), gimmick.distance()).stream().map(spot -> mark(Zone.circle(spot, gimmick.range()))).toList();
     }
 
     @Override
@@ -29,7 +29,7 @@ final class StandPlay extends GimmickPlay {
     }
 
     private boolean isFilled(Zone zone) {
-        return run.standing().stream().filter(player -> zone.contains(player.getLocation())).count() >= perSeat();
+        return arena.standing().stream().filter(player -> zone.contains(player.getLocation())).count() >= perSeat();
     }
 
     private int filled() {

@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 import org.rpg.rpgClass.core.ClassDefinition;
 import org.rpg.rpgClass.core.ClassService;
 import org.rpg.rpgClass.core.StageRule;
-import org.rpg.rpgClass.item.ChangeTicket;
+import org.rpg.rpgClass.item.Ticket;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -19,7 +19,7 @@ import java.util.stream.Stream;
 /** /직업관리 */
 public final class ClassAdminCommand implements TabExecutor {
 
-    private static final List<String> ACTIONS = List.of("정보", "직업", "단계", "변경권", "설정", "다시읽기");
+    private static final List<String> ACTIONS = List.of("정보", "직업", "단계", "변경권", "무기권", "설정", "다시읽기");
     private static final String NONE = "없음";
 
     private final ClassService service;
@@ -53,6 +53,8 @@ public final class ClassAdminCommand implements TabExecutor {
             return true;
         }
         Player player = args.length > 1 ? Bukkit.getPlayerExact(args[1]) : null;
+        // 운영자가 뽑아 들고 다니며 나눠 줄 수 있게, 이름을 적지 않으면 자기가 받는다
+        if (args.length == 1 && action.equals("무기권") && sender instanceof Player self) player = self;
         if (player == null || !service.isLoaded(player)) {
             sender.sendMessage("§c[직업] 접속 중인 유저를 적어 주세요.");
             return true;
@@ -62,7 +64,8 @@ public final class ClassAdminCommand implements TabExecutor {
             case "정보" -> info(player);
             case "직업" -> setClass(player, value);
             case "단계" -> setStage(player, value);
-            case "변경권" -> giveTicket(player, value);
+            case "변경권" -> giveTicket(player, Ticket.CHANGE, value);
+            case "무기권" -> giveTicket(player, Ticket.WEAPON, value);
             default -> throw new IllegalStateException(action);
         });
         return true;
@@ -74,6 +77,7 @@ public final class ClassAdminCommand implements TabExecutor {
         sender.sendMessage("§f/직업관리 직업 <유저> <직업, 없음> §7- 조건 없이 바꿉니다. 없음은 단계까지 지웁니다.");
         sender.sendMessage("§f/직업관리 단계 <유저> <단계> §7- 조건 없이 정합니다.");
         sender.sendMessage("§f/직업관리 변경권 <유저> [개수]");
+        sender.sendMessage("§f/직업관리 무기권 [유저] [개수] §7- 우클릭하면 직업 무기를 받는 이용권. 유저를 안 적으면 내가 받습니다.");
         sender.sendMessage("§f/직업관리 설정 §7- 직업, 전직 단계, 마을 구역을 고칩니다.");
         sender.sendMessage("§f/직업관리 다시읽기");
     }
@@ -104,11 +108,11 @@ public final class ClassAdminCommand implements TabExecutor {
         return problem != null ? problem : player.getName() + "의 단계: " + stage + "차 " + service.getTitle(player);
     }
 
-    private String giveTicket(Player player, String text) {
+    private String giveTicket(Player player, Ticket ticket, String text) {
         int amount = text.isEmpty() ? 1 : integer(text);
         if (amount < 1 || amount > 64) return "개수는 1부터 64까지입니다.";
-        service.core().giveItems(player, service.core().createItems(ChangeTicket.NAMESPACE + ":" + ChangeTicket.NAME, amount), "직업 변경권");
-        return player.getName() + "에게 직업 변경권 " + amount + "장을 주었습니다.";
+        service.core().giveItems(player, service.core().createItems(ticket.itemId(), amount), ticket.displayName());
+        return player.getName() + "에게 " + ticket.displayName() + " " + amount + "장을 주었습니다.";
     }
 
     /** 숫자가 아니면 -1. */

@@ -8,7 +8,7 @@ import org.rpg.rpgDungeon.run.Text;
 final class EndurePlay extends GimmickPlay {
 
     EndurePlay(BossFight fight, Gimmick gimmick) {
-        super(fight, gimmick, fight.run().settings().gimmicks().endureTime());
+        super(fight, gimmick, fight.arena().settings().gimmicks().endureTime());
     }
 
     @Override
@@ -36,7 +36,7 @@ final class EndurePlay extends GimmickPlay {
 
     @Override
     public String help() {
-        return "혼자 남았습니다. " + Text.time(run.settings().gimmicks().endureTime()) + " 동안 쓰러지지 말고 버티세요";
+        return "혼자 남았습니다. " + Text.time(arena.settings().gimmicks().endureTime()) + " 동안 쓰러지지 말고 버티세요";
     }
 
     @Override
