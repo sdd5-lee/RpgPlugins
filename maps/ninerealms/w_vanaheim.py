@@ -371,7 +371,7 @@ def dress(w, p, road, zone, far, coast):
 
 
 SHOTS = [
-    ("00_bird", (0, 250, 330), (-6, 60, 60), {"fog": 1 / 4000}), ("01_port", (-6, 92, 262), (0, 70, 176), {}), ("02_ruin", (-3, 88, 133), (0, 84, 90), {"biome": "vanaheim_ruin"}), ("03_goblin", (92, 92, 150), (130, 84, 100), {"biome": "vanaheim_goblin"}),
+    ("00_bird", (0, 250, 330), (-6, 60, 60), {"fog": 1 / 4000}), ("01_port", (-6, 92, 262), (0, 70, 176), {}), ("02_ruin", (-3, 88, 133), (0, 84, 90), {"biome": "vanaheim_ruin"}), ("03_goblin", (150, 118, 150), (132, 80, 96), {"biome": "vanaheim_goblin"}),
     ("04_gobking", (235, 112, 82), (235, 84, 30), {"biome": "vanaheim_goblin"}), ("05_colosseum", (58, 112, -50), (35, 92, -118), {"biome": "vanaheim_orc"}), ("06_arena", (35, 98, -100), (35, 98, -160), {"biome": "vanaheim_orc"}), ("07_troll", (-64, 74, 122), (-120, 64, 140), {"biome": "vanaheim_troll"}),
     ("08_trocave", (-196, 72, 116), (-240, 70, 96), {"biome": "vanaheim_troll", "gain": 1.3}), ("09_ogre", (-70, 124, 40), (-140, 96, -40), {"biome": "vanaheim_ogre"}), ("10_kitchen", (-205, 128, -78), (-205, 108, -130), {"biome": "vanaheim_ogre"}), ("11_tide", (122, 82, 296), (122, 66, 250), {}),
     ("12_wind", (124, 113, 4), (108, 106, -18), {}),

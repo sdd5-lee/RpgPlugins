@@ -132,7 +132,7 @@ def write_datapack(root):
         put(f"data/rpg/dimension/{name}.json", {"type": f"rpg:{name}", "generator": {"type": "minecraft:flat", "settings": {"biome": f"rpg:{name}", "layers": [], "structure_overrides": []}}})
 
 
-SMALL = ("alfheim", "nidavellir", "helheim", "asgard")      # 768칸. 나머지는 1024칸
+SMALL = tuple(n for n in LOOKS if n != "midgard")      # 768칸. 미드가르드만 1024칸
 RULES = dict(random_tick_speed=0, fire_spread_radius_around_player=0, max_snow_accumulation_height=0, spread_vines="false", mob_griefing="false", spawn_mobs="false", spawn_phantoms="false",
              spawn_patrols="false", spawn_wandering_traders="false", raids="false", respawn_radius=0, allow_entering_nether_using_portals="false")
 
