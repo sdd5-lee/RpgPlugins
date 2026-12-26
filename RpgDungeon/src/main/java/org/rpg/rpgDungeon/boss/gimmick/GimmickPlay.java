@@ -7,7 +7,7 @@ import org.rpg.rpgDungeon.boss.BossFight;
 import org.rpg.rpgDungeon.boss.Zone;
 import org.rpg.rpgDungeon.content.Gimmick;
 import org.rpg.rpgDungeon.look.SpotMark;
-import org.rpg.rpgDungeon.run.Run;
+import org.rpg.rpgDungeon.run.Arena;
 import org.rpg.rpgDungeon.run.Text;
 
 /** 진행 중인 기믹 하나. 예고하고, 제한 시간 안에 해내는지 본다. */
@@ -16,7 +16,7 @@ public abstract class GimmickPlay {
     public enum Result { GOING, DONE, FAILED }
 
     protected final BossFight fight;
-    protected final Run run;
+    protected final Arena arena;
     protected final Gimmick gimmick;
     private int warn;
     private int left;
@@ -24,7 +24,7 @@ public abstract class GimmickPlay {
 
     protected GimmickPlay(BossFight fight, Gimmick gimmick, int time) {
         this.fight = fight;
-        this.run = fight.run();
+        this.arena = fight.arena();
         this.gimmick = gimmick;
         this.warn = gimmick.warn();
         this.left = time;
@@ -32,7 +32,7 @@ public abstract class GimmickPlay {
     }
 
     public static GimmickPlay create(BossFight fight, Gimmick gimmick) {
-        if (fight.run().standing().size() <= 1) return endure(fight, gimmick);
+        if (fight.arena().standing().size() <= 1) return endure(fight, gimmick);
         return switch (gimmick.type()) {
             case STAND -> new StandPlay(fight, gimmick);
             case PRESS -> new PressPlay(fight, gimmick);
@@ -131,11 +131,11 @@ public abstract class GimmickPlay {
 
     /** 서 있는 사람 수로 정한 자리 수. */
     protected final int seats() {
-        return run.settings().gimmicks().seats(run.standing().size(), gimmick.each());
+        return arena.settings().gimmicks().seats(arena.standing().size(), gimmick.each());
     }
 
     /** 한 자리에 필요한 사람 수. 남은 사람이 모자라면 줄인다. */
     protected final int perSeat() {
-        return Math.min(gimmick.each(), Math.max(1, run.standing().size()));
+        return Math.min(gimmick.each(), Math.max(1, arena.standing().size()));
     }
 }

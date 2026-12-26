@@ -7,6 +7,8 @@ import org.rpg.rpgCore.api.ActionBar;
 public final class Text {
 
     public static final String PREFIX = "§5[던전] §f";
+    /** 완드로 소환한 보스. */
+    public static final String BOSS_PREFIX = "§4[보스] §f";
     private static final int SECOND = 20;
 
     private Text() {
