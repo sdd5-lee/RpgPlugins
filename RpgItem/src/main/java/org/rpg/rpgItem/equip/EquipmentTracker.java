@@ -10,6 +10,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
+import org.rpg.rpgCore.api.ItemFrames;
 import org.rpg.rpgItem.content.EffectDef;
 import org.rpg.rpgItem.content.EquipSlot;
 import org.rpg.rpgItem.content.ItemDef;
@@ -36,6 +37,8 @@ public final class EquipmentTracker implements Listener {
         /** 아이템은 그대로인데 설정이 바뀌어서 다시 계산할 부위. */
         final Set<EquipSlot> stale = EnumSet.noneOf(EquipSlot.class);
         int level = -1;
+        /** 가진 장비의 설명을 맞췄을 때의 테두리 설정. */
+        boolean frames;
     }
 
     private final RpgStatApi stats;
@@ -79,6 +82,10 @@ public final class EquipmentTracker implements Listener {
         boolean levelChanged = worn.level != level;
         boolean first = worn.level < 0;
         worn.level = level;
+        if (first || worn.frames != ItemFrames.isEnabled()) {
+            worn.frames = ItemFrames.isEnabled();
+            refreshCarried(player);
+        }
 
         for (EquipSlot slot : EquipSlot.values()) {
             ItemStack item = player.getInventory().getItem(slot.bukkit());
@@ -89,6 +96,14 @@ public final class EquipmentTracker implements Listener {
             if (item != null && items.refresh(item)) player.getInventory().setItem(slot.bukkit(), item);
             worn.seen.put(slot, item == null ? null : item.clone());
             apply(player, worn, slot, item, itemChanged);
+        }
+    }
+
+    /** 들고만 있는 장비의 설명도 지금 설정에 맞춘다. 상자에 든 것은 꺼내서 다시 접속하면 맞춰진다. */
+    private void refreshCarried(Player player) {
+        ItemStack[] contents = player.getInventory().getStorageContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (contents[slot] != null && items.refresh(contents[slot])) player.getInventory().setItem(slot, contents[slot]);
         }
     }
 

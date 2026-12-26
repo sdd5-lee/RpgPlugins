@@ -265,7 +265,8 @@ public final class Content {
      */
     public static String newId(DefinitionStore<?> store, String name, String fallback, boolean latin) {
         String base = Names.plain(name).strip().replaceAll("\\s+", "_").replaceAll(latin ? "[^A-Za-z0-9_-]" : "[^\\p{L}\\p{N}_-]", "");
-        if (base.isEmpty() || Quest.RESERVED.contains(base)) base = fallback;
+        // "동쪽 뱃사공"처럼 한글만 있으면 "_"만 남는다
+        if (!base.matches(".*[\\p{L}\\p{N}].*") || Quest.RESERVED.contains(base)) base = fallback;
         String id = base;
         for (int number = 2; store.exists(id); number++) id = base + "_" + number;
         return id;
@@ -398,9 +399,10 @@ public final class Content {
         return result;
     }
 
-    /** 세계, 장소, 포털의 위치에 적힌 월드 이름. */
+    /** 세계, 장소, 포털, 인물이 보내 줄 곳에 적힌 월드 이름. */
     private Stream<String> usedWorlds() {
-        Stream<Spot> spots = Stream.of(worlds.all().stream().map(RpgWorld::arrival), places.all().stream().map(Place::at), portals.all().stream().map(Portal::at))
+        Stream<Spot> spots = Stream.of(worlds.all().stream().map(RpgWorld::arrival), places.all().stream().map(Place::at), portals.all().stream().map(Portal::at),
+                        npcs.all().stream().map(Npc::warp))
                 .flatMap(Function.identity()).filter(Objects::nonNull);
         Stream<Area> areas = worlds.all().stream().flatMap(world -> world.areas().stream());
         return Stream.concat(spots.map(Spot::world), areas.map(Area::world)).distinct();

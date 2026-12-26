@@ -111,6 +111,7 @@ public final class QuestAdminCommand implements TabExecutor {
             case "만들기" -> plugin.editor().createQuest(player(sender), required(rest, "만들기 <이름>"), null, null, null);
             case "수정" -> plugin.editor().openQuest(player(sender), idOf(content.quests(), required(rest, "수정 <퀘스트>"), content.names()::quest, "퀘스트"), null);
             case "인물" -> plugin.editor().standNpc(player(sender), required(rest, "인물 <이름>"));
+            case "워프" -> plugin.editor().setWarp(player(sender), required(rest, "워프 <인물>"));
             case "확인" -> check(sender);
             case "다시읽기" -> sender.sendMessage(PREFIX + plugin.reload());
             default -> runFor(sender, args);
@@ -155,6 +156,7 @@ public final class QuestAdminCommand implements TabExecutor {
         sender.sendMessage("§e/퀘스트관리 만들기 <이름> §7새 퀘스트");
         sender.sendMessage("§e/퀘스트관리 수정 <퀘스트> §7고치는 창 열기");
         sender.sendMessage("§e/퀘스트관리 인물 <이름> §7여기에 NPC 세우기. 없는 인물이면 새로 만듭니다");
+        sender.sendMessage("§e/퀘스트관리 워프 <인물> §7그 NPC와 대화한 유저를 지금 서 있는 곳으로 보내기");
         playerCommands(sender).forEach((name, sub) -> sender.sendMessage("§e/퀘스트관리 " + name + " " + sub.usage() + " §7" + sub.help()));
         sender.sendMessage("§e/퀘스트관리 확인 §7빠진 것 찾기");
         sender.sendMessage("§e/퀘스트관리 다시읽기 §7파일을 직접 고쳤을 때");
@@ -198,13 +200,13 @@ public final class QuestAdminCommand implements TabExecutor {
     private Collection<String> options(CommandSender sender, String[] args) {
         Map<String, Sub> subs = playerCommands(sender);
         if (args.length == 1) {
-            List<String> names = new ArrayList<>(List.of("만들기", "수정", "인물", "확인", "다시읽기", "도움말"));
+            List<String> names = new ArrayList<>(List.of("만들기", "수정", "인물", "워프", "확인", "다시읽기", "도움말"));
             names.addAll(subs.keySet());
             return names;
         }
         if (args.length == 2) {
             if (args[0].equals("수정")) return content.quests().ids();
-            if (args[0].equals("인물")) return content.npcs().ids();
+            if (args[0].equals("인물") || args[0].equals("워프")) return content.npcs().ids();
             return subs.containsKey(args[0]) ? Bukkit.getOnlinePlayers().stream().map(Player::getName).toList() : List.of();
         }
         Sub sub = args.length == 3 ? subs.get(args[0]) : null;

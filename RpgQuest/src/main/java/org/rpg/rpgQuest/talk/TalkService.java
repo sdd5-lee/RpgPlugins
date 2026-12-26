@@ -8,6 +8,7 @@ import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Npc;
 import org.rpg.rpgQuest.content.Quest;
 import org.rpg.rpgQuest.quest.QuestService;
+import org.rpg.rpgQuest.story.PortalService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,14 +27,16 @@ public final class TalkService {
     private final QuestService quests;
     private final CodexService codex;
     private final DialogService dialogs;
+    private final PortalService portals;
     private final Map<UUID, Long> lastClick = new HashMap<>();
 
-    public TalkService(RpgCoreApi core, Content content, QuestService quests, CodexService codex, DialogService dialogs) {
+    public TalkService(RpgCoreApi core, Content content, QuestService quests, CodexService codex, DialogService dialogs, PortalService portals) {
         this.core = core;
         this.content = content;
         this.quests = quests;
         this.codex = codex;
         this.dialogs = dialogs;
+        this.portals = portals;
     }
 
     public void quit(Player player) {
@@ -50,6 +53,8 @@ public final class TalkService {
         if (last != null && now - last < CLICK_INTERVAL || dialogs.skip(player, npcId)) return;
 
         List<DialogService.Choice> topics = topics(player, npcId);
+        // 줄 퀘스트가 있어도 이동할 수 있어야 한다
+        if (npc.warp() != null && !topics.isEmpty()) topics.add(new DialogService.Choice("§b이동하기", () -> smallTalk(player, npc)));
         if (topics.isEmpty()) smallTalk(player, npc);
         else if (topics.size() == 1) topics.getFirst().action().run();
         else dialogs.ask(player, npcId, List.of(), topics);
@@ -98,7 +103,10 @@ public final class TalkService {
     private void smallTalk(Player player, Npc npc) {
         List<String> progress = quests.progressLinesAt(player, npc.id());
         if (!progress.isEmpty()) {
-            dialogs.say(player, npc.id(), progress, () -> met(player, npc.id()));
+            dialogs.say(player, npc.id(), progress, () -> {
+                met(player, npc.id());
+                warp(player, npc);
+            });
             return;
         }
         for (Npc.Talk talk : npc.talks()) {
@@ -107,15 +115,21 @@ public final class TalkService {
                 if (!talk.actions().rewards().isEmpty()) core.giveRewards(player, talk.actions(), npc.name());
                 met(player, npc.id());
                 tellNextLevel(player, npc.id());
+                warp(player, npc);
             });
             return;
         }
         met(player, npc.id());
         tellNextLevel(player, npc.id());
+        warp(player, npc);
+    }
+
+    private void warp(Player player, Npc npc) {
+        if (npc.warp() != null) portals.warp(player, npc.warp());
     }
 
     private void tellNextLevel(Player player, String npc) {
-        quests.offersAt(player, npc).stream().mapToInt(Quest::level).min()
+        quests.offersAt(player, npc).stream().filter(quest -> !quests.hasLevel(player, quest)).mapToInt(Quest::level).min()
                 .ifPresent(level -> core.sendNotice(player, "§7" + level + "레벨이 되면 새 퀘스트를 받을 수 있습니다."));
     }
 

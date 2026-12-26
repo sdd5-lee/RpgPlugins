@@ -212,6 +212,7 @@ final class Kinds {
                 Fields.text("name", "이름", null),
                 Buttons.of(Material.ARMOR_STAND, "§b여기에 세우기", List.of("§7지금 서 있는 곳에 FancyNpcs의 NPC §f" + id + "§7을(를) 세우고", "§7클릭하면 대화가 나오게 연결합니다.", "§e클릭하면 세웁니다."),
                         (menu, player, click) -> NpcStand.place(player, content.npcs().get(id))),
+                Buttons.optionalSpot(Material.ENDER_PEARL, "warp", "워프: 도착할 곳", "대화가 끝나면 유저를 이곳으로 보냅니다.", "대사가 없으면 클릭하자마자 보냅니다."),
                 Fields.link("이 인물이 주는 퀘스트", Material.WRITABLE_BOOK, (player, back) -> editor.openQuestsOf(player, id, back), "여기서 만든 퀘스트는 이 인물이 줍니다."),
                 Fields.list("talk", "평소 대화", Material.OAK_SIGN, new ElementType("대화", Material.OAK_SIGN, talk -> firstLine(talk), talk -> List.of(
                         Buttons.lines(Material.OAK_SIGN, "lines", "대사"),

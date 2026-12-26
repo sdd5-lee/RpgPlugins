@@ -142,6 +142,7 @@ groups:
       - {use: "/퀘스트관리 만들기 <이름>", help: "새 퀘스트"}
       - {use: "/퀘스트관리 수정 <퀘스트>", help: "퀘스트 고치기"}
       - {use: "/퀘스트관리 인물 <이름>", help: "여기에 NPC 세우기. 없는 인물이면 새로 만든다"}
+      - {use: "/퀘스트관리 워프 <인물>", help: "그 NPC와 대화한 유저를 지금 서 있는 곳으로 보내기"}
       - {use: "/퀘스트관리 정보 <유저>", help: "진행 상황, 불씨, 종족, 연 세계 보기"}
       - {use: "/퀘스트관리 시작 <유저> <퀘스트>", help: "조건 없이 시작하기"}
       - {use: "/퀘스트관리 완료 <유저> <퀘스트>", help: "목표와 상관없이 끝내기"}
@@ -177,9 +178,9 @@ groups:
     plugin: RpgHud
     icon: PAINTING
     commands:
-      - {use: "/화면관리 설정", help: "체력바, 버프 그림, 몬스터 체력, 리소스팩 설정", run: true}
+      - {use: "/화면관리 설정", help: "체력바, 경험치 바, 편의 메뉴, 몬스터 체력, 리소스팩 설정", run: true}
       - {use: "/화면관리 확인", help: "유저마다 리소스팩을 받았는지 보기", run: true}
-      - {use: "/화면관리 다시만들기", help: "plugins/RpgHud/icons의 버프 그림을 바꾼 뒤 적용하기"}
+      - {use: "/화면관리 다시만들기", help: "plugins/RpgHud의 icons와 images의 그림을 바꾼 뒤 적용하기"}
 
   - name: 파티
     plugin: TeamPlugin
