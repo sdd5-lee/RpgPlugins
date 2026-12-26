@@ -13,22 +13,23 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgClass.core.ClassService;
 import org.rpg.rpgClass.gui.ChooseMenu;
-import org.rpg.rpgClass.item.ChangeTicket;
+import org.rpg.rpgClass.item.Ticket;
+import org.rpg.rpgClass.item.Tickets;
 import org.rpg.rpgStat.api.RpgStatChangeEvent;
 
 import java.util.logging.Level;
 
-/** 접속과 퇴장, 스탯 변화, 직업 변경권 사용. */
+/** 접속과 퇴장, 스탯 변화, 이용권 사용. */
 public final class PlayerListener implements Listener {
 
     private final Plugin plugin;
     private final ClassService service;
-    private final ChangeTicket ticket;
+    private final Tickets tickets;
 
-    public PlayerListener(Plugin plugin, ClassService service, ChangeTicket ticket) {
+    public PlayerListener(Plugin plugin, ClassService service, Tickets tickets) {
         this.plugin = plugin;
         this.service = service;
-        this.ticket = ticket;
+        this.tickets = tickets;
     }
 
     // RpgStat과 RpgCore(LOWEST)보다 늦고 RpgSkill(HIGH)보다 빨라야 접속할 때마다 직업 스킬이 새로 열린 것으로 보이지 않는다
@@ -64,8 +65,17 @@ public final class PlayerListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (event.useItemInHand() == Event.Result.DENY || !ticket.isTicket(event.getItem())) return;
+        Ticket ticket = tickets.find(event.getItem());
+        if (event.useItemInHand() == Event.Result.DENY || ticket == null) return;
         event.setCancelled(true);
-        if (event.getHand() == EquipmentSlot.HAND && service.isLoaded(event.getPlayer())) new ChooseMenu(plugin, service).open(event.getPlayer());
+        Player player = event.getPlayer();
+        if (event.getHand() != EquipmentSlot.HAND || !service.isLoaded(player)) return;
+        switch (ticket) {
+            case CHANGE -> new ChooseMenu(plugin, service).open(player);
+            case WEAPON -> {
+                String problem = service.useWeaponTicket(player);
+                if (problem != null) service.core().sendNotice(player, "§c[직업] " + problem);
+            }
+        }
     }
 }

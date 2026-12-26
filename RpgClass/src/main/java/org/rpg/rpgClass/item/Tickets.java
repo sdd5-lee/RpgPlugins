@@ -10,54 +10,55 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgCore.api.ItemSource;
 
-import java.util.List;
-
-/** 직업 변경권. RpgCore에서는 "rpgclass:change-ticket"으로 부른다. */
-public final class ChangeTicket implements ItemSource {
+/** 직업 변경권과 직업무기 얻기권을 만들고 쓴다. */
+public final class Tickets implements ItemSource {
 
     public static final String NAMESPACE = "rpgclass";
-    public static final String NAME = "change-ticket";
 
     private final NamespacedKey key;
 
-    public ChangeTicket(Plugin plugin) {
+    public Tickets(Plugin plugin) {
         this.key = new NamespacedKey(plugin, "ticket");
     }
 
     @Override
     public ItemStack create(String name) {
-        if (!name.equals(NAME)) return null;
+        Ticket ticket = Ticket.find(name);
+        if (ticket == null) return null;
         ItemStack item = new ItemStack(Material.PAPER);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName("§d직업 변경권");
-        meta.setLore(List.of("§7우클릭하면 다른 직업으로", "§7바꿀 수 있습니다."));
+        meta.setDisplayName(ticket.title());
+        meta.setLore(ticket.lore());
         meta.setEnchantmentGlintOverride(true);
-        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, NAME);
+        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, ticket.id());
         item.setItemMeta(meta);
         return item;
     }
 
     @Override
     public boolean matches(String name, ItemStack item) {
-        return name.equals(NAME) && isTicket(item);
+        return name.equals(nameOf(item));
     }
 
     @Override
     public String nameOf(ItemStack item) {
-        return isTicket(item) ? NAME : null;
+        Ticket ticket = find(item);
+        return ticket == null ? null : ticket.id();
     }
 
-    public boolean isTicket(ItemStack item) {
-        return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(key, PersistentDataType.STRING);
+    /** 이용권이 아니면 null. */
+    public Ticket find(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return null;
+        return Ticket.find(item.getItemMeta().getPersistentDataContainer().get(key, PersistentDataType.STRING));
     }
 
-    public boolean has(Player player) {
-        return slotOf(player) >= 0;
+    public boolean has(Player player, Ticket ticket) {
+        return slotOf(player, ticket) >= 0;
     }
 
     /** 인벤토리에서 한 장을 쓴다. 없으면 false. */
-    public boolean consume(Player player) {
-        int slot = slotOf(player);
+    public boolean consume(Player player, Ticket ticket) {
+        int slot = slotOf(player, ticket);
         if (slot < 0) return false;
         PlayerInventory inventory = player.getInventory();
         ItemStack item = inventory.getItem(slot);
@@ -66,10 +67,10 @@ public final class ChangeTicket implements ItemSource {
         return true;
     }
 
-    private int slotOf(Player player) {
+    private int slotOf(Player player, Ticket ticket) {
         ItemStack[] contents = player.getInventory().getContents();
         for (int slot = 0; slot < contents.length; slot++) {
-            if (isTicket(contents[slot])) return slot;
+            if (find(contents[slot]) == ticket) return slot;
         }
         return -1;
     }

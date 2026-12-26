@@ -8,6 +8,7 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -20,6 +21,7 @@ import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -39,6 +41,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -58,6 +61,13 @@ public final class DamageListener implements Listener {
                           boolean critical, boolean triggerEffects, StatService.PendingDamage pending) {
     }
 
+    /** 공격을 시작한 순간의 충전율. */
+    private record Swing(UUID attacker, float charge) {
+    }
+
+    /** Paper에만 있는 이벤트라 이름으로 찾는다. */
+    private static final String ATTACK_START_EVENT = "io.papermc.paper.event.player.PrePlayerAttackEntityEvent";
+
     /** Paper에만 있는 값이라 이름으로 찾는다. Spigot에서는 null. */
     private static final DamageModifier INVULNERABILITY = Arrays.stream(DamageModifier.values())
             .filter(modifier -> modifier.name().equals("INVULNERABILITY_REDUCTION")).findFirst().orElse(null);
@@ -67,11 +77,35 @@ public final class DamageListener implements Listener {
     private final VanillaEquipment equipment;
     /** HIGHEST와 MONITOR 사이에만 쓴다. 그사이 취소되면 이벤트와 함께 사라진다. */
     private final Map<EntityDamageEvent, Result> results = new WeakHashMap<>();
+    /** 공격 하나가 시작돼 피해 이벤트가 나올 때까지만 쓴다. */
+    private Swing swing;
 
     public DamageListener(JavaPlugin plugin, StatService service, VanillaEquipment equipment) {
         this.plugin = plugin;
         this.service = service;
         this.equipment = equipment;
+    }
+
+    /**
+     * 서버는 피해 이벤트를 부르기 전에 공격 충전율을 0으로 되돌린다.
+     * 그 안에서 읽으면 평타가 언제나 최소 피해가 되므로, 공격을 시작할 때 읽어 둔다.
+     */
+    public void trackSwings() {
+        try {
+            Class<? extends Event> type = Class.forName(ATTACK_START_EVENT).asSubclass(Event.class);
+            Bukkit.getPluginManager().registerEvent(type, this, EventPriority.MONITOR, (listener, event) -> {
+                Player attacker = ((PlayerEvent) event).getPlayer();
+                swing = new Swing(attacker.getUniqueId(), attacker.getAttackCooldown());
+            }, plugin, true);
+        } catch (ClassNotFoundException e) {
+            plugin.getLogger().warning("이 서버에는 공격 시작 이벤트가 없습니다. 기본 공격이 최소 피해만 줄 수 있으니 Paper를 써 주세요.");
+        }
+    }
+
+    private float takeCharge(Player attacker) {
+        Swing last = swing;
+        swing = null;
+        return last != null && last.attacker().equals(attacker.getUniqueId()) ? last.charge() : attacker.getAttackCooldown();
     }
 
     // ==========================================
@@ -219,7 +253,8 @@ public final class DamageListener implements Listener {
                         // 제곱으로 줄여서, 빠르게 연타해도 제대로 휘두르는 것보다 강해지지 않는다
                         // 돌진은 휘두르는 공격이 아니므로 충전율 대신 맞는 간격으로 제한한다
                         boolean charge = event.getDamageSource().getDamageType() == DamageType.SPEAR && own.isHandRaised();
-                        coefficient = charge ? 1 : own.getAttackCooldown() * own.getAttackCooldown();
+                        float swung = takeCharge(own);
+                        coefficient = charge ? 1 : swung * swung;
                     }
                 }
                 case ENTITY_SWEEP_ATTACK -> coefficient = service.settings().sweep;

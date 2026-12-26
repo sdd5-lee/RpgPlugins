@@ -12,13 +12,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.rpg.rpgClass.api.RpgClassApi;
 import org.rpg.rpgClass.command.ClassAdminCommand;
 import org.rpg.rpgClass.command.ClassCommand;
-import org.rpg.rpgClass.command.WeaponCommand;
 import org.rpg.rpgClass.core.ClassConfig;
 import org.rpg.rpgClass.core.ClassDefinition;
 import org.rpg.rpgClass.core.ClassService;
 import org.rpg.rpgClass.core.Weapons;
-import org.rpg.rpgClass.item.ChangeTicket;
 import org.rpg.rpgClass.item.ItemWeapons;
+import org.rpg.rpgClass.item.Tickets;
 import org.rpg.rpgClass.listener.PlayerListener;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.RpgCoreApi;
@@ -62,19 +61,18 @@ public final class RpgClass extends JavaPlugin {
             return;
         }
 
-        ChangeTicket ticket = new ChangeTicket(this);
+        Tickets tickets = new Tickets(this);
         RpgItemApi items = getServer().getPluginManager().isPluginEnabled("RpgItem")
                 ? getServer().getServicesManager().load(RpgItemApi.class) : null;
-        service = new ClassService(core, stats, ticket, items == null ? Weapons.NONE : new ItemWeapons(items), config, getLogger());
-        core.registerItems(ChangeTicket.NAMESPACE, ticket);
+        service = new ClassService(core, stats, tickets, items == null ? Weapons.NONE : new ItemWeapons(items), config, getLogger());
+        core.registerItems(Tickets.NAMESPACE, tickets);
         registerConditions(core);
         skills.setWeaponCheck(service::isClassWeapon);
         getServer().getServicesManager().register(RpgClassApi.class, service, this, ServicePriority.Normal);
 
-        PlayerListener players = new PlayerListener(this, service, ticket);
+        PlayerListener players = new PlayerListener(this, service, tickets);
         getServer().getPluginManager().registerEvents(players, this);
         register("직업", new ClassCommand(this, service));
-        register("직업무기", new WeaponCommand(service));
         register("직업관리", new ClassAdminCommand(service, this::reload, player -> core.openSettings(player, getName())));
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new ClassExpansion(service, getDescription().getVersion()).register();

@@ -5,10 +5,12 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.rpg.rpgClass.api.RpgClassApi;
-import org.rpg.rpgClass.item.ChangeTicket;
+import org.rpg.rpgClass.item.Ticket;
+import org.rpg.rpgClass.item.Tickets;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
@@ -58,7 +60,7 @@ public final class ClassService implements RpgClassApi {
 
     private final RpgCoreApi core;
     private final RpgStatApi stats;
-    private final ChangeTicket ticket;
+    private final Tickets tickets;
     private final Weapons weapons;
     private final Logger logger;
     private final Map<UUID, State> players = new HashMap<>();
@@ -67,14 +69,14 @@ public final class ClassService implements RpgClassApi {
     private final Map<String, Map<Integer, List<Requirement>>> requirements = new HashMap<>();
     /** 처음 골랐을 때 한 번만 주는 보상. 무기는 {@link #starters}에 따로 둔다. */
     private final Map<String, RewardSet> firstRewards = new HashMap<>();
-    /** 직업마다 처음 주는 RpgItem 무기의 이름. 잃어버리면 다시 받을 수 있다. */
+    /** 직업마다 처음 주는 RpgItem 무기의 이름. 잃어버리면 얻기권으로 다시 받고, 직업을 바꾸면 사라진다. */
     private final Map<String, List<String>> starters = new HashMap<>();
     private ClassConfig config;
 
-    public ClassService(RpgCoreApi core, RpgStatApi stats, ChangeTicket ticket, Weapons weapons, ClassConfig config, Logger logger) {
+    public ClassService(RpgCoreApi core, RpgStatApi stats, Tickets tickets, Weapons weapons, ClassConfig config, Logger logger) {
         this.core = core;
         this.stats = stats;
-        this.ticket = ticket;
+        this.tickets = tickets;
         this.weapons = weapons;
         this.config = config;
         this.logger = logger;
@@ -300,9 +302,11 @@ public final class ClassService implements RpgClassApi {
         if (player.isDead()) return "지금은 직업을 바꿀 수 없습니다.";
         if (core.isInCombat(player)) return "전투 중에는 직업을 바꿀 수 없습니다.";
         if (!stats.canTravel(player)) return "보스전에서는 직업을 바꿀 수 없습니다.";
-        if (current == null) return null;
-        if (!config.isTown(player.getLocation())) return "직업은 마을에서만 바꿀 수 있습니다.";
-        return needsTicket(player) && !ticket.has(player) ? "직업 변경권이 필요합니다." : null;
+        if (current != null) {
+            if (!config.isTown(player.getLocation())) return "직업은 마을에서만 바꿀 수 있습니다.";
+            if (needsTicket(player) && !tickets.has(player, Ticket.CHANGE)) return "직업 변경권이 필요합니다.";
+        }
+        return roomProblem(player, target, missingWeapons(player, target).size());
     }
 
     /** 고르기 전에 보여 줄 안내. */
@@ -315,6 +319,8 @@ public final class ClassService implements RpgClassApi {
         }
         lines.add("§7직업 스킬만 바뀝니다.");
         lines.add("§7전직 단계와 찍은 스탯은 그대로입니다.");
+        lines.add("§c지금 직업의 거래 불가 무기는 사라지고,");
+        lines.add("§c거기에 박은 룬과 인챈트도 돌아오지 않습니다.");
         if (needsTicket(player)) lines.add("§e직업 변경권 1장을 씁니다.");
         return lines;
     }
@@ -325,49 +331,90 @@ public final class ClassService implements RpgClassApi {
         if (target == null) return "없는 직업입니다."; // 창을 띄워 둔 사이에 설정을 다시 읽었다
         String problem = chooseProblem(player, target);
         if (problem != null) return problem;
-        if (needsTicket(player) && !ticket.consume(player)) return "직업 변경권이 필요합니다.";
+        if (needsTicket(player) && !tickets.consume(player, Ticket.CHANGE)) return "직업 변경권이 필요합니다.";
 
         change(player, target.id(), Math.max(1, state(player).stage));
         String title = getTitle(player);
         player.sendMessage("§a[직업] §f" + withSubject(title) + " 되었습니다.");
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1, 1);
+        removeOldWeapons(player, target);
+        List<ItemStack> missing = missingWeapons(player, target);
+        if (!missing.isEmpty()) giveWeapons(player, missing);
         RewardSet rewards = firstRewards.get(target.id());
         String source = "class:first:" + target.id();
         if (rewards != null && !core.hasClaimed(player, source)) core.claimOnce(player, source, target.name() + " 선택", rewards);
-        List<ItemStack> missing = missingWeapons(player, target);
-        String weaponProblem = missing.isEmpty() ? null : giveWeapons(player, missing);
-        if (weaponProblem != null) player.sendMessage("§c[직업] " + weaponProblem + " 비운 뒤에 §f/직업무기§c를 쓰세요.");
         return null;
     }
 
-    /** 관리자가 조건 없이 바꾼다. target이 null이면 단계까지 지운다. */
+    /** 관리자가 조건 없이 바꾼다. target이 null이면 단계까지 지운다. 전 직업의 무기는 사라지고 새 무기는 주지 않는다. */
     public void force(Player player, ClassDefinition target) {
         change(player, target == null ? null : target.id(), target == null ? 0 : Math.max(1, state(player).stage));
+        removeOldWeapons(player, target);
     }
 
     // ==========================================
     // 직업 무기
     // ==========================================
 
-    /** 지금 직업의 첫 무기 중 없는 것을 준다. 안내 문구를 돌려준다. 주었으면 null. */
-    public String giveWeapons(Player player) {
+    /** 직업무기 얻기권 한 장으로 지금 직업의 첫 무기 중 없는 것을 준다. 안내 문구를 돌려준다. 주었으면 null. 주지 못하면 얻기권은 남는다. */
+    public String useWeaponTicket(Player player) {
         ClassDefinition own = definition(player);
         if (own == null) return isLoaded(player) ? "먼저 직업을 골라 주세요. §f/직업" : "아직 불러오는 중입니다. 잠시 후 다시 해 주세요.";
         if (player.isDead()) return "지금은 받을 수 없습니다.";
         if (starters.getOrDefault(own.id(), List.of()).isEmpty()) return "받을 수 있는 직업 무기가 없습니다. 관리자에게 알려 주세요.";
         List<ItemStack> missing = missingWeapons(player, own);
-        return missing.isEmpty() ? "이미 직업 무기가 있습니다. 인벤토리와 엔더 상자를 확인해 주세요." : giveWeapons(player, missing);
+        if (missing.isEmpty()) return "이미 직업 무기가 있습니다. 인벤토리와 엔더 상자를 확인해 주세요.";
+        String problem = roomProblem(player, own, missing.size());
+        if (problem != null) return problem;
+        if (!tickets.consume(player, Ticket.WEAPON)) return "직업무기 얻기권이 필요합니다.";
+        giveWeapons(player, missing);
+        return null;
     }
 
-    private String giveWeapons(Player player, List<ItemStack> given) {
-        // 보관함에 쌓이지 않게 자리가 있을 때만 준다
-        long empty = Arrays.stream(player.getInventory().getStorageContents()).filter(item -> item == null || item.getType().isAir()).count();
-        if (empty < given.size()) return "직업 무기를 받으려면 인벤토리에 빈칸이 " + given.size() + "칸 필요합니다.";
+    /** 보관함에 쌓이지 않게 자리가 있을 때만 준다. 이 직업이 되면 사라질 무기의 칸도 빈칸으로 센다. */
+    private String roomProblem(Player player, ClassDefinition target, int amount) {
+        long empty = Arrays.stream(player.getInventory().getStorageContents())
+                .filter(item -> item == null || item.getType().isAir() || isOldWeapon(item, target)).count();
+        return empty < amount ? "직업 무기를 받으려면 인벤토리에 빈칸이 " + amount + "칸 필요합니다." : null;
+    }
+
+    private void giveWeapons(Player player, List<ItemStack> given) {
         String names = given.stream().map(item -> item.getItemMeta().getDisplayName()).collect(Collectors.joining("§f, "));
         core.giveItems(player, given, "직업 무기");
         player.sendMessage("§a[직업] §f직업 무기를 받았습니다: " + names);
-        player.sendMessage("§7무기를 1번 칸에 두면 스킬을 쓸 수 있습니다. 이 무기는 팔거나 버릴 수 없습니다.");
-        return null;
+        player.sendMessage("§7무기를 1번 칸에 두면 스킬을 쓸 수 있습니다. 팔거나 버릴 수 없고, 직업을 바꾸면 사라집니다.");
+    }
+
+    /**
+     * 직업을 고르거나 얻기권으로 받은 무기 중 이 직업의 것이 아닌지. 직접 구한 무기는 묶여 있지 않아 언제나 false다.
+     *
+     * @param target 직업이 없으면 null
+     */
+    private boolean isOldWeapon(ItemStack item, ClassDefinition target) {
+        String id = item == null || item.getType().isAir() ? null : weapons.boundId(item);
+        return id != null && (target == null || !starters.getOrDefault(target.id(), List.of()).contains(id));
+    }
+
+    /** 직업이 바뀐 뒤 전 직업의 무기를 없앤다. 묶인 무기는 유저의 인벤토리, 엔더 상자, 커서, 2x2 조합 칸에만 있을 수 있다. */
+    private void removeOldWeapons(Player player, ClassDefinition target) {
+        List<String> removed = new ArrayList<>();
+        List<Inventory> places = new ArrayList<>(List.of(player.getInventory(), player.getEnderChest()));
+        Inventory open = player.getOpenInventory().getTopInventory();
+        if (open.getType() == InventoryType.CRAFTING) places.add(open);
+        for (Inventory place : places) {
+            ItemStack[] contents = place.getContents();
+            for (int slot = 0; slot < contents.length; slot++) {
+                if (!isOldWeapon(contents[slot], target)) continue;
+                removed.add(contents[slot].getItemMeta().getDisplayName());
+                place.setItem(slot, null);
+            }
+        }
+        ItemStack cursor = player.getItemOnCursor();
+        if (isOldWeapon(cursor, target)) {
+            removed.add(cursor.getItemMeta().getDisplayName());
+            player.setItemOnCursor(null);
+        }
+        if (!removed.isEmpty()) player.sendMessage("§e[직업] §f전 직업의 무기가 사라졌습니다: " + String.join("§f, ", removed));
     }
 
     /** 첫 무기 중 대신 쓸 것이 없는 것. 방패처럼 직업 무기가 아닌 것은 같은 종류가 있는지 본다. */
@@ -375,7 +422,7 @@ public final class ClassService implements RpgClassApi {
         Set<String> owned = new HashSet<>();
         for (Inventory inventory : List.of(player.getInventory(), player.getEnderChest())) {
             for (ItemStack item : inventory.getContents()) {
-                String type = item == null ? null : weapons.type(item);
+                String type = item == null || isOldWeapon(item, own) ? null : weapons.type(item);
                 if (type != null && weapons.canFight(player, item)) owned.add(type);
             }
         }

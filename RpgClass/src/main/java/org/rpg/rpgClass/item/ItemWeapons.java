@@ -22,4 +22,9 @@ public record ItemWeapons(RpgItemApi items) implements Weapons {
     public void bind(ItemStack item) {
         items.bind(item);
     }
+
+    @Override
+    public String boundId(ItemStack item) {
+        return items.isBound(item) ? "rpgitem:" + items.getId(item) : null;
+    }
 }

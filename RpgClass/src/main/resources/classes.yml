@@ -7,7 +7,7 @@
 #   weapon-types: RpgItem의 무기 종류
 #   vanilla-weapons: RpgItem 장비가 아닌 무기. 앞에 *를 붙이면 뒷부분만 봅니다
 #   first-rewards: 이 직업을 처음 골랐을 때 한 번만 주는 RpgCore 보상. 없어도 됩니다
-#     그중 RPG 무기는 없어지면 /직업무기 로 다시 받을 수 있고, 그 대신 팔거나 버릴 수 없습니다
+#     그중 RPG 무기는 직업무기 얻기권(/직업관리 무기권)으로 다시 받습니다. 팔거나 버릴 수 없고 직업을 바꾸면 사라집니다
 #   damage, weapon-name, description: 화면에 보여 줄 글
 
 warrior:

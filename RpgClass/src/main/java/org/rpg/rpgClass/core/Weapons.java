@@ -21,6 +21,11 @@ public interface Weapons {
         @Override
         public void bind(ItemStack item) {
         }
+
+        @Override
+        public String boundId(ItemStack item) {
+            return null;
+        }
     };
 
     /** 무기 종류. RpgItem 무기가 아니면 null. */
@@ -31,4 +36,7 @@ public interface Weapons {
 
     /** 팔거나 버리거나 남에게 줄 수 없게 묶는다. */
     void bind(ItemStack item);
+
+    /** 거래할 수 없게 묶은 무기를 RpgCore에서 부르는 이름. 묶이지 않았으면 null. */
+    String boundId(ItemStack item);
 }

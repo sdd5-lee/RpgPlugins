@@ -16,7 +16,7 @@ import java.util.Set;
  * @param bonus          특화 스탯 1포인트당 오르는 세부 스탯
  * @param weaponTypes    RpgItem의 무기 종류
  * @param vanillaWeapons RpgItem 장비가 아닌 무기의 재료 이름. *로 시작하면 뒷부분만 본다
- * @param firstRewards   처음 골랐을 때 줄 RpgCore 보상. RpgItem 무기는 없어지면 다시 받을 수 있다. 다른 모듈이 켜진 뒤에 읽는다
+ * @param firstRewards   처음 골랐을 때 줄 RpgCore 보상. RpgItem 무기는 얻기권으로 다시 받는다. 다른 모듈이 켜진 뒤에 읽는다
  */
 public record ClassDefinition(String id, List<String> titles, Material icon, List<String> description, String damage,
                               GeneralStat stat, Map<DetailStat, Double> bonus, String weaponName, Set<String> weaponTypes,
