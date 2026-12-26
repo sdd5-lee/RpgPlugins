@@ -14,6 +14,7 @@ import org.rpg.rpgQuest.content.Place;
 import org.rpg.rpgQuest.content.Quest;
 import org.rpg.rpgQuest.content.RpgWorld;
 import org.rpg.rpgQuest.content.Settings;
+import org.rpg.rpgQuest.content.Spot;
 import org.rpg.rpgQuest.player.Players;
 import org.rpg.rpgQuest.player.Progress;
 import org.rpg.rpgQuest.player.Progress.Log;
@@ -128,9 +129,28 @@ public final class StoryService {
         Location arrival = world.arrival() == null ? null : world.arrival().toLocation();
         if (arrival == null) return world.name() + "은(는) 아직 준비 중입니다.";
         if (!player.teleport(arrival)) return "지금은 이동할 수 없습니다.";
-        player.sendTitle("§f" + world.name(), world.levels().isEmpty() ? "" : "§7" + world.levels() + "레벨", 10, 50, 20);
-        player.playSound(arrival, Sound.BLOCK_PORTAL_TRAVEL, 0.3f, 1.4f);
+        showArrival(player, world);
         return null;
+    }
+
+    /** 인물이 정한 곳으로 보낸다. 갈 수 없는 이유를 돌려주고, 갔으면 null. */
+    public String warp(Player player, Spot spot) {
+        Location to = spot.toLocation();
+        if (to == null) return "아직 준비 중인 곳입니다.";
+        RpgWorld world = content.worldAt(to);
+        if (world != null && !canEnter(player, world)) return "아직 갈 수 없는 세계입니다. 메인 퀘스트를 진행하면 열립니다.";
+        if (core.isInCombat(player)) return "전투 중에는 이동할 수 없습니다. (" + core.combatSecondsLeft(player) + "초)";
+        if (!stats.canTravel(player)) return "보스전에서는 이동할 수 없습니다.";
+        RpgWorld from = content.worldAt(player.getLocation());
+        if (!player.teleport(to)) return "지금은 이동할 수 없습니다.";
+        if (world != null && !world.equals(from)) showArrival(player, world);
+        else player.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.4f, 1.2f);
+        return null;
+    }
+
+    private static void showArrival(Player player, RpgWorld world) {
+        player.sendTitle("§f" + world.name(), world.levels().isEmpty() ? "" : "§7" + world.levels() + "레벨", 10, 50, 20);
+        player.playSound(player.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.3f, 1.4f);
     }
 
     // ==========================================

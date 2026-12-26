@@ -4,6 +4,8 @@
 #   talk: 퀘스트가 없을 때의 대화. 위에서부터 conditions가 맞는 첫 대화를 합니다
 #     actions: 대화가 끝날 때마다 하는 일. codex(도감 열기), world(세계 열기), faction-menu(종족 고르기), message, command만 됩니다
 #   visible: 만족하는 유저에게만 보입니다. 바꾼 뒤에는 NPC를 다시 세웁니다
+#   warp: 대화가 끝나면 유저를 보내 줄 곳. {world: world, x: 0, y: 64, z: 0, yaw: 0, pitch: 0}
+#     게임 안에서 도착할 곳에 서서 /퀘스트관리 워프 <이름> 으로 정합니다
 # 대사: "@ "로 시작하면 이름 없이 나오는 설명, "@인물 대사"는 다른 인물의 대사, {player}는 유저 이름
 
 halvar:

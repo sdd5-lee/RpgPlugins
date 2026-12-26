@@ -91,7 +91,7 @@ public final class RpgQuest extends JavaPlugin {
         codex.setOnOpen(story::checkCompletion);
         portals = new PortalService(core, content, story);
         dialogs = new DialogService(content);
-        talks = new TalkService(core, content, quests, codex, dialogs);
+        talks = new TalkService(core, content, quests, codex, dialogs, portals);
         sight = new NpcSight(this, content);
         new CoreEntries(content, players, quests, codex, story).register(core, player -> new FactionMenu(this).open(player));
         getServer().getServicesManager().register(RpgQuestApi.class, new QuestApi(content, players, quests, codex, story), this, ServicePriority.Normal);
