@@ -23,24 +23,27 @@ import java.util.zip.ZipOutputStream;
 /** 리소스팩에 넣는 파일들. 이름은 팩 안에서의 자리다. */
 public final class PackFiles {
 
-    private static final String ROOT = "pack";
+    /** 그대로 리소스팩이 되는 폴더. */
+    public static final String PACK = "pack";
+    /** {@link Pictures}가 크기를 맞춰서 넣는 그림의 폴더. */
+    public static final String PICTURES = "pictures";
     /** 내용이 같으면 언제 만들어도 같은 파일이 되게 한다. 그래야 유저가 다시 받지 않는다. */
     private static final LocalDateTime FIXED_TIME = LocalDateTime.of(2000, 1, 1, 0, 0);
 
     private PackFiles() {
     }
 
-    /** 플러그인 안의 pack 폴더. */
-    public static Map<String, byte[]> bundled() throws IOException {
-        URL mark = PackFiles.class.getClassLoader().getResource(ROOT + "/pack.mcmeta");
+    /** 플러그인 안의 폴더에 든 파일. 이름은 그 폴더 안에서의 자리다. */
+    public static Map<String, byte[]> bundled(String folder) throws IOException {
+        URL mark = PackFiles.class.getClassLoader().getResource(PACK + "/pack.mcmeta");
         if (mark == null) throw new IOException("플러그인 안에 리소스팩이 없습니다.");
         try {
             if (mark.openConnection() instanceof JarURLConnection jar) {
                 try (FileSystem files = FileSystems.newFileSystem(Path.of(jar.getJarFileURL().toURI()))) {
-                    return read(files.getPath(ROOT));
+                    return read(files.getPath(folder));
                 }
             }
-            return read(Path.of(URI.create(mark.toString())).getParent());
+            return read(Path.of(URI.create(mark.toString())).getParent().resolveSibling(folder));
         } catch (URISyntaxException e) {
             throw new IOException(e);
         }

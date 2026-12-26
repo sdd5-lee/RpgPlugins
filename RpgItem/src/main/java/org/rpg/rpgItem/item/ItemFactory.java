@@ -9,6 +9,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.rpg.rpgCore.api.ItemFrames;
 import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.content.ItemDef;
 import org.rpg.rpgItem.content.OptionDef;
@@ -243,18 +244,23 @@ public final class ItemFactory {
         pdc.set(LORE_LINES, PersistentDataType.INTEGER, lines.size());
         pdc.set(TEXT_HASH, PersistentDataType.INTEGER, hash);
         meta.setItemModel(look.model() == null ? null : NamespacedKey.fromString(look.model()));
+        meta.setTooltipStyle(look.frame() == null ? null : NamespacedKey.fromString(look.frame()));
         meta.setEnchantmentGlintOverride(look.glow() ? true : null);
         return true;
     }
 
-    /** @param base 장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다 */
-    private record Look(String model, boolean glow, String base) {
+    /**
+     * @param base  장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다
+     * @param frame 설명창의 테두리. 재료와 룬은 테두리가 다르면 서로 겹쳐지지 않으므로 넣지 않는다
+     */
+    private record Look(String model, boolean glow, String base, String frame) {
         static Look of(ItemDef def) {
             return switch (def) {
                 case ItemDef.Equipment equipment -> new Look(equipment.model(), equipment.glow(),
-                        equipment.material().name() + " " + equipment.slot().id() + " " + equipment.weaponType());
-                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow(), "");
-                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow(), "");
+                        equipment.material().name() + " " + equipment.slot().id() + " " + equipment.weaponType(),
+                        ItemFrames.isEnabled() ? "rpghud:" + equipment.grade().id() : null);
+                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow(), "", null);
+                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow(), "", null);
             };
         }
     }

@@ -131,7 +131,7 @@ public final class MobMenus {
                 Fields.decimal("owner-seconds", "주인을 기억하는 시간(초)", 3, 0.5, 0, 600, "다시 때릴 때마다 새로 셉니다."),
                 Fields.integer("idle-seconds", "자리 비움으로 보는 시간(초)", 180, 1, 86_400, "움직이지 않으면 보상을 막습니다."),
                 Fields.integer("max-total-mobs", "서버 전체의 몬스터 수", 150, 0, 10_000, "사냥터에서 나오는 것만 막습니다."),
-                Fields.toggle("exp-bar", "경험치 바에 RPG 레벨 보이기", true),
+                Fields.toggle("exp-bar", "경험치 바에 RPG 레벨 보이기", true, "RpgHud가 켜져 있으면 쓰지 않습니다.", "/서버설정의 화면과 리소스팩에서 고칩니다."),
                 Fields.toggle("ground-title", "사냥터에 들어갈 때 이름 보이기", true));
     }
 

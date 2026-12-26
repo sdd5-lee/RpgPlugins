@@ -25,6 +25,7 @@ public final class Sprites {
     private static final int MAX_ICON_PIXELS = 256;
 
     static final int HEALTH_TOP = 30;
+    private static final int LEVEL_TOP = 24;
     /** 버프와 디버프의 높이. 채팅은 핫바의 18칸 위까지 내려오므로 그 아래에 두 줄로 놓는다. */
     private static final int BUFF_TOP = 33;
     private static final int DEBUFF_TOP = 52;
@@ -32,7 +33,7 @@ public final class Sprites {
     private static final int LABEL_DOWN = 12;
     static final int ICON_SIZE = 16;
     static final int SHADES = 13;
-    private static final String NUMBERS = "0123456789,/+";
+    private static final String NUMBERS = "0123456789,/+.%MAX";
     private static final String LABELS = "0123456789m/+";
 
     /** 버프의 그림. 앞의 둘은 버프 줄과 디버프 줄에 놓는 것이고, small은 글 안에 넣는 것이다. */
@@ -49,7 +50,7 @@ public final class Sprites {
     }
 
     /** 채움의 종류마다 너비가 1, 2, 4...인 조각. */
-    enum Fill {HEALTH, DANGER, TRAIL, HEAL}
+    enum Fill {HEALTH, DANGER, TRAIL, HEAL, EXP}
 
     public final Glyphs glyphs = new Glyphs();
     private final Map<String, byte[]> files;
@@ -58,6 +59,9 @@ public final class Sprites {
     final char healthFrame;
     final char healthGloss;
     final char heart;
+    final char expFrame;
+    final char expGloss;
+    final char level;
     private final Map<Fill, char[]> healthFills = new HashMap<>();
     final char[] shield;
     private final char[] numbers;
@@ -72,15 +76,18 @@ public final class Sprites {
     final MonsterBar elite;
 
     /**
-     * @param bundled  플러그인에 든 리소스팩
+     * @param pack     그림이 모두 든 리소스팩의 파일
      * @param custom   관리자가 넣은 버프 그림. 버프의 이름과 PNG 파일
      * @param problems 쓸 수 없는 그림의 설명을 받는다
      */
-    public Sprites(Map<String, byte[]> bundled, Map<String, byte[]> custom, TextWidth widths, Consumer<String> problems) throws IOException {
-        files = new TreeMap<>(bundled);
+    public Sprites(Map<String, byte[]> pack, Map<String, byte[]> custom, TextWidth widths, Consumer<String> problems) throws IOException {
+        files = new TreeMap<>(pack);
         healthFrame = hud("health_frame", 12, HEALTH_TOP);
         healthGloss = hud("health_gloss", 12, HEALTH_TOP);
         heart = hud("health_heart", 15, HEALTH_TOP - 2);
+        expFrame = hud("exp_frame", 12, HEALTH_TOP);
+        expGloss = hud("exp_gloss", 12, HEALTH_TOP);
+        level = hud("level", 24, LEVEL_TOP);
         for (Fill fill : Fill.values()) healthFills.put(fill, pieces("health_" + fill.name().toLowerCase(), 8, HEALTH_TOP + 2, PIECES.length));
         shield = pieces("health_shield", 3, HEALTH_TOP + 2, PIECES.length);
         numbers = glyphs.addVanilla(new Art("minecraft:font/ascii", 8, HEALTH_TOP + 2, 16, 16), NUMBERS, widths);
@@ -90,7 +97,7 @@ public final class Sprites {
         monster = monsterBar("monster");
         elite = monsterBar("elite");
 
-        for (String path : bundled.keySet()) {
+        for (String path : pack.keySet()) {
             if (path.startsWith(ICONS) && path.endsWith(".png")) {
                 String name = path.substring(ICONS.length(), path.length() - ".png".length());
                 icons.put(name, icon("rpghud:icon/" + name, image(path)));
@@ -171,7 +178,7 @@ public final class Sprites {
         return healthFills.get(fill);
     }
 
-    /** 체력바 안의 숫자. */
+    /** 체력바와 경험치 바 안의 숫자. */
     String number(String text) {
         return translate(text, NUMBERS, numbers);
     }

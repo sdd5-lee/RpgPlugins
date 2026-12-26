@@ -34,6 +34,7 @@ public final class PlayerHud {
     private final RpgStatApi stats;
     private final Screen screen;
     private final BuffNotice notice;
+    private final ExpBar exp;
     private final Map<UUID, View> views = new HashMap<>();
     private HudSettings settings;
     private long time;
@@ -51,10 +52,11 @@ public final class PlayerHud {
         private long sentAt;
     }
 
-    public PlayerHud(RpgStatApi stats, Screen screen, BuffNotice notice, HudSettings settings) {
+    public PlayerHud(RpgStatApi stats, Screen screen, BuffNotice notice, ExpBar exp, HudSettings settings) {
         this.stats = stats;
         this.screen = screen;
         this.notice = notice;
+        this.exp = exp;
         this.settings = settings;
     }
 
@@ -123,7 +125,7 @@ public final class PlayerHud {
     }
 
     private HudFrame frame(Player player, View view) {
-        if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return new HudFrame(null, List.of(), List.of(), view.message);
+        if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return new HudFrame(null, null, List.of(), List.of(), view.message);
         List<HudFrame.Buff> buffs = new ArrayList<>();
         List<HudFrame.Buff> debuffs = new ArrayList<>();
         if (settings.buffIcons() && !view.buffs.isEmpty()) {
@@ -133,7 +135,9 @@ public final class PlayerHud {
                 if (buff != null) (buff.harmful() ? debuffs : buffs).add(timer.frame(buff, time));
             });
         }
-        return new HudFrame(settings.playerBar() && player.getGameMode() != GameMode.CREATIVE ? health(player, view) : null, buffs, debuffs, view.message);
+        boolean bars = player.getGameMode() != GameMode.CREATIVE;
+        return new HudFrame(bars && settings.playerBar() ? health(player, view) : null, bars && settings.expBar() ? exp.frame(player) : null,
+                buffs, debuffs, view.message);
     }
 
     private HudFrame.Health health(Player player, View view) {

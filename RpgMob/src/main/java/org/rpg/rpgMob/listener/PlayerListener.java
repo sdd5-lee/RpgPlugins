@@ -36,8 +36,13 @@ public final class PlayerListener implements Listener, Runnable {
             idle.check(player);
             int level = stats.getLevel(player);
             grounds.update(player, level);
-            if (settings.get().expBar()) showBar(player, level);
+            if (settings.get().expBar() && !isDrawnElsewhere()) showBar(player, level);
         }
+    }
+
+    /** RpgHud가 있으면 경험치를 거기서 그린다. */
+    private static boolean isDrawnElsewhere() {
+        return Bukkit.getPluginManager().isPluginEnabled("RpgHud");
     }
 
     /** 바닐라가 경험치를 다시 보내면 바뀌므로 매번 보낸다. 화면에만 보이고 바닐라 경험치는 그대로다. */
@@ -51,7 +56,7 @@ public final class PlayerListener implements Listener, Runnable {
 
     /** 경험치 바를 바닐라 값으로 되돌린다. */
     public void restoreBars() {
-        Bukkit.getOnlinePlayers().forEach(player -> player.sendExperienceChange(player.getExp(), player.getLevel()));
+        if (!isDrawnElsewhere()) Bukkit.getOnlinePlayers().forEach(player -> player.sendExperienceChange(player.getExp(), player.getLevel()));
     }
 
     @EventHandler

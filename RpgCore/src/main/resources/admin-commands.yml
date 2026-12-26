@@ -177,9 +177,9 @@ groups:
     plugin: RpgHud
     icon: PAINTING
     commands:
-      - {use: "/화면관리 설정", help: "체력바, 버프 그림, 몬스터 체력, 리소스팩 설정", run: true}
+      - {use: "/화면관리 설정", help: "체력바, 경험치 바, 편의 메뉴, 몬스터 체력, 리소스팩 설정", run: true}
       - {use: "/화면관리 확인", help: "유저마다 리소스팩을 받았는지 보기", run: true}
-      - {use: "/화면관리 다시만들기", help: "plugins/RpgHud/icons의 버프 그림을 바꾼 뒤 적용하기"}
+      - {use: "/화면관리 다시만들기", help: "plugins/RpgHud의 icons와 images의 그림을 바꾼 뒤 적용하기"}
 
   - name: 파티
     plugin: TeamPlugin

@@ -14,6 +14,25 @@ pack:
 
 # 화면 아래의 내 체력
 player-bar: true
+# 배고픔을 숨기고 그 자리에 경험치 바를, 가운데에 레벨을 보여 줍니다. 리소스팩을 받은 유저에게만 보입니다.
+exp-bar: true
+# 인벤토리의 제작 칸을 편의 메뉴로 가는 버튼으로 바꿉니다. 제작은 작업대에서 할 수 있습니다.
+inventory-menu: true
+# 편의 메뉴(/메뉴)의 버튼. 플러그인이 없거나 권한이 없는 명령어는 보이지 않습니다.
+# icon은 리소스팩의 그림, material은 리소스팩을 받지 않은 유저에게 보일 아이템입니다.
+menu:
+  - {name: 스탯, command: 스탯, icon: stat, material: IRON_SWORD, lore: ["스탯 포인트를 찍고 능력치를 봅니다."]}
+  - {name: 스킬, command: 스킬, icon: skill, material: BLAZE_POWDER, lore: ["스킬을 등록하고 강화합니다."]}
+  - {name: 직업, command: 직업, icon: class, material: IRON_HELMET, lore: ["직업을 고르고 전직합니다."]}
+  - {name: 퀘스트, command: 퀘스트, icon: quest, material: WRITABLE_BOOK, lore: ["진행 중인 퀘스트를 봅니다."]}
+  - {name: 신화 도감, command: 신화도감, icon: codex, material: ENCHANTED_BOOK, lore: ["발견한 몬스터와 신화 이야기를 봅니다."]}
+  - {name: 아이템 도감, command: 도감 목록, icon: book, material: BUNDLE, lore: ["도감의 이름을 봅니다.", "/도감 열기 <이름> 으로 엽니다."]}
+  - {name: 파티, command: 파티, icon: party, material: SHIELD, lore: ["파티를 만들고 함께할 사람을 찾습니다."]}
+  - {name: 던전, command: 던전, icon: dungeon, material: IRON_DOOR, lore: ["던전을 보고 들어갑니다."]}
+  - {name: 룬, command: 룬, icon: rune, material: AMETHYST_SHARD, lore: ["장비에 룬을 넣거나 합칩니다."]}
+  - {name: 분해, command: 분해, icon: dismantle, material: ANVIL, lore: ["장비를 돈과 재료로 바꿉니다."]}
+  - {name: 보관함, command: 보관함, icon: mailbox, material: CHEST, lore: ["인벤토리에 못 들어간 아이템을 받습니다."]}
+  - {name: 돈, command: 돈, icon: money, material: GOLD_INGOT, lore: ["가진 돈을 봅니다."]}
 # 핫바 오른쪽의 버프와 디버프 그림
 buff-icons: true
 # 버프가 걸릴 때의 안내, 소리, 파티클
