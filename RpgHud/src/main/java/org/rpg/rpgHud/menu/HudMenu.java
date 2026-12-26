@@ -6,6 +6,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -78,6 +79,13 @@ public final class HudMenu extends Menu {
         Shortcut shortcut = buttons.get(slot);
         if (shortcut == null) return;
         player.closeInventory(); // 글로만 답하는 명령어도 있다
-        player.performCommand(shortcut.command());
+        run(player, shortcut.command());
+    }
+
+    /** 보스전 중 이동 금지처럼 직접 입력한 명령어에 거는 제한을 버튼으로 피하지 못하게, 입력했을 때와 같은 이벤트를 먼저 부른다. */
+    private static void run(Player player, String command) {
+        PlayerCommandPreprocessEvent event = new PlayerCommandPreprocessEvent(player, "/" + command);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) Bukkit.dispatchCommand(event.getPlayer(), event.getMessage().substring(1));
     }
 }

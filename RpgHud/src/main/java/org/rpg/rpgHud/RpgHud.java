@@ -89,14 +89,14 @@ public final class RpgHud extends JavaPlugin implements Listener {
         }
 
         RpgStatApi stats = getServer().getServicesManager().load(RpgStatApi.class);
+        RpgCoreApi core = getServer().getServicesManager().load(RpgCoreApi.class);
         Monsters monsters = new Monsters();
         expBar = new ExpBar(stats, screen, settings);
-        craftSlots = new CraftSlots(this, pack::hasPack, settings);
+        craftSlots = new CraftSlots(this, core, pack::hasPack, settings);
         playerHud = new PlayerHud(stats, screen, new BuffNotice(screen), expBar, settings);
         targetHud = new TargetHud(stats, screen, monsters, settings);
         monsterBars = new MonsterBars(this, screen, monsters, settings);
 
-        RpgCoreApi core = getServer().getServicesManager().load(RpgCoreApi.class);
         ConfigFile config = core.openConfig(getDataFolder().toPath().resolve("config.yml"), this::readConfig);
         addMissingMenu(config);
         config.load(getLogger());

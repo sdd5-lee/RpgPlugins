@@ -17,11 +17,12 @@ import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
+import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.menu.Menu;
 import org.rpg.rpgHud.HudSettings;
 
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -36,13 +37,15 @@ public final class CraftSlots implements Listener, Runnable {
     private static final int SLOTS = 5;
 
     private final Plugin plugin;
+    private final RpgCoreApi core;
     private final Predicate<Player> pack;
     private final SlotPainter painter;
     private HudSettings settings;
 
     /** @param pack 리소스팩을 받은 유저인지 */
-    public CraftSlots(Plugin plugin, Predicate<Player> pack, HudSettings settings) {
+    public CraftSlots(Plugin plugin, RpgCoreApi core, Predicate<Player> pack, HudSettings settings) {
         this.plugin = plugin;
+        this.core = core;
         this.pack = pack;
         this.painter = new SlotPainter(plugin.getLogger());
         this.settings = settings;
@@ -103,13 +106,11 @@ public final class CraftSlots implements Listener, Runnable {
     private void giveBack(Player player, CraftingInventory grid) {
         // 그사이에 인벤토리를 닫았거나 나갔으면 바닐라가 이미 돌려주고 칸을 비웠다
         ItemStack[] matrix = grid.getMatrix();
-        for (int i = 0; i < matrix.length; i++) {
-            ItemStack item = matrix[i];
-            if (item == null || item.getType().isAir()) continue;
-            Map<Integer, ItemStack> left = player.getInventory().addItem(item.clone());
-            matrix[i] = left.isEmpty() ? null : left.values().iterator().next();
-        }
-        grid.setMatrix(matrix);
+        List<ItemStack> items = Arrays.stream(matrix).filter(item -> item != null && !item.getType().isAir()).map(ItemStack::clone).toList();
+        if (items.isEmpty()) return;
+        // 칸에 하나라도 남기면 onPrepare가 끝없이 다시 불려 서버가 멈춘다
+        grid.setMatrix(new ItemStack[matrix.length]);
+        core.giveItems(player, items, "제작 칸의 재료");
         player.updateInventory();
         paint(player);
     }
