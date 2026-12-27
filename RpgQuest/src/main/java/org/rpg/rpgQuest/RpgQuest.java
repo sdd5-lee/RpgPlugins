@@ -231,6 +231,10 @@ public final class RpgQuest extends JavaPlugin {
         return mobs;
     }
 
+    public NpcService npcs() {
+        return npcs;
+    }
+
     public Editor editor() {
         return editor;
     }

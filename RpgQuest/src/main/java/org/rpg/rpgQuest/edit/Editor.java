@@ -16,6 +16,7 @@ import org.rpg.rpgCore.settings.SettingsMenu;
 import org.rpg.rpgQuest.RpgQuest;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Names;
+import org.rpg.rpgQuest.content.Npc;
 import org.rpg.rpgQuest.content.Place;
 import org.rpg.rpgQuest.content.Quest;
 import org.rpg.rpgQuest.content.RpgWorld;
@@ -85,6 +86,7 @@ public final class Editor {
             tiles.add(new Tile(Menu.button(kind.icon(), "§b" + kind.noun(), List.of("§7" + kind.help(), "§f" + kind.store().ids().size() + "개",
                     kind.store().problems().isEmpty() ? "§e클릭하면 엽니다." : "§c잠긴 것 " + kind.store().problems().size() + "개")), (viewer, here) -> openList(viewer, kind, here)));
         }
+        tiles.add(new Tile(Menu.button(Material.ARMOR_STAND, "§bNPC 세우기", List.of("§7목록에서 고르면 지금 서 있는 곳에 섭니다.", "§e클릭하면 엽니다.")), this::openNpcStand));
         tiles.add(new Tile(Menu.button(Material.COMPARATOR, "§b기본 설정", List.of("§7대화 속도, 불씨와 도감 보상, 두 결말", "§e클릭하면 엽니다.")),
                 (viewer, here) -> new SettingsMenu(editing, "§8기본 설정", content.config(), kinds.settings(), here).open(viewer)));
         tiles.add(new Tile(Menu.button(Material.SPYGLASS, "§b빠진 것 확인", List.of("§7목표가 없는 퀘스트, 위치를 정하지 않은 장소처럼", "§7아직 채우지 않은 것을 채팅으로 보여 줍니다.")),
@@ -133,6 +135,11 @@ public final class Editor {
         open(player, kinds.npcs(), id, null);
     }
 
+    /** 인물을 골라 서 있는 곳에 세우는 창. */
+    public void openNpcStand(Player player, Runnable back) {
+        guard(player, () -> new NpcStandMenu(this, kinds.npcs(), back).open(player));
+    }
+
     public void openQuest(Player player, String id, Runnable back) {
         open(player, kinds.quests(), id, back);
     }
@@ -168,9 +175,26 @@ public final class Editor {
         guard(player, () -> {
             String found = findNpc(name);
             String id = found == null ? addNpc(name) : found;
-            content.edit(content.npcs(), id, section -> Spot.write(section, "at", player.getLocation(), 1));
-            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), id) + "§a을(를) 여기에 세웠습니다. 웅크리고 우클릭하면 고치는 창이 열립니다.");
+            placeNpc(player, id);
             if (found == null) open(player, kinds.npcs(), id, null);
+        });
+    }
+
+    void placeNpc(Player player, String id) {
+        guard(player, () -> {
+            content.edit(content.npcs(), id, section -> Spot.write(section, "at", player.getLocation(), 1));
+            plugin.npcs().tick(); // 1초를 기다리지 않고 바로 보이게 한다
+            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), id) + "§a을(를) 여기에 세웠습니다. 웅크리고 우클릭하면 고치는 창이 열립니다.");
+            Npc npc = content.npcs().get(id);
+            if (npc.visible() != null && !npc.visible().isMet(player)) player.sendMessage("§7보이는 조건이 있는 인물이라, 조건을 만족하지 않는 나에게는 보이지 않습니다.");
+        });
+    }
+
+    void takeNpcAway(Player player, String id) {
+        guard(player, () -> {
+            content.edit(content.npcs(), id, section -> section.set("at", null));
+            plugin.npcs().tick();
+            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), id) + "§a을(를) 치웠습니다.");
         });
     }
 
