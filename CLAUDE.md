@@ -24,6 +24,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 | RpgQuest | RpgStat, RpgCore, RpgMob (RpgMob은 없어도 켜짐) | 퀘스트와 연계 퀘스트, 대화, 신화 도감, 세계 열기와 포털, 종족, 불씨와 두 결말, 게임 안 편집 창. NPC도 직접 세우고(마네킹), 우클릭하면 대화, 이동 목록, 콘솔 명령어 실행을 한다 |
 | RpgDungeon | RpgStat, RpgCore, RpgItem, RpgMob, RpgQuest, TeamPlugin, RpgSkill (RpgSkill은 없어도 켜짐) | 보스 던전, 불씨, 초월 시험. 파티마다 맵의 방을 복사한 공간, 보스의 공격과 기믹, 쓰러짐, 퍼즐, 보상 상자와 하루 횟수, 게임 안 편집 창, 던전 밖에 보스를 부르는 `/던전관리 완드`. 보스의 모습은 MythicMobs 팩에 있음 |
 | RpgHud | RpgStat, RpgCore, RpgMob (RpgMob은 없어도 켜짐) | 내 체력바와 버프 그림, 경험치 바와 레벨, 인벤토리의 `메뉴` 버튼과 `/메뉴`, 창과 설명창의 모습, 몬스터 체력, 리소스팩. 리소스팩은 서버 포트로 함께 내려 준다. 그림은 `RpgHud/art`의 파이썬 코드로 그리고, 창과 설명창과 메뉴의 그림은 사용자가 준 것(`src/main/resources/pictures`)을 켤 때 맞춘다. 다른 모듈은 액션바에 직접 쓰지 않고 RpgCore의 `ActionBar.send`를 쓴다 |
+| RpgTrigger | RpgCore, RpgStat (RpgStat은 없어도 켜짐) | 게임 안에서 만드는 한글 명령어, 블록 클릭, 구역에 들어가기에 할 일(명령어 실행, 안내, 이동, 보상)을 붙인다. `/트리거`. 콘솔 명령어는 `rpgcore.admin.command` 권한이 있어야 넣는다 |
 | UtilityCore | BankSystem, RpgStat, RpgCore (모두 없어도 켜짐) | 커스텀 인챈트, 랜덤상자, 도감, 보상테이블, 명령어블럭, 귀환권 |
 
 맵은 `maps/ninerealms`의 파이썬 코드로 만든다(계획서 11-2, 11-3). 장소와 포털의 좌표를 바꾸면 `RpgQuest`, `RpgMob`, `RpgClass`, `RpgSkill`, `RpgDungeon`의 기본 설정도 같이 맞춘다. 월드 파일은 저장소에 넣지 않는다.

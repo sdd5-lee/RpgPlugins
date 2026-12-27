@@ -1,0 +1,16 @@
+name: RpgTrigger
+version: '${version}'
+main: org.rpg.rpgTrigger.RpgTrigger
+api-version: '1.21'
+depend: [RpgCore]
+softdepend: [RpgStat]
+
+commands:
+  트리거:
+    description: "명령어, 블록 클릭, 구역에 할 일을 붙입니다."
+    usage: "/트리거 도움말"
+    permission: rpgtrigger.admin
+permissions:
+  rpgtrigger.admin:
+    description: "트리거를 만들고 고칠 수 있는 권한입니다. 콘솔 명령어를 넣으려면 rpgcore.admin.command가 더 필요합니다."
+    default: op
