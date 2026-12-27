@@ -50,7 +50,6 @@ public final class PlayerListener implements Listener {
     public void quit(Player player) {
         if (!plugin.players().isLoaded(player)) return;
         plugin.talks().quit(player);
-        plugin.sight().quit(player);
         plugin.portals().quit(player);
         plugin.story().quit(player);
         plugin.quests().quit(player);

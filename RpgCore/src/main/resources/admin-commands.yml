@@ -41,6 +41,7 @@ groups:
     commands:
       - {use: "/스탯관리 설정", help: "레벨, 기본 스탯, 피해 공식, 버프 고치기", run: true}
       - {use: "/스탯관리 정보 <유저>", help: "레벨과 스탯 보기"}
+      - {use: "/스탯관리 회복 <유저> [퍼센트]", help: "체력 채우기. 적지 않으면 모두"}
       - {use: "/스탯관리 레벨 <유저> <레벨>", help: "레벨 정하기"}
       - {use: "/스탯관리 초월 <유저>", help: "최고 레벨 유저를 초월시키고 포인트 주기"}
       - {use: "/스탯관리 포인트 <유저> <개수>", help: "쓸 수 있는 포인트 더하기. 음수면 뺀다"}
@@ -141,8 +142,9 @@ groups:
       - {use: "/퀘스트관리", help: "퀘스트, 인물, 장소, 세계, 도감을 고치는 창", run: true}
       - {use: "/퀘스트관리 만들기 <이름>", help: "새 퀘스트"}
       - {use: "/퀘스트관리 수정 <퀘스트>", help: "퀘스트 고치기"}
-      - {use: "/퀘스트관리 인물 <이름>", help: "여기에 NPC 세우기. 없는 인물이면 새로 만든다"}
-      - {use: "/퀘스트관리 워프 <인물>", help: "그 NPC와 대화한 유저를 지금 서 있는 곳으로 보내기"}
+      - {use: "/퀘스트관리 인물 <이름>", help: "여기에 NPC 세우거나 옮기기. 없는 인물이면 새로 만든다"}
+      - {use: "/퀘스트관리 워프 <인물> [도착지 이름]", help: "지금 서 있는 곳을 그 NPC의 이동 목록에 넣기"}
+      - {use: "/퀘스트관리 명령어 <인물> <명령어>", help: "그 NPC를 우클릭하면 콘솔이 실행할 명령어 넣기"}
       - {use: "/퀘스트관리 정보 <유저>", help: "진행 상황, 불씨, 종족, 연 세계 보기"}
       - {use: "/퀘스트관리 시작 <유저> <퀘스트>", help: "조건 없이 시작하기"}
       - {use: "/퀘스트관리 완료 <유저> <퀘스트>", help: "목표와 상관없이 끝내기"}
@@ -276,13 +278,3 @@ groups:
       - {use: "/mm reload", help: "몬스터와 스킬 이펙트 파일을 고쳤을 때", run: true}
       - {use: "/mm mobs list", help: "MythicMobs의 몬스터 보기", run: true}
       - {use: "/mm mobs killall", help: "나와 있는 몬스터 모두 없애기"}
-
-  - name: NPC (FancyNpcs)
-    plugin: FancyNpcs
-    icon: ARMOR_STAND
-    commands:
-      - {use: "/npc list", help: "세운 NPC 보기", run: true}
-      - {use: "/npc move_here <이름>", help: "NPC를 여기로 옮기기"}
-      - {use: "/npc teleport <이름>", help: "NPC에게 가기"}
-      - {use: "/npc skin <이름> <스킨>", help: "NPC의 모습 바꾸기. 유저 이름이나 그림 주소"}
-      - {use: "/npc remove <이름>", help: "NPC 지우기"}

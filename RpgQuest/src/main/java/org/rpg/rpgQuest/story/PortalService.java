@@ -5,9 +5,10 @@ import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Portal;
 import org.rpg.rpgQuest.content.RpgWorld;
-import org.rpg.rpgQuest.content.Spot;
+import org.rpg.rpgQuest.content.Warp;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,10 +40,10 @@ public final class PortalService {
     }
 
     /** 갈 수 없으면 이유를 알린다. */
-    public void warp(Player player, Spot spot) {
-        String problem = story.warp(player, spot);
-        if (problem != null) core.sendNotice(player, "§c[이동] " + problem);
-        else remember(player, at(player)); // 도착한 자리가 포털 안이어도 바로 또 움직이지 않게 한다
+    public void warp(Player player, Warp warp) {
+        List<String> problems = story.warp(player, warp);
+        problems.forEach(problem -> core.sendNotice(player, "§c[이동] " + problem));
+        if (problems.isEmpty()) remember(player, at(player)); // 도착한 자리가 포털 안이어도 바로 또 움직이지 않게 한다
     }
 
     /** 접속한 자리가 포털 안이어도 바로 움직이지 않게 한다. */

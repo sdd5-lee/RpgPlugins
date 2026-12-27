@@ -19,6 +19,7 @@ import org.rpg.rpgQuest.command.QuestCommand;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.edit.Editor;
 import org.rpg.rpgQuest.gui.FactionMenu;
+import org.rpg.rpgQuest.gui.WarpMenu;
 import org.rpg.rpgQuest.link.CoreEntries;
 import org.rpg.rpgQuest.link.Mobs;
 import org.rpg.rpgQuest.link.RpgMobs;
@@ -29,7 +30,7 @@ import org.rpg.rpgQuest.quest.QuestService;
 import org.rpg.rpgQuest.story.PortalService;
 import org.rpg.rpgQuest.story.StoryService;
 import org.rpg.rpgQuest.talk.DialogService;
-import org.rpg.rpgQuest.talk.NpcSight;
+import org.rpg.rpgQuest.talk.NpcService;
 import org.rpg.rpgQuest.talk.TalkService;
 import org.rpg.rpgStat.api.RpgStatApi;
 
@@ -59,7 +60,7 @@ public final class RpgQuest extends JavaPlugin {
     private PortalService portals;
     private DialogService dialogs;
     private TalkService talks;
-    private NpcSight sight;
+    private NpcService npcs;
     private Mobs mobs = Mobs.NONE;
     private Editor editor;
     private PlayerListener listener;
@@ -91,8 +92,8 @@ public final class RpgQuest extends JavaPlugin {
         codex.setOnOpen(story::checkCompletion);
         portals = new PortalService(core, content, story);
         dialogs = new DialogService(content);
-        talks = new TalkService(core, content, quests, codex, dialogs, portals);
-        sight = new NpcSight(this, content);
+        talks = new TalkService(core, content, quests, codex, dialogs, portals, (player, npc) -> new WarpMenu(this, npc).open(player));
+        npcs = new NpcService(this, content, players, talks, (player, npc) -> editor.openNpc(player, npc));
         new CoreEntries(content, players, quests, codex, story).register(core, player -> new FactionMenu(this).open(player));
         getServer().getServicesManager().register(RpgQuestApi.class, new QuestApi(content, players, quests, codex, story), this, ServicePriority.Normal);
         // 다른 플러그인의 클래스를 쓰므로 있을 때만 불러온다
@@ -116,13 +117,16 @@ public final class RpgQuest extends JavaPlugin {
 
     private void start() {
         content.parse();
+        content.moveOldWarps();
         getLogger().info("퀘스트 " + content.quests().all().size() + "개, 도감 항목 " + content.entries().all().size() + "개를 불러왔습니다.");
         listener = new PlayerListener(this);
         getServer().getPluginManager().registerEvents(listener, this);
+        getServer().getPluginManager().registerEvents(npcs, this);
         getServer().getPluginManager().registerEvents(new FactionListener(core, players, story, mobs), this);
         Bukkit.getOnlinePlayers().forEach(listener::join);
         Bukkit.getScheduler().runTaskTimer(this, () -> online().forEach(dialogs::tick), 1, 1);
         Bukkit.getScheduler().runTaskTimer(this, () -> online().forEach(portals::tick), PORTAL_TICKS, PORTAL_TICKS);
+        Bukkit.getScheduler().runTaskTimer(this, () -> npcs.tick(), 1, SECOND);
         Bukkit.getScheduler().runTaskTimer(this, () -> online().forEach(this::tick), SECOND, SECOND);
     }
 
@@ -134,12 +138,13 @@ public final class RpgQuest extends JavaPlugin {
         story.tick(player);
         quests.tick(player);
         codex.tick(player);
-        sight.tick(player);
+        npcs.tick(player);
     }
 
     @Override
     public void onDisable() {
         if (listener != null) Bukkit.getOnlinePlayers().forEach(listener::quit);
+        if (npcs != null) npcs.removeAll();
         if (saver != null) saver.close();
     }
 
@@ -220,10 +225,6 @@ public final class RpgQuest extends JavaPlugin {
 
     public TalkService talks() {
         return talks;
-    }
-
-    public NpcSight sight() {
-        return sight;
     }
 
     public Mobs mobs() {

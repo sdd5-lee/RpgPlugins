@@ -3,7 +3,7 @@ version: '${version}'
 main: org.rpg.rpgQuest.RpgQuest
 api-version: '1.21'
 depend: [RpgStat, RpgCore]
-softdepend: [RpgMob, RpgItem, RpgClass, RpgSkill, FancyNpcs]
+softdepend: [RpgMob, RpgItem, RpgClass, RpgSkill]
 
 commands:
   퀘스트:
