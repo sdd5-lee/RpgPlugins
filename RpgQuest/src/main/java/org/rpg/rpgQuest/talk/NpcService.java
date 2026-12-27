@@ -8,9 +8,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Npc;
@@ -44,6 +46,7 @@ public final class NpcService implements Listener {
     private final TalkService talks;
     private final BiConsumer<Player, String> openEditor;
     private final Map<String, Standing> standing = new HashMap<>();
+    private boolean spawning;
 
     /** @param openEditor 관리자가 웅크리고 우클릭했을 때 고치는 창을 연다 */
     public NpcService(Plugin plugin, Content content, Players players, TalkService talks, BiConsumer<Player, String> openEditor) {
@@ -71,12 +74,19 @@ public final class NpcService implements Listener {
         }
     }
 
-    private static LivingEntity spawn(Npc npc, Location place) {
+    private LivingEntity spawn(Npc npc, Location place) {
         // 이름 아래의 "NPC"를 숨기는 메서드와 스킨을 정하는 메서드가 Spigot과 Paper에서 서로 달라서, 둘 다 되게 데이터로 만든다
         String profile = npc.skin() == null ? "" : ",profile:{name:\"" + npc.skin() + "\"}";
-        LivingEntity entity = (LivingEntity) Bukkit.getEntityFactory()
-                .createEntitySnapshot("{id:\"minecraft:mannequin\",immovable:1b,hide_description:1b" + profile + "}").createEntity(place);
+        LivingEntity entity;
+        spawning = true;
+        try {
+            entity = (LivingEntity) Bukkit.getEntityFactory()
+                    .createEntitySnapshot("{id:\"minecraft:mannequin\",immovable:1b,hide_description:1b" + profile + "}").createEntity(place);
+        } finally {
+            spawning = false;
+        }
         entity.setRotation(place.getYaw(), place.getPitch()); // createEntity는 자리만 맞추고 보는 쪽은 버린다
+        entity.setMetadata("NPC", new FixedMetadataValue(plugin, true)); // WorldGuard로 보호한 마을에서도 유저가 우클릭할 수 있게 하는 표시
         entity.setPersistent(false);
         entity.setInvulnerable(true);
         entity.setSilent(true);
@@ -123,6 +133,12 @@ public final class NpcService implements Listener {
         if (event.getHand() != EquipmentSlot.HAND || !players.isLoaded(player)) return;
         if (player.isSneaking() && player.hasPermission(Editor.PERMISSION)) openEditor.accept(player, id);
         else talks.click(player, id);
+    }
+
+    /** 몬스터가 나오지 않게 막아 둔 마을(WorldGuard의 mob-spawning 등)에도 인물은 서야 한다. */
+    @EventHandler(priority = EventPriority.HIGHEST) // 이미 취소된 것을 되돌리므로 ignoreCancelled를 쓰지 않는다
+    public void onSpawn(CreatureSpawnEvent event) {
+        if (spawning) event.setCancelled(false);
     }
 
     /** 크리에이티브 유저는 무적인 것도 때릴 수 있다. */
