@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** 한 종류의 모든 항목. 잘못 적혀서 잠긴 항목도 고칠 수 있게 보여 준다. */
-final class KindMenu extends PagedMenu<String> {
+class KindMenu extends PagedMenu<String> {
 
     private static final int FIND_SLOT = 47;
     private static final int CREATE_SLOT = 51;
@@ -33,7 +33,11 @@ final class KindMenu extends PagedMenu<String> {
      * @param create 새로 만들기를 눌렀을 때 할 일
      */
     KindMenu(Editor editor, Kind kind, Supplier<List<String>> ids, Consumer<Player> create, Runnable back) {
-        super(editor.plugin(), "§8" + kind.noun(), back);
+        this(editor, kind, "§8" + kind.noun(), ids, create, back);
+    }
+
+    KindMenu(Editor editor, Kind kind, String title, Supplier<List<String>> ids, Consumer<Player> create, Runnable back) {
+        super(editor.plugin(), title, back);
         this.editor = editor;
         this.kind = kind;
         this.ids = ids;

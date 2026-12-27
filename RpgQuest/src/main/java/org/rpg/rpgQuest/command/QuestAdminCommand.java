@@ -111,7 +111,10 @@ public final class QuestAdminCommand implements TabExecutor {
         switch (args[0]) {
             case "만들기" -> plugin.editor().createQuest(player(sender), required(rest, "만들기 <이름>"), null, null, null);
             case "수정" -> plugin.editor().openQuest(player(sender), idOf(content.quests(), required(rest, "수정 <퀘스트>"), content.names()::quest, "퀘스트"), null);
-            case "인물" -> plugin.editor().standNpc(player(sender), required(rest, "인물 <이름>"));
+            case "인물" -> {
+                if (rest.isEmpty()) plugin.editor().openNpcStand(player(sender), null);
+                else plugin.editor().standNpc(player(sender), rest);
+            }
             case "워프" -> plugin.editor().addWarp(player(sender), required(rest, "워프 <인물> [도착지 이름]"));
             case "명령어" -> plugin.editor().addCommand(player(sender), required(rest, "명령어 <인물> <명령어>"));
             case "확인" -> check(sender);
@@ -157,6 +160,7 @@ public final class QuestAdminCommand implements TabExecutor {
         sender.sendMessage("§e/퀘스트관리 §7관리 창 열기");
         sender.sendMessage("§e/퀘스트관리 만들기 <이름> §7새 퀘스트");
         sender.sendMessage("§e/퀘스트관리 수정 <퀘스트> §7고치는 창 열기");
+        sender.sendMessage("§e/퀘스트관리 인물 §7목록에서 골라 여기에 NPC 세우기");
         sender.sendMessage("§e/퀘스트관리 인물 <이름> §7여기에 NPC 세우거나 옮기기. 없는 인물이면 새로 만듭니다");
         sender.sendMessage("§e/퀘스트관리 워프 <인물> [도착지 이름] §7지금 서 있는 곳을 그 NPC의 이동 목록에 넣기");
         sender.sendMessage("§e/퀘스트관리 명령어 <인물> <명령어> §7그 NPC를 우클릭하면 콘솔이 실행할 명령어 넣기");
