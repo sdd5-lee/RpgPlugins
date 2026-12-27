@@ -87,6 +87,7 @@ groups:
     plugin: RpgItem
     icon: DIAMOND_SWORD
     commands:
+      - {use: "/장비보관함", help: "모든 장비를 보고 클릭해서 꺼내기", run: true}
       - {use: "/장비관리 설정", help: "등급, 능력, 랜덤 옵션, 재료, 룬, 제작법 고치기", run: true}
       - {use: "/장비관리 목록 [검색어]", help: "장비, 재료, 룬의 이름 보기"}
       - {use: "/장비관리 지급 <유저> <이름> [개수]", help: "장비, 재료, 룬 주기"}

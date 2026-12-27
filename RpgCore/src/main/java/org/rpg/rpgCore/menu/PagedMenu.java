@@ -68,6 +68,11 @@ public abstract class PagedMenu<T> extends Menu {
         }
     }
 
+    /** 목록을 거르는 조건이 바뀌었을 때 처음부터 보여 준다. */
+    protected final void toFirstPage() {
+        page = 0;
+    }
+
     /** 새로 추가한 것이 보이게 마지막 쪽으로 간다. */
     protected final void toLastPage() {
         page = Integer.MAX_VALUE;
