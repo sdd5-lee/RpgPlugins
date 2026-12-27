@@ -29,6 +29,11 @@ public final class ItemText {
         return color + def.name();
     }
 
+    /** 무기 종류의 이름. 무기나 방패가 아니면 부위의 이름. */
+    public static String kind(ItemDef.Equipment def) {
+        return def.weaponType() != null ? def.weaponType().name() : def.slot().displayName();
+    }
+
     /** 설명 전체. 아래에 UtilityCore가 인챈트 설명을 덧붙일 수 있다. */
     static List<String> lore(Content content, ItemDef def, ItemData data) {
         List<String> lines = switch (def) {
@@ -45,8 +50,7 @@ public final class ItemText {
 
     private static List<String> equipment(Content content, ItemDef.Equipment def, ItemData data) {
         List<String> lines = new ArrayList<>();
-        String kind = def.weaponType() != null ? def.weaponType().name() : def.slot().displayName();
-        lines.add("§7" + kind + " §8| §7아이템 레벨 " + def.level());
+        lines.add("§7" + kind(def) + " §8| §7아이템 레벨 " + def.level());
         lines.add("§7필요 레벨 §f" + def.requiredLevel());
         if (!def.stats().isEmpty()) {
             lines.add("");

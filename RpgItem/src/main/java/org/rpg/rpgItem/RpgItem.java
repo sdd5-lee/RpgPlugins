@@ -13,6 +13,7 @@ import org.rpg.rpgItem.api.RpgItemApi;
 import org.rpg.rpgItem.command.CraftAdminCommand;
 import org.rpg.rpgItem.command.ItemAdminCommand;
 import org.rpg.rpgItem.command.MenuCommand;
+import org.rpg.rpgItem.command.StorageCommand;
 import org.rpg.rpgItem.content.Content;
 import org.rpg.rpgItem.craft.CraftService;
 import org.rpg.rpgItem.craft.CustomMaterials;
@@ -101,6 +102,7 @@ public final class RpgItem extends JavaPlugin {
         register("룬", menuCommand);
         register("제작관리", new CraftAdminCommand(this, menus));
         register("장비관리", new ItemAdminCommand(this, menus, customMaterials));
+        register("장비보관함", new StorageCommand(menus));
 
         // 장비가 바뀐 것을 알려 주는 이벤트가 Spigot API에 없어서 짧은 간격으로 비교한다
         Bukkit.getScheduler().runTaskTimer(this, tracker::refreshAll, 1, EQUIPMENT_TICKS);

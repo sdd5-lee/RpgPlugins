@@ -63,4 +63,9 @@ public record Menus(Plugin plugin, Supplier<Content> content, ItemFactory items,
     public void equipmentList(Player player) {
         new EquipmentListMenu(this, player).open(player);
     }
+
+    /** @param keyword 처음에 넣어 둘 검색어. 비어 있으면 모두 보인다 */
+    public void equipmentStorage(Player player, String keyword) {
+        new EquipmentStorageMenu(this, keyword).open(player);
+    }
 }
