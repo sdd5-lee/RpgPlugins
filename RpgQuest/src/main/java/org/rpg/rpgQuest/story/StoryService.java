@@ -14,7 +14,7 @@ import org.rpg.rpgQuest.content.Place;
 import org.rpg.rpgQuest.content.Quest;
 import org.rpg.rpgQuest.content.RpgWorld;
 import org.rpg.rpgQuest.content.Settings;
-import org.rpg.rpgQuest.content.Spot;
+import org.rpg.rpgQuest.content.Warp;
 import org.rpg.rpgQuest.player.Players;
 import org.rpg.rpgQuest.player.Progress;
 import org.rpg.rpgQuest.player.Progress.Log;
@@ -133,19 +133,28 @@ public final class StoryService {
         return null;
     }
 
-    /** 인물이 정한 곳으로 보낸다. 갈 수 없는 이유를 돌려주고, 갔으면 null. */
-    public String warp(Player player, Spot spot) {
-        Location to = spot.toLocation();
-        if (to == null) return "아직 준비 중인 곳입니다.";
+    /** 인물이 보내 줄 수 없는 이유. 보낼 수 있으면 비어 있다. */
+    public List<String> warpProblems(Player player, Warp warp) {
+        if (warp.at().toLocation() == null) return List.of("아직 준비 중인 곳입니다.");
+        RpgWorld world = content.worldAt(warp.at());
+        if (world != null && !canEnter(player, world)) return List.of("아직 갈 수 없는 세계입니다. 메인 퀘스트를 진행하면 열립니다.");
+        List<String> unmet = warp.conditions().unmet(player);
+        if (!unmet.isEmpty()) return unmet.stream().map(condition -> "필요: " + condition).toList();
+        if (core.isInCombat(player)) return List.of("전투 중에는 이동할 수 없습니다. (" + core.combatSecondsLeft(player) + "초)");
+        return stats.canTravel(player) ? List.of() : List.of("보스전에서는 이동할 수 없습니다.");
+    }
+
+    /** 갈 수 없는 이유. 갔으면 비어 있다. */
+    public List<String> warp(Player player, Warp warp) {
+        List<String> problems = warpProblems(player, warp);
+        if (!problems.isEmpty()) return problems;
+        Location to = warp.at().toLocation();
         RpgWorld world = content.worldAt(to);
-        if (world != null && !canEnter(player, world)) return "아직 갈 수 없는 세계입니다. 메인 퀘스트를 진행하면 열립니다.";
-        if (core.isInCombat(player)) return "전투 중에는 이동할 수 없습니다. (" + core.combatSecondsLeft(player) + "초)";
-        if (!stats.canTravel(player)) return "보스전에서는 이동할 수 없습니다.";
         RpgWorld from = content.worldAt(player.getLocation());
-        if (!player.teleport(to)) return "지금은 이동할 수 없습니다.";
+        if (!player.teleport(to)) return List.of("지금은 이동할 수 없습니다.");
         if (world != null && !world.equals(from)) showArrival(player, world);
         else player.playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.4f, 1.2f);
-        return null;
+        return List.of();
     }
 
     private static void showArrival(Player player, RpgWorld world) {

@@ -3,6 +3,7 @@ package org.rpg.rpgQuest.content;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.rpg.rpgCore.api.Condition;
+import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.file.DefinitionStore;
 import org.rpg.rpgCore.settings.Sections;
@@ -17,7 +18,10 @@ import java.util.TreeMap;
 /** 설정 파일에 적힌 항목 하나를 읽고 검사한다. 잘못된 값이면 IllegalArgumentException을 던진다. */
 final class Parsers {
 
-    /** 대화의 actions에 쓸 수 있는 것. 말을 걸 때마다 실행하므로, 되풀이해서 받으면 안 되는 보상은 막는다. */
+    /** 창 하나에 들어가는 만큼. */
+    private static final int MAX_WARPS = 54;
+    private static final int MAX_COOLDOWN = 86_400;
+    /** 인물과 대화의 actions에 쓸 수 있는 것. 말을 걸 때마다 실행하므로, 되풀이해서 받으면 안 되는 보상은 막는다. */
     private static final Set<String> REPEATABLE = Set.of("codex", "world", "faction-menu", "message", "command");
     private static final double PLACE_RADIUS = 10;
     private static final double PORTAL_RADIUS = 2;
@@ -54,13 +58,33 @@ final class Parsers {
         List<Npc.Talk> talks = new ArrayList<>();
         for (Map<?, ?> raw : section.getMapList("talk")) {
             ConfigurationSection talk = Sections.fromMap(raw);
-            List<?> actions = talk.getList("actions");
-            if (actions != null) actions.forEach(Parsers::requireRepeatable);
-            talks.add(new Npc.Talk(Yaml.conditions(core, talk.getList("conditions")), Yaml.lines(talk, "lines"), Yaml.rewards(core, actions)));
+            talks.add(new Npc.Talk(Yaml.conditions(core, talk.getList("conditions")), Yaml.lines(talk, "lines"), actions(talk)));
         }
+        List<Warp> warps = new ArrayList<>();
+        for (Map<?, ?> raw : section.getMapList("warps")) warps.add(warp(Sections.fromMap(raw)));
+        if (warps.size() > MAX_WARPS) throw new IllegalArgumentException("이동할 곳은 " + MAX_WARPS + "개까지 넣을 수 있습니다");
         List<?> visible = section.getList("visible");
         return new Npc(id, Yaml.text(section, "name"), List.copyOf(talks), visible == null || visible.isEmpty() ? null : core.parseConditions(visible),
-                Spot.read(section, "warp", 1));
+                List.copyOf(warps), actions(section), Yaml.whole(section, "cooldown", 0, 0, MAX_COOLDOWN), Spot.read(section, "at", 1), skin(section));
+    }
+
+    private Warp warp(ConfigurationSection section) {
+        Spot at = Spot.read(section, "at", 1);
+        if (at == null) throw new IllegalArgumentException("도착할 곳을 정해 주세요");
+        return new Warp(Yaml.text(section, "name"), Yaml.icon(section, Material.ENDER_PEARL), at, Yaml.conditions(core, section.getList("conditions")));
+    }
+
+    private RewardSet actions(ConfigurationSection section) {
+        List<?> actions = section.getList("actions");
+        if (actions != null) actions.forEach(Parsers::requireRepeatable);
+        return Yaml.rewards(core, actions);
+    }
+
+    private static String skin(ConfigurationSection section) {
+        String skin = section.getString("skin", "");
+        if (skin.isEmpty()) return null;
+        if (!skin.matches("[A-Za-z0-9_]{1,16}")) throw new IllegalArgumentException("스킨에는 마인크래프트 계정의 이름을 씁니다: " + skin);
+        return skin;
     }
 
     private static void requireRepeatable(Object action) {

@@ -1,11 +1,16 @@
-# 인물. 항목 이름은 FancyNpcs의 NPC 이름과 같고, 영문과 숫자만 씁니다.
-# NPC는 게임 안에서 /퀘스트관리 인물 <이름> 으로 서 있는 곳에 세웁니다. 스킨은 FancyNpcs의 /npc skin 으로 정합니다.
-#   name: 대화에 보일 이름
+# 인물(NPC). 게임 안에서 /퀘스트관리 인물 <이름> 으로 지금 서 있는 곳에 세우고, 유저가 우클릭하면 대화합니다.
+#   name: 머리 위와 대화에 보일 이름
+#   at: 서 있는 곳. {world: world, x: 0, y: 64, z: 0, yaw: 0, pitch: 0}
+#   skin: 모습을 빌릴 마인크래프트 계정의 이름. 적지 않으면 기본 모습
 #   talk: 퀘스트가 없을 때의 대화. 위에서부터 conditions가 맞는 첫 대화를 합니다
 #     actions: 대화가 끝날 때마다 하는 일. codex(도감 열기), world(세계 열기), faction-menu(종족 고르기), message, command만 됩니다
-#   visible: 만족하는 유저에게만 보입니다. 바꾼 뒤에는 NPC를 다시 세웁니다
-#   warp: 대화가 끝나면 유저를 보내 줄 곳. {world: world, x: 0, y: 64, z: 0, yaw: 0, pitch: 0}
-#     게임 안에서 도착할 곳에 서서 /퀘스트관리 워프 <이름> 으로 정합니다
+#   visible: 만족하는 유저에게만 보입니다
+#   warps: 이동 목록. 우클릭하면 창이 나오고 누르면 이동합니다. 한 곳이면 바로 이동합니다
+#     - {name: 시작마을, icon: OAK_DOOR, at: {world: world, x: 0, y: 64, z: 0, yaw: 0, pitch: 0}}
+#     게임 안에서 도착할 곳에 서서 /퀘스트관리 워프 <인물> <도착지 이름> 으로 넣습니다
+#   actions: 우클릭하면(대사가 있으면 끝난 뒤에) 하는 일. 쓸 수 있는 것은 talk의 actions와 같고, command는 콘솔 권한으로 실행합니다
+#     - {type: command, command: '스탯관리 회복 {player}'}
+#   cooldown: actions를 다시 하기까지 기다리는 시간(초)
 # 대사: "@ "로 시작하면 이름 없이 나오는 설명, "@인물 대사"는 다른 인물의 대사, {player}는 유저 이름
 
 halvar:

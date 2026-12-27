@@ -8,6 +8,7 @@ import org.rpg.rpgCore.api.RpgCoreApi;
 import org.rpg.rpgCore.file.DefinitionStore;
 import org.rpg.rpgCore.file.FileSaver;
 import org.rpg.rpgCore.settings.ConfigFile;
+import org.rpg.rpgCore.settings.Sections;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -124,6 +125,11 @@ public final class Content {
         return null;
     }
 
+    public RpgWorld worldAt(Spot spot) {
+        Location location = spot.toLocation();
+        return location == null ? null : worldAt(location);
+    }
+
     public List<RpgWorld> emberWorlds() {
         return worlds.all().stream().filter(RpgWorld::ember).toList();
     }
@@ -192,6 +198,22 @@ public final class Content {
         });
     }
 
+    /** 갈 곳을 warp 하나로 적던 때의 설정을 warps 목록으로 바꾼다. */
+    public void moveOldWarps() {
+        for (Npc npc : npcs.all()) {
+            ConfigurationSection old = npcs.raw(npc.id()).getConfigurationSection("warp");
+            if (old == null) continue;
+            try {
+                edit(npcs, npc.id(), section -> {
+                    section.set("warps", List.of(Map.of("name", "이동", "at", Sections.toMap(old))));
+                    section.set("warp", null);
+                });
+            } catch (IllegalArgumentException e) {
+                logger.warning("인물 " + npc.id() + "의 warp를 warps로 옮기지 못했습니다: " + e.getMessage());
+            }
+        }
+    }
+
     /** 잘못 적혀 있으면 전의 값을 그대로 쓴다. 처음이면 기본값을 쓴다. */
     private Runnable readSettings(ConfigurationSection yaml, Consumer<String> problems) {
         Settings next;
@@ -258,14 +280,9 @@ public final class Content {
         refresh();
     }
 
-    /**
-     * 보이는 이름으로 겹치지 않는 항목 이름을 만든다.
-     *
-     * @param latin 영문과 숫자만 쓸지. FancyNpcs가 다른 글자를 받지 않는다
-     */
-    public static String newId(DefinitionStore<?> store, String name, String fallback, boolean latin) {
-        String base = Names.plain(name).strip().replaceAll("\\s+", "_").replaceAll(latin ? "[^A-Za-z0-9_-]" : "[^\\p{L}\\p{N}_-]", "");
-        // "동쪽 뱃사공"처럼 한글만 있으면 "_"만 남는다
+    /** 보이는 이름으로 겹치지 않는 항목 이름을 만든다. */
+    public static String newId(DefinitionStore<?> store, String name, String fallback) {
+        String base = Names.plain(name).strip().replaceAll("\\s+", "_").replaceAll("[^\\p{L}\\p{N}_-]", "");
         if (!base.matches(".*[\\p{L}\\p{N}].*") || Quest.RESERVED.contains(base)) base = fallback;
         String id = base;
         for (int number = 2; store.exists(id); number++) id = base + "_" + number;
@@ -355,7 +372,7 @@ public final class Content {
      * @return 만든 퀘스트의 이름
      */
     public String createQuest(String name, String before, String giver) {
-        String id = newId(quests, name, "quest", false);
+        String id = newId(quests, name, "quest");
         Quest previous = before == null ? null : quests.get(before);
         add(quests, id, section -> {
             section.set("name", name);
@@ -392,6 +409,7 @@ public final class Content {
                     .filter(entry -> entry.trigger() == CodexEntry.Trigger.MOB && !mobs.contains(entry.target())).map(CodexEntry::name).toList());
         }
         addMissing(result, "위치를 정하지 않은 장소", places.all().stream().filter(place -> place.at() == null).map(Place::name).toList());
+        addMissing(result, "세우지 않은 인물", npcs.all().stream().filter(npc -> npc.at() == null).map(Npc::name).toList());
         addMissing(result, "위치를 정하지 않은 포털", portals.all().stream().filter(portal -> portal.at() == null).map(Portal::id).toList());
         addMissing(result, "구역을 정하지 않은 세계", worlds.all().stream().filter(world -> world.areas().isEmpty()).map(RpgWorld::name).toList());
         addMissing(result, "도착 지점을 정하지 않은 세계", worlds.all().stream().filter(world -> world.arrival() == null).map(RpgWorld::name).toList());
@@ -399,10 +417,10 @@ public final class Content {
         return result;
     }
 
-    /** 세계, 장소, 포털, 인물이 보내 줄 곳에 적힌 월드 이름. */
+    /** 세계, 장소, 포털, 인물이 서 있는 곳과 보내 줄 곳에 적힌 월드 이름. */
     private Stream<String> usedWorlds() {
         Stream<Spot> spots = Stream.of(worlds.all().stream().map(RpgWorld::arrival), places.all().stream().map(Place::at), portals.all().stream().map(Portal::at),
-                        npcs.all().stream().map(Npc::warp))
+                        npcs.all().stream().flatMap(npc -> npc.warps().stream()).map(Warp::at), npcs.all().stream().map(Npc::at))
                 .flatMap(Function.identity()).filter(Objects::nonNull);
         Stream<Area> areas = worlds.all().stream().flatMap(world -> world.areas().stream());
         return Stream.concat(spots.map(Spot::world), areas.map(Area::world)).distinct();

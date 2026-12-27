@@ -46,7 +46,7 @@ final class Kinds {
         this.names = content.names();
         quests = new Kind("퀘스트", Material.WRITABLE_BOOK, "퀘스트를 만들고 다음 퀘스트로 잇습니다.", content.quests(), "quest", this::questFields, (section, name) -> {
         });
-        npcs = new Kind("인물", Material.PLAYER_HEAD, "대화와 퀘스트를 주는 인물", content.npcs(), "npc", this::npcFields, (section, name) -> section.set("name", name));
+        npcs = new Kind("인물", Material.PLAYER_HEAD, "대화하고 퀘스트를 주는 NPC", content.npcs(), "npc", this::npcFields, (section, name) -> section.set("name", name));
         all = List.of(quests, npcs,
                 new Kind("장소", Material.COMPASS, "퀘스트와 도감에 쓰는 장소", content.places(), "place", this::placeFields, (section, name) -> section.set("name", name)),
                 new Kind("세계", Material.GRASS_BLOCK, "메인 퀘스트로 여는 세계", content.worlds(), "world", this::worldFields, (section, name) -> section.set("name", name)),
@@ -210,16 +210,23 @@ final class Kinds {
     private List<Field> npcFields(String id, ConfigurationSection now) {
         return List.of(
                 Fields.text("name", "이름", null),
-                Buttons.of(Material.ARMOR_STAND, "§b여기에 세우기", List.of("§7지금 서 있는 곳에 FancyNpcs의 NPC §f" + id + "§7을(를) 세우고", "§7클릭하면 대화가 나오게 연결합니다.", "§e클릭하면 세웁니다."),
-                        (menu, player, click) -> NpcStand.place(player, content.npcs().get(id))),
-                Buttons.optionalSpot(Material.ENDER_PEARL, "warp", "워프: 도착할 곳", "대화가 끝나면 유저를 이곳으로 보냅니다.", "대사가 없으면 클릭하자마자 보냅니다."),
+                Buttons.optionalSpot(Material.ARMOR_STAND, "at", "서 있는 곳", "내가 보는 쪽을 보고 섭니다.", "유저가 우클릭하면 대화합니다."),
+                Fields.text("skin", "스킨", "", "모습을 빌릴 마인크래프트 계정의 이름"),
+                Fields.list("warps", "이동 목록", Material.ENDER_PEARL, new ElementType("도착지", Material.ENDER_PEARL, warp -> warp.getString("name", ""), warp -> List.of(
+                        Fields.text("name", "이름", null),
+                        Buttons.spot("at", "도착할 곳", 1),
+                        Fields.material("icon", "아이콘", Material.ENDER_PEARL),
+                        Fields.conditions("conditions", "갈 수 있는 조건", "비워 두면 누구나 갑니다.")), draft -> draft.set("name", "도착지")),
+                        "우클릭하면 목록이 나오고, 누르면 이동합니다.", "한 곳이면 목록 없이 바로 이동합니다."),
+                Fields.entryList("actions", "우클릭하면 할 일", EntryKind.REWARD, List.of(), "명령어는 콘솔(관리자) 권한으로 실행합니다.", "명령어, 문구, 도감, 세계 열기, 종족 고르기만 됩니다."),
+                Fields.integer("cooldown", "할 일을 다시 하기까지(초)", 0, 0, 86_400, "유저마다 따로 셉니다."),
                 Fields.link("이 인물이 주는 퀘스트", Material.WRITABLE_BOOK, (player, back) -> editor.openQuestsOf(player, id, back), "여기서 만든 퀘스트는 이 인물이 줍니다."),
                 Fields.list("talk", "평소 대화", Material.OAK_SIGN, new ElementType("대화", Material.OAK_SIGN, talk -> firstLine(talk), talk -> List.of(
                         Buttons.lines(Material.OAK_SIGN, "lines", "대사"),
                         Fields.conditions("conditions", "조건", "비워 두면 언제나 나옵니다."),
                         Fields.entryList("actions", "대화가 끝나면", EntryKind.REWARD, List.of(), "말을 걸 때마다 합니다.", "도감, 세계 열기, 종족 고르기, 문구, 명령어만 됩니다.")), draft -> {
                 }), "퀘스트가 없을 때 위에서부터 조건이 맞는 첫 대화를 합니다."),
-                Fields.conditions("visible", "보이는 조건", "만족하는 유저에게만 보입니다.", "바꾼 뒤에는 NPC를 다시 세워 주세요."));
+                Fields.conditions("visible", "보이는 조건", "만족하는 유저에게만 보입니다."));
     }
 
     private static String firstLine(ConfigurationSection talk) {

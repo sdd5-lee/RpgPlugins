@@ -21,7 +21,7 @@ public final class StatAdminCommand implements TabExecutor {
 
     private static final int MAX_AMOUNT = 100_000;
     private static final String SETTINGS = "설정";
-    private static final List<String> ACTIONS = List.of(SETTINGS, "정보", "레벨", "초월", "포인트", "찍기", "되돌리기", "초기화", "아이템", "지급", "출처");
+    private static final List<String> ACTIONS = List.of(SETTINGS, "정보", "회복", "레벨", "초월", "포인트", "찍기", "되돌리기", "초기화", "아이템", "지급", "출처");
 
     private final StatService service;
     private final StatItems items;
@@ -51,6 +51,7 @@ public final class StatAdminCommand implements TabExecutor {
         }
         switch (args[0]) {
             case "정보" -> sendInfo(sender, target);
+            case "회복" -> heal(sender, target, args);
             case "레벨" -> setLevel(sender, target, args);
             case "초월" -> ascend(sender, target);
             case "포인트" -> addBonus(sender, target, args);
@@ -68,6 +69,7 @@ public final class StatAdminCommand implements TabExecutor {
     private void sendHelp(CommandSender sender) {
         sender.sendMessage("§e/스탯관리 설정 §7- 레벨, 기본 스탯, 피해 공식, 버프를 고칩니다.");
         sender.sendMessage("§e/스탯관리 정보 <유저>");
+        sender.sendMessage("§e/스탯관리 회복 <유저> [퍼센트] §7- 체력을 채웁니다. 적지 않으면 모두 채웁니다.");
         sender.sendMessage("§e/스탯관리 레벨 <유저> <1~" + service.settings().levels.maxLevel() + ">");
         sender.sendMessage("§e/스탯관리 초월 <유저> §7- 최고 레벨 유저를 초월시키고 포인트를 줍니다.");
         sender.sendMessage("§e/스탯관리 포인트 <유저> <개수> §7- 쓸 수 있는 포인트를 더합니다. 음수면 뺍니다.");
@@ -85,6 +87,18 @@ public final class StatAdminCommand implements TabExecutor {
                 + ", 추가 포인트 " + data.bonusPoints());
         for (GeneralStat stat : GeneralStat.values()) sender.sendMessage("§7" + stat.displayName() + ": §f" + data.points(stat));
         StatGui.detailLines(service.getStats(target)).forEach(sender::sendMessage);
+    }
+
+    /** NPC와 명령어블럭이 자주 쓰므로 콘솔에는 알리지 않는다. */
+    private void heal(CommandSender sender, Player target, String[] args) {
+        Integer percent = args.length >= 3 ? CommandUtil.positive(args[2]) : Integer.valueOf(100);
+        if (percent == null || percent > 100) {
+            sender.sendMessage("§c채울 체력을 1부터 100까지의 퍼센트로 적어 주세요.");
+            return;
+        }
+        double healed = service.heal(target, service.maxHealth(target) * percent / 100);
+        target.sendMessage(healed > 0 ? "§a체력을 회복했습니다." : "§7회복할 체력이 없습니다.");
+        if (sender instanceof Player && !sender.equals(target)) sender.sendMessage("§a" + target.getName() + "의 체력을 " + Math.round(healed) + " 채웠습니다.");
     }
 
     private void setLevel(CommandSender sender, Player target, String[] args) {

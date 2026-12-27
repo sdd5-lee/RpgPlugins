@@ -1,5 +1,6 @@
 package org.rpg.rpgQuest.edit;
 
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -9,11 +10,15 @@ import org.rpg.rpgCore.menu.ChatPrompt;
 import org.rpg.rpgCore.menu.Menu;
 import org.rpg.rpgCore.menu.PagedMenu;
 import org.rpg.rpgCore.settings.Editing;
+import org.rpg.rpgCore.settings.EntryType;
+import org.rpg.rpgCore.settings.Sections;
 import org.rpg.rpgCore.settings.SettingsMenu;
 import org.rpg.rpgQuest.RpgQuest;
 import org.rpg.rpgQuest.content.Content;
 import org.rpg.rpgQuest.content.Names;
+import org.rpg.rpgQuest.content.Place;
 import org.rpg.rpgQuest.content.Quest;
+import org.rpg.rpgQuest.content.RpgWorld;
 import org.rpg.rpgQuest.content.Spot;
 
 import java.util.ArrayList;
@@ -124,6 +129,10 @@ public final class Editor {
         menu[0].open(player);
     }
 
+    public void openNpc(Player player, String id) {
+        open(player, kinds.npcs(), id, null);
+    }
+
     public void openQuest(Player player, String id, Runnable back) {
         open(player, kinds.quests(), id, back);
     }
@@ -146,7 +155,7 @@ public final class Editor {
         ChatPrompt.ask(plugin, player, "새 " + kind.noun() + "의 이름을 입력하세요.", name -> {
             String[] id = new String[1];
             boolean made = guard(player, () -> {
-                id[0] = Content.newId(kind.store(), name, kind.fallbackId(), kind == kinds.npcs());
+                id[0] = Content.newId(kind.store(), name, kind.fallbackId());
                 content.add(kind.store(), id[0], section -> kind.fill().accept(section, name));
             });
             if (made) open(player, kind, id[0], back);
@@ -154,26 +163,84 @@ public final class Editor {
         }, () -> run(back));
     }
 
-    /** 서 있는 곳에 NPC를 세운다. 없는 인물이면 만들고, 이름을 다시 고칠 수 있게 창도 연다. */
+    /** 유저가 서 있는 곳에 인물을 세우거나 옮긴다. 없는 인물이면 만들고, 이름을 다시 고칠 수 있게 창도 연다. */
     public void standNpc(Player player, String name) {
-        guard(player, () -> {
-            String id = findNpc(name);
-            boolean made = id == null;
-            if (made) id = addNpc(name);
-            NpcStand.place(player, content.npcs().get(id));
-            if (made) open(player, kinds.npcs(), id, null);
-        });
-    }
-
-    /** 서 있는 곳을 그 인물이 유저를 보내 줄 곳으로 정한다. 없는 인물이면 만든다. 도착할 곳을 먼저 정하고 NPC를 나중에 세워도 된다. */
-    public void setWarp(Player player, String name) {
         guard(player, () -> {
             String found = findNpc(name);
             String id = found == null ? addNpc(name) : found;
-            content.edit(content.npcs(), id, section -> Spot.write(section, "warp", player.getLocation(), 1));
-            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), id) + "§a와(과) 대화하면 이곳으로 옵니다: §f" + content.npcs().get(id).warp().describe());
-            if (found == null) player.sendMessage("§7새로 만든 인물입니다. NPC를 둘 곳에 서서 §e/퀘스트관리 인물 " + Names.plain(name) + "§7을(를) 써 주세요.");
+            content.edit(content.npcs(), id, section -> Spot.write(section, "at", player.getLocation(), 1));
+            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), id) + "§a을(를) 여기에 세웠습니다. 웅크리고 우클릭하면 고치는 창이 열립니다.");
+            if (found == null) open(player, kinds.npcs(), id, null);
         });
+    }
+
+    /**
+     * 서 있는 곳을 그 인물의 이동 목록에 넣는다. 같은 이름의 도착지가 있으면 자리만 바꾼다.
+     *
+     * @param text 인물의 이름 뒤에 도착지의 이름. 도착지를 적지 않으면 그곳의 장소나 세계 이름을 쓴다
+     */
+    public void addWarp(Player player, String text) {
+        guard(player, () -> {
+            NpcText target = readNpc(text);
+            Location here = player.getLocation();
+            String name = target.rest().isEmpty() ? placeName(here) : target.rest();
+            content.edit(content.npcs(), target.id(), section -> {
+                List<Object> warps = Sections.list(section, "warps");
+                int index = 0;
+                while (index < warps.size() && !(warps.get(index) instanceof Map<?, ?> map && name.equals(map.get("name")))) index++;
+                ConfigurationSection warp = index < warps.size() ? Sections.fromMap((Map<?, ?>) warps.get(index)) : Sections.copy(null);
+                warp.set("name", name);
+                Spot.write(warp, "at", here, 1);
+                if (index < warps.size()) warps.set(index, Sections.toMap(warp));
+                else warps.add(Sections.toMap(warp));
+                section.set("warps", warps);
+            });
+            int count = content.npcs().get(target.id()).warps().size();
+            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), target.id()) + "§a이(가) 보내 주는 곳: §f" + Names.plain(name) + " §7(모두 " + count + "곳"
+                    + (count == 1 ? ". 우클릭하면 바로 이동합니다)" : ". 우클릭하면 목록이 나옵니다)"));
+        });
+    }
+
+    private String placeName(Location location) {
+        for (Place place : content.places().all()) if (place.at() != null && place.at().contains(location)) return place.name();
+        RpgWorld world = content.worldAt(location);
+        return world == null ? "도착지" : world.name();
+    }
+
+    /** 인물을 우클릭한 유저에게 콘솔이 할 명령어를 더한다. */
+    public void addCommand(Player player, String text) {
+        guard(player, () -> {
+            NpcText target = readNpc(text);
+            String command = target.rest().startsWith("/") ? target.rest().substring(1) : target.rest();
+            if (command.isBlank()) throw new IllegalArgumentException("사용법: /퀘스트관리 명령어 <인물> <명령어>. {player}는 우클릭한 유저의 이름으로 바뀝니다.");
+            EntryType type = plugin.core().rewardTypes().stream().filter(each -> each.id().equals("command")).findFirst().orElseThrow();
+            if (type.permission() != null && !player.hasPermission(type.permission())) throw new IllegalArgumentException("명령어를 넣을 권한이 없습니다.");
+            content.edit(content.npcs(), target.id(), section -> {
+                List<Object> actions = Sections.list(section, "actions");
+                actions.add(Map.of("type", type.id(), "command", command));
+                section.set("actions", actions);
+            });
+            player.sendMessage("§a[퀘스트] §f" + label(kinds.npcs(), target.id()) + "§a을(를) 우클릭하면 콘솔이 실행합니다: §f/" + command);
+        });
+    }
+
+    /** 인물의 이름과 그 뒤에 적은 글. */
+    private record NpcText(String id, String rest) {
+    }
+
+    /** 이름에 띄어쓰기가 있을 수 있어서, 앞부분이 맞는 인물 중 이름이 가장 긴 것을 고른다. */
+    private NpcText readNpc(String text) {
+        NpcText found = null;
+        int longest = 0;
+        for (String id : content.npcs().ids()) {
+            for (String name : List.of(id, label(kinds.npcs(), id))) {
+                if (name.length() <= longest || !(text + " ").startsWith(name + " ")) continue;
+                longest = name.length();
+                found = new NpcText(id, text.substring(name.length()).strip());
+            }
+        }
+        if (found == null) throw new IllegalArgumentException("없는 인물입니다: " + text + ". 먼저 /퀘스트관리 인물 <이름> 으로 세워 주세요.");
+        return found;
     }
 
     /** 항목 이름이나 보이는 이름으로 찾는다. 없으면 null. */
@@ -182,7 +249,7 @@ public final class Editor {
     }
 
     private String addNpc(String name) {
-        String id = Content.newId(content.npcs(), name, kinds.npcs().fallbackId(), true);
+        String id = Content.newId(content.npcs(), name, kinds.npcs().fallbackId());
         content.add(content.npcs(), id, section -> section.set("name", name));
         return id;
     }
