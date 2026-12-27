@@ -168,7 +168,8 @@ public final class TriggerRunner {
         waiting.merge(uuid, 1, Integer::sum);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             waiting.computeIfPresent(uuid, (key, count) -> count == 1 ? null : count - 1);
-            if (context.player().isOnline()) play(context, next);
+            // 나갔다 다시 들어온 유저는 isOnline이 true여도 다른 객체라서, 예전 객체에 준 아이템은 사라진다
+            if (Bukkit.getPlayer(uuid) == context.player()) play(context, next);
         }, ticks);
     }
 

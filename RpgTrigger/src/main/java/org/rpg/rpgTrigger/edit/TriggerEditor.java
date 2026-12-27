@@ -136,7 +136,8 @@ public final class TriggerEditor {
     }
 
     private void requireExists(Kind kind, String id) {
-        if (!node(kind).get().isConfigurationSection(id)) throw new IllegalArgumentException("없는 " + kind.label() + " 트리거입니다: " + id);
+        // 점이 든 이름은 다른 트리거의 안쪽을 가리킨다
+        if (!ids(kind).contains(id) || !node(kind).get().isConfigurationSection(id)) throw new IllegalArgumentException("없는 " + kind.label() + " 트리거입니다: " + id);
     }
 
     /**
@@ -146,7 +147,8 @@ public final class TriggerEditor {
      * @param key  내용을 적을 항목
      */
     public void addAction(Player player, Kind kind, String id, String type, String key, String text) {
-        boolean isNew = !node(kind).get().contains(id);
+        boolean isNew = !ids(kind).contains(id);
+        if (isNew && !Triggers.NAME.matcher(id).matches()) throw new IllegalArgumentException("이름에는 글자, 숫자, -, _만 쓸 수 있습니다: " + id);
         requirePermission(player, actions.permission(type));
         edit(player, kind, id, section -> {
             if (isNew) place(player, kind, section);

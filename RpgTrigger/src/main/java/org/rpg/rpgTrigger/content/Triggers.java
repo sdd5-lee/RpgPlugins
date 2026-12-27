@@ -29,8 +29,8 @@ public record Triggers(Map<Kind, Map<String, Trigger>> all, Map<String, CommandT
     public static final String DEFAULT_DENIED = "&c아직 쓸 수 없습니다. 필요: {reason}";
     public static final int MAX_COOLDOWN = 30 * 24 * 60 * 60;
     public static final Triggers EMPTY = new Triggers(Map.of(), Map.of(), Map.of(), List.of());
-
-    private static final Pattern COMMAND = Pattern.compile("[\\p{L}\\p{N}_-]+");
+    /** 게임 안에서 새로 만드는 트리거의 이름과 명령어. */
+    public static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}_-]+");
 
     /** @param usage 값을 덜 적었을 때 보여 줄 쓰는 법. 비어 있으면 저절로 만든다 */
     public record CommandTrigger(Trigger trigger, String usage) {
@@ -97,7 +97,7 @@ public record Triggers(Map<Kind, Map<String, Trigger>> all, Map<String, CommandT
                 names.addAll(section.getStringList("aliases"));
                 names = names.stream().map(name -> name.toLowerCase(Locale.ROOT)).distinct().toList();
                 for (String name : names) {
-                    if (!COMMAND.matcher(name).matches()) throw new IllegalArgumentException("명령어에는 글자, 숫자, -, _만 쓸 수 있습니다: " + name);
+                    if (!NAME.matcher(name).matches()) throw new IllegalArgumentException("명령어에는 글자, 숫자, -, _만 쓸 수 있습니다: " + name);
                     if (!isFree.test(name)) throw new IllegalArgumentException("서버나 다른 플러그인이 이미 쓰는 명령어입니다: /" + name);
                     if (commands.containsKey(name)) throw new IllegalArgumentException("다른 트리거가 이미 쓰는 명령어입니다: /" + name);
                 }
