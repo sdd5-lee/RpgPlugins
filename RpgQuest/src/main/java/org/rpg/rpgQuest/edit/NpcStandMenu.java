@@ -2,6 +2,7 @@ package org.rpg.rpgQuest.edit;
 
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
@@ -31,7 +32,8 @@ final class NpcStandMenu extends KindMenu {
     }
 
     private static boolean isPlaced(Kind kind, String id) {
-        return kind.store().raw(id).contains("at");
+        ConfigurationSection npc = kind.store().raw(id); // 파일에 잘못 적은 항목이면 null
+        return npc != null && npc.contains("at");
     }
 
     @Override
