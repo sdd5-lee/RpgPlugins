@@ -232,7 +232,10 @@ public final class ItemFactory {
         List<String> lines = ItemText.lore(content.get(), def, data);
         if (isBound(meta)) lines.addFirst("§c거래 불가 §7· 팔거나 버릴 수 없음");
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        // 재료와 룬은 전에 받은 것을 고쳐 쓰지 않는다. 이 값이 달라지면 서로 겹쳐지지 않으므로, 장비에만 있는 그림의 이름은 장비에만 더한다
         int hash = Objects.hash(name, lines, look);
+        String picture = def instanceof ItemDef.Equipment ? "rpgitem:" + def.id() : null;
+        if (picture != null) hash = 31 * hash + picture.hashCode();
         Integer written = pdc.get(TEXT_HASH, PersistentDataType.INTEGER);
         if (written != null && written == hash) return false;
 
@@ -245,29 +248,31 @@ public final class ItemFactory {
         pdc.set(LORE_LINES, PersistentDataType.INTEGER, lines.size());
         pdc.set(TEXT_HASH, PersistentDataType.INTEGER, hash);
         meta.setItemModel(look.model() == null ? null : NamespacedKey.fromString(look.model()));
-        CustomModelDataComponent picture = meta.getCustomModelDataComponent();
-        picture.setStrings(look.picture() == null ? List.of() : List.of(look.picture()));
-        meta.setCustomModelDataComponent(look.picture() == null ? null : picture);
+        if (picture != null) {
+            // 리소스팩이 장비마다 다른 그림을 고르는 이름. 팩이 없거나 그림이 없으면 바탕 아이템의 모양이 그대로 보인다.
+            // 그래서 item_model과 달리 언제나 적어도 된다
+            CustomModelDataComponent component = meta.getCustomModelDataComponent();
+            component.setStrings(List.of(picture));
+            meta.setCustomModelDataComponent(component);
+        }
         meta.setTooltipStyle(look.frame() == null ? null : NamespacedKey.fromString(look.frame()));
         meta.setEnchantmentGlintOverride(look.glow() ? true : null);
         return true;
     }
 
     /**
-     * @param base    장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다
-     * @param picture 리소스팩이 장비마다 다른 그림을 고르는 이름. 팩이 없거나 그림이 없으면 바탕 아이템의 모양이 그대로 보인다.
-     *                그래서 item_model과 달리 언제나 적어도 된다. 재료와 룬은 전에 받은 것과 겹쳐지지 않게 되므로 넣지 않는다
-     * @param frame   설명창의 테두리. 재료와 룬은 테두리가 다르면 서로 겹쳐지지 않으므로 넣지 않는다
+     * @param base  장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다
+     * @param frame 설명창의 테두리. 재료와 룬은 테두리가 다르면 서로 겹쳐지지 않으므로 넣지 않는다
+     *              같은 까닭으로 칸을 더하거나 빼지 않는다. 해시가 달라진다
      */
-    private record Look(String model, boolean glow, String base, String picture, String frame) {
+    private record Look(String model, boolean glow, String base, String frame) {
         static Look of(ItemDef def) {
             return switch (def) {
                 case ItemDef.Equipment equipment -> new Look(equipment.model(), equipment.glow(),
                         equipment.material().name() + " " + equipment.slot().id() + " " + equipment.weaponType(),
-                        "rpgitem:" + equipment.id(),
                         ItemFrames.isEnabled() ? "rpghud:" + equipment.grade().id() : null);
-                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow(), "", null, null);
-                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow(), "", null, null);
+                case ItemDef.MaterialItem material -> new Look(material.model(), material.glow(), "", null);
+                case ItemDef.Rune rune -> new Look(rune.model(), rune.glow(), "", null);
             };
         }
     }
