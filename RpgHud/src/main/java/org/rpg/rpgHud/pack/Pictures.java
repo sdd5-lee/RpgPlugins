@@ -44,8 +44,8 @@ public final class Pictures {
     /** 설명창의 그림이 자기 자리의 가장자리에서 들어온 칸. 클라이언트는 글에서 12칸 밖까지 그린다. */
     private static final int TOOLTIP_INSET = 4;
     /** 정사각형 그림의 모서리 장식. 그림에서는 너비의 몇 분의 일인지, 화면에서는 몇 칸인지. */
-    private static final double SQUARE_CORNER = 0.24;
-    private static final int SQUARE_CORNER_SIZE = 13;
+    private static final double SQUARE_CORNER = 0.27;
+    private static final int SQUARE_CORNER_SIZE = 15;
     /** 가로로 긴 그림의 모서리 장식. 높이에 대한 비율과 화면의 칸 수. */
     private static final double STRIP_CORNER_X = 1.45, STRIP_CORNER_Y = 0.45;
     private static final int STRIP_CORNER_WIDTH = 29, STRIP_CORNER_HEIGHT = 9;
