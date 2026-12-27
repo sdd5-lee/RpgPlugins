@@ -233,11 +233,6 @@ def main():
     boss_bars()
     vanilla_hearts()
     save(menu_label(), PICTURES / "menu_label.png")
-    cover = icons.tile("boss")
-    pen = icons.Pen()
-    icons.heart(pen, icons.RED, 1.15, 8, 8.6)
-    cover.alpha_composite(pen.image)
-    save(cover.resize((128, 128), Image.LANCZOS), PACK / "pack.png")
 
 
 if __name__ == "__main__":
