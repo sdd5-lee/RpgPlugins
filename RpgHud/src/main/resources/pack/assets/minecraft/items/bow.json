@@ -7,8 +7,21 @@
       {
         "when": "rpgitem:skofnung",
         "model": {
-          "type": "minecraft:model",
-          "model": "rpghud:item/equipment/skofnung"
+          "type": "minecraft:select",
+          "property": "minecraft:display_context",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "rpghud:item/equipment/skofnung_3d"
+          },
+          "cases": [
+            {
+              "when": "gui",
+              "model": {
+                "type": "minecraft:model",
+                "model": "rpghud:item/equipment/skofnung"
+              }
+            }
+          ]
         }
       },
       {
@@ -113,6 +126,13 @@
         "model": {
           "type": "minecraft:model",
           "model": "rpghud:item/equipment/lyfjaberg"
+        }
+      },
+      {
+        "when": "rpgitem:traveler_sword",
+        "model": {
+          "type": "minecraft:model",
+          "model": "rpghud:item/equipment/traveler_sword_3d"
         }
       }
     ],

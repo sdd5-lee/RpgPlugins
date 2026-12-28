@@ -27,8 +27,11 @@ SHEETS = {
         ("thorbjorg_staff", "staff", 7), ("asbjorn_spear", "spear", 7), ("hrungnir_shield", "shield", 0), ("lyfjaberg", "mace", 9)]),
 }
 
+# 받은 그림 없이 3D 모델만 있는 무기
+SOLID_ONLY = ("traveler_sword",)
+
 # 우리 그림을 쓸 수 있는 바닐라 아이템. 관리자가 장비의 바탕 아이템을 이 가운데서 바꿔도 그림은 그대로다
-SIMPLE = ("diamond_sword", "diamond_axe", "breeze_rod", "mace")
+SIMPLE = ("diamond_sword", "diamond_axe", "breeze_rod", "mace", "iron_sword")
 VANILLA_SHIELD = {"translation": [0.0, 0.0, 0.0], "left_rotation": [0.0, 0.0, 0.0, 1.0], "right_rotation": [0.0, 0.0, 0.0, 1.0],
                   "scale": [1.0, -1.0, -1.0]}
 
@@ -224,8 +227,19 @@ def spear(name):
             "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": model(name)}]}
 
 
+def solid_look(name):
+    """models.py로 만든 3D 모델. 받은 그림이 있으면 가방에서는 그림을, 손과 바닥에서는 모델을 쓴다."""
+    solid_model = model(f"rpghud:item/equipment/{name}_3d")
+    if not (TEXTURES / f"{name}.png").exists():
+        return solid_model
+    return {"type": "minecraft:select", "property": "minecraft:display_context", "fallback": solid_model,
+            "cases": [{"when": "gui", "model": model(f"rpghud:item/equipment/{name}")}]}
+
+
 def look(name, kind):
     path = f"rpghud:item/equipment/{name}"
+    if (MODELS / f"{name}_3d.json").exists():
+        return solid_look(name)
     if kind == "bow":
         return bow(path, path + "_pulling")
     if kind == "spear":
@@ -243,6 +257,7 @@ def vanilla_shield():
 
 def item_files():
     made = [(name, kind) for _, _, items in SHEETS.values() for name, kind, _ in items if (TEXTURES / f"{name}.png").exists()]
+    made += [(name, "sword") for name in SOLID_ONLY if (MODELS / f"{name}_3d.json").exists()]
     cases = [{"when": f"rpgitem:{name}", "model": look(name, kind)} for name, kind in made]
     vanilla = {name: {"model": model(f"minecraft:item/{name}")} for name in SIMPLE}
     vanilla["bow"] = {"model": bow("minecraft:item/bow", "minecraft:item/bow_pulling")}
