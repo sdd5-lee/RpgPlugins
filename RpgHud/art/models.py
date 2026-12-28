@@ -103,7 +103,7 @@ def traveler_sword():
     m.lathe([(0.1, 0.7), (0.35, 1.0), (1.15, 1.0), (1.4, 0.6)], IRON, sides=10, squash=0.6)
     wrap(m, 1.4, 5.5, 0.52, 7)
     m.mirrored(0, 0, lambda: bar(m, [(0, 5.95, 0.45, 0.62), (2.0, 5.95, 0.4, 0.48), (2.9, 5.95, 0.46, 0.46)], IRON))
-    blade(m, [(6.35, 1.12), (18.0, 0.92), (20.6, 0.78), (22.6, 0.03)], IRON, DARK, 18.0, 0.3, flat=0.55, rim=0.1)
+    blade(m, [(6.35, 1.12), (18.0, 0.92), (20.6, 0.78), (22.6, 0.03)], IRON, DARK, 18.0, 0.2, flat=0.55, rim=0.1)
     lay(m, 3.6)
     return m, weapon(3.6, first=0.52, gui=0.92, center=11.3)
 
@@ -137,8 +137,8 @@ def skofnung():
                                 (((0, 6.2), (0.52, 6.62), (0, 7.6), (-0.52, 6.62)), 1.12, BLACK)):
         m.loft([[(x, y, z) for x, y in points] for z in (-deep, deep)], color)
 
-    blade(m, [(7.1, 1.5), (9.0, 1.38), (21.5, 1.14), (25.2, 0.98), (28.6, 0.03)], STEEL, WELD, 21.5, 0.3, flat=0.62, rim=0.14, bright=0.03)
-    runes(m, "hrolf", 0, 9.6, 1.38 * 0.3 - 0.14 + 0.015, 0.62, 1.9)  # 홈의 바닥보다 아주 조금 위
+    blade(m, [(7.1, 1.5), (9.0, 1.38), (21.5, 1.14), (25.2, 0.98), (28.6, 0.03)], STEEL, WELD, 21.5, 0.2, flat=0.62, rim=0.14, bright=0.03)
+    runes(m, "hrolf", 0, 9.6, 1.38 * 0.2 - 0.14 + 0.015, 0.62, 1.9)  # 홈의 바닥보다 아주 조금 위
     lay(m, 4.0)
     return m, weapon(4.0, first=0.5, third=0.98, gui=0.74, center=14.0)
 
@@ -147,61 +147,60 @@ def skofnung():
 # 왕의 투구 (견본): 얼굴이 다 보이는 바이킹 투구. 볼 가리개와 옆과 뒤를 덮는 사슬이 있다
 # ==========================================
 
-def round_ring(y, half, power, sides=20):
-    """둥근 네모 단면. power가 클수록 네모에 가깝다."""
+def head_ring(y, half, corner=1.957, sides=20):
+    """머리를 따라가는 네모 단면. corner가 2에 가까울수록 모서리가 뾰족하다. 스킨의 겉머리(반쪽 4.5칸)가 뚫고 나오지 않는 값이 기본이다."""
     ring = []
     for i in range(sides):
         t = 2 * math.pi * (i + 0.5) / sides
-        c, s = math.cos(t), math.sin(t)
-        r = half / (abs(c) ** power + abs(s) ** power) ** (1 / power)
-        ring.append((8 + r * c, y, 8 + r * s))
+        c, s = abs(math.cos(t)), abs(math.sin(t))
+        r = half * min(1 / max(c, s), corner / (c + s))
+        ring.append((8 + r * math.cos(t), y, 8 + r * math.sin(t)))
     return ring
 
 
 def king_helmet():
     m = Mesh(5)
-    # 머리(반쪽 4.5칸)를 덮는 둥근 윗부분
-    m.loft([round_ring(9.0, 5.0, 7), round_ring(11.6, 4.98, 7), round_ring(12.7, 4.75, 5.5), round_ring(13.8, 3.9, 3.6), round_ring(14.5, 2.6, 2.6),
-            round_ring(14.85, 1.1, 2)], STEEL, bright=-0.06)
-    m.loft([round_ring(8.75, 5.2, 7), round_ring(9.75, 5.2, 7)], DARK)  # 테두리 띠
-    for y in (8.7, 9.68):
-        m.loft([round_ring(y, 5.28, 7), round_ring(y + 0.16, 5.28, 7)], BRONZE)
+    # 스킨의 겉머리(반쪽 4.5칸, 높이 12.5)에 바짝 붙는 얇은 윗부분
+    m.loft([head_ring(9.0, 4.7, 1.92), head_ring(12.4, 4.7, 1.92), head_ring(12.95, 4.4, 1.75), head_ring(13.5, 3.7, 1.6), head_ring(13.95, 2.5, 1.5), head_ring(14.2, 1.1, 1.45)], STEEL, bright=-0.06)
+    m.loft([head_ring(8.75, 4.76, 1.92), head_ring(9.55, 4.76, 1.92)], DARK)  # 테두리 띠
+    for y in (8.7, 9.5):
+        m.loft([head_ring(y, 4.81, 1.92), head_ring(y + 0.12, 4.81, 1.92)], BRONZE)
 
     # 앞에서 뒤로, 옆에서 옆으로 지나가는 낮은 능선
-    arc = [(-5.05, 9.8), (-5.0, 11.7), (-4.75, 12.8), (-3.8, 14.0), (-2.4, 14.75), (0, 15.05), (2.4, 14.75), (3.8, 14.0), (4.75, 12.8), (5.0, 11.7), (5.05, 9.8)]
+    arc = [(-4.74, 9.6), (-4.74, 11.4), (-4.73, 12.42), (-4.44, 12.99), (-3.73, 13.56), (-2.5, 14.02), (0, 14.3), (2.5, 14.02), (3.73, 13.56), (4.44, 12.99), (4.73, 12.42), (4.74, 11.4), (4.74, 9.6)]
 
     def strip(half, rise, color, along):
         rings = []
         for a, y in arc:
-            oa, oy = a * (1 + rise / 5), y + rise * max(0, (y - 11) / 4)
+            oa, oy = a * (1 + rise / 5), y + rise * max(0, (y - 11) / 2.5)
             ia, iy = a * 0.93, 8 + (y - 8) * 0.95
             quad = [(-half, ia, iy), (-half, oa, oy), (half, oa, oy), (half, ia, iy)]
             rings.append([(8 + s, h, 8 + d) if along else (8 + d, h, 8 + s) for s, d, h in quad])
         m.loft(rings, color)
-    strip(0.75, 0.2, DARK, False)
-    strip(0.75, 0.24, DARK, True)
-    strip(0.28, 0.6, BRONZE, True)
-    for i in (1, 3, 7, 9):  # 능선의 징
-        for s in (-0.52, 0.52):
-            m.box((8 + arc[i][0] * 1.05, arc[i][1] + 0.18 * max(0, (arc[i][1] - 11) / 4), 8 + s), (0.3, 0.3, 0.26), BRONZE, 0, bright=0.1)
+    strip(0.6, 0.03, DARK, False)
+    strip(0.6, 0.06, DARK, True)
+    strip(0.22, 0.2, BRONZE, True)
+    for i in (1, 3, 9, 11):  # 능선의 징
+        for s in (-0.41, 0.41):
+            m.box((8 + arc[i][0] * 1.01, arc[i][1], 8 + s), (0.2, 0.24, 0.2), BRONZE, 0, bright=0.1)
 
     # 얼굴은 가리지 않는다(사용자 결정). 눈은 높이 7~8이고 얼굴의 너비는 가운데에서 4칸까지다
     def side():
         # 이마 띠의 앞을 두르는 청동 장식
-        brow = [(0, 8.75, 0.42), (1.6, 9.1, 0.34), (3.2, 9.25, 0.3), (4.9, 9.2, 0.2)]
-        m.loft([[(8 + x, y - h, 2.6), (8 + x, y, 2.35), (8 + x, y + h, 2.6), (8 + x, y, 3.2)] for x, y, h in brow], BRONZE)
+        brow = [(0, 8.8, 0.32), (1.6, 9.05, 0.26), (3.2, 9.15, 0.22), (4.78, 9.12, 0.16)]
+        m.loft([[(8 + x, y - h, 3.2), (8 + x, y, 3.08), (8 + x, y + h, 3.2), (8 + x, y, 3.4)] for x, y, h in brow], BRONZE)
         # 경첩으로 매단 볼 가리개. (앞뒤, 높이)
         cheek = [(3.35, 8.9), (6.7, 8.9), (6.4, 6.4), (5.2, 4.4), (4.0, 4.1), (3.45, 5.2), (3.9, 6.7)]
         inner = [(3.75, 8.7), (6.3, 8.7), (6.05, 6.5), (5.05, 4.8), (4.2, 4.55), (3.85, 5.3), (4.3, 6.7)]
-        for points, near, far, color in ((cheek, 4.55, 5.1, BRONZE), (inner, 4.7, 5.2, DARK)):
+        for points, near, far, color in ((cheek, 4.53, 4.7, BRONZE), (inner, 4.6, 4.74, DARK)):
             m.loft([[(8 + x, y, z) for z, y in points] for x in (near, far)], color)
         for z, y in ((4.5, 8.3), (5.7, 8.3), (4.75, 5.2)):
-            m.box((8 + 5.22, y, z), (0.25, 0.32, 0.32), BRONZE, 0, bright=0.1)
+            m.box((8 + 4.75, y, z), (0.12, 0.24, 0.24), BRONZE, 0, bright=0.1)
         # 귀 뒤와 뒤통수를 덮는 판
-        m.loft([[(8 + x, y, 8 + z) for x, z in ((4.62, -1.4), (5.06, -1.4), (5.06, 4.5), (4.5, 5.06), (0, 5.06), (0, 4.62), (4.62, 4.62))] for y in (6.4, 8.9)], DARK)
+        m.loft([[(8 + x, y, 8 + z) for x, z in ((4.53, -1.4), (4.66, -1.4), (4.66, 4.55), (4.55, 4.66), (0, 4.66), (0, 4.53), (4.53, 4.53))] for y in (6.4, 8.9)], DARK)
     m.mirrored(0, 8, side)
     # 두 눈 사이까지만 내려오는 짧은 콧등
-    m.loft([[(8 - w, y, 2.9), (8, y, 2.9 - d), (8 + w, y, 2.9), (8, y, 3.3)] for y, w, d in ((9.0, 0.5, 0.6), (7.9, 0.34, 0.55), (7.2, 0.06, 0.2))], BRONZE)
+    m.loft([[(8 - w, y, 3.35), (8, y, 3.35 - d), (8 + w, y, 3.35), (8, y, 3.48)] for y, w, d in ((9.0, 0.42, 0.3), (7.9, 0.28, 0.28), (7.2, 0.05, 0.1))], BRONZE)
 
     # 아래로 퍼지는 사슬 목가리개. 얼굴 앞은 비우고, 안쪽에서도 보이게 뒤집은 면을 함께 둔다
     def both(points):
@@ -209,7 +208,7 @@ def king_helmet():
             return
         m.face(points, MAIL)
         m.face([(8 + (x - 8) * 0.985, y, 8 + (z - 8) * 0.985) for x, y, z in points][::-1], BLACK)
-    rings = [round_ring(6.6, 4.98, 7), round_ring(4.6, 5.1, 6), round_ring(3.2, 5.45, 5)]
+    rings = [head_ring(6.6, 4.62), head_ring(4.6, 4.66), head_ring(3.3, 4.85)]
     for high, low in zip(rings, rings[1:]):
         for i in range(20):
             j = (i + 1) % 20
