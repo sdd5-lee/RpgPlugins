@@ -5,18 +5,19 @@
   humanoid_leggings  바지
   wings              등에 붙는 겉날개 모양. 여기에 그려 망토로 쓴다
 """
-import math
 import random
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from mesh import BLUE, DARK, GOLD, LEATHER, STEEL, ramp, save
+from mesh import BLACK, BRONZE, DARK, LEATHER, MAIL, STEEL, noise, ramp, save
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/pack/assets/rpghud"
 SCALE = 16
-OUTLINE = (24, 20, 24)
-FUR = ((44, 28, 20), (82, 54, 36), (124, 86, 58), (176, 134, 96))
+OUTLINE = (9, 9, 11)
+FUR = ((14, 12, 11), (36, 31, 28), (68, 60, 54), (124, 113, 102))
+WOOL = ((12, 13, 18), (25, 28, 37), (42, 47, 60), (70, 77, 94))
 
 # 상자마다 (가로 시작, 세로 시작, 너비, 높이, 깊이). 바닐라 갑옷의 그림 자리다
 BODY, ARM, LEG = (16, 16, 8, 12, 4), (40, 16, 4, 12, 4), (0, 16, 4, 12, 4)
@@ -82,7 +83,7 @@ class Face:
                 fall = (y - box[1]) / max(1, box[3] - box[1]) * 0.24 + (x - box[0]) / max(1, box[2] - box[0]) * 0.08
                 pixels[x, y] = round(255 * min(1, max(0, light + 0.14 - fall + self.skin.random.uniform(-0.015, 0.015))))
         moved = lambda dx, dy: ImageChops.subtract(shape, shift(shape, dx, dy))
-        grade = ImageChops.add(grade, moved(edge, edge).point(lambda a: a * 58 // 255))
+        grade = ImageChops.add(grade, moved(edge // 2, edge // 2).point(lambda a: a * 46 // 255))
         grade = ImageChops.subtract(grade, moved(-edge, -edge).point(lambda a: a * 62 // 255))
         table = [tuple(round(c) for c in ramp(color, i / 255)) for i in range(256)]
         picture = Image.merge("RGB", [grade.point([c[i] for c in table]) for i in range(3)]).convert("RGBA")
@@ -94,13 +95,13 @@ class Face:
 
     def mail(self, top, bottom):
         """사슬. 작은 고리를 엇갈려 놓는다."""
-        self.fill(top, bottom, (46, 47, 58))
+        self.fill(top, bottom, (14, 14, 17))
         layer = Image.new("RGBA", (self.w * SCALE, self.h * SCALE))
         pen = ImageDraw.Draw(layer)
         step = SCALE // 2
         for row, y in enumerate(range(round(top * SCALE), round(bottom * SCALE), step // 2)):
             for x in range(-step + (row % 2) * step // 2, layer.width, step):
-                tone = ramp(DARK, 0.72 + self.skin.random.uniform(-0.12, 0.12))
+                tone = ramp(MAIL, 0.5 + self.skin.random.uniform(-0.2, 0.2))
                 pen.arc((x, y, x + step - 1, y + step - 1), 180, 360, fill=tuple(round(c) for c in tone) + (255,), width=max(1, SCALE // 8))
         self.put(clip(layer, 0, bottom * SCALE))
 
@@ -150,114 +151,154 @@ def clip(layer, top, bottom):
 
 
 def finish(image):
-    """비치는 점을 없앤다."""
+    """때와 긁힌 자국을 입히고 비치는 점을 없앤다."""
+    ys, xs = np.mgrid[0:image.height, 0:image.width] / SCALE
+    at = lambda sx, sy, z: noise(np.dstack([xs * sx, ys * sy, np.full(xs.shape, z)]))
+    grime = 0.74 + 0.3 * at(0.7, 0.7, 3.5) + 0.2 * at(2.3, 2.3, 9.5) + 0.12 * at(7, 7, 1.5)
+    scratch = at(1.2, 9, 20.5) * at(3, 3, 40.5)
+    grime += np.where(scratch > 0.62, 0.3, 0)
+    pixels = np.array(image).astype(float)
+    pixels[..., :3] *= grime[..., None]
+    image = Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8), "RGBA")
     image.putalpha(image.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
     return image
 
 
 # ==========================================
-# 곰 갑옷 (견본): 스코프눙과 같은 색의 전설 세트
+# 왕의 갑옷 (견본): 검은 쇠와 낡은 청동, 늑대 털
 # ==========================================
 
-def bear(face, x, y, size):
-    """금색 곰 얼굴. 스코프눙의 장식과 같은 모양"""
-    p = lambda dx, dy: (x + dx * size, y + dy * size)
-    for s in (-1, 1):
-        face.round(*p(s * 0.78, -0.78), 0.34 * size, GOLD)
-        face.round(*p(s * 0.78, -0.78), 0.12 * size, LEATHER)
-    face.plate([p(-0.7, -0.9), p(0.7, -0.9), p(1.05, -0.4), p(1.0, 0.35), p(0.5, 1.0), p(-0.5, 1.0), p(-1.0, 0.35), p(-1.05, -0.4)], GOLD, 0.66)
-    face.plate([p(-0.42, 0.02), p(0.42, 0.02), p(0.55, 0.45), p(0.3, 0.85), p(-0.3, 0.85), p(-0.55, 0.45)], GOLD, 0.8)
-    face.plate([p(-0.22, 0.08), p(0.22, 0.08), p(0, 0.36)], DARK, 0.1, outline=False)
-    for s in (-1, 1):
-        face.plate([p(s * 0.24, -0.16), p(s * 0.72, -0.4), p(s * 0.66, -0.08)], BLUE, 0.85, outline=False)
+def studs(face, points, r=0.16):
+    for x, y in points:
+        face.round(x, y, r, BRONZE, 0.7)
+
+
+def scales(face, top, bottom, wide=1.0, tall=1.15, color=DARK, light=0.5):
+    """비늘처럼 겹친 작은 쇠판. 아래 줄부터 그려 위 줄이 덮게 한다."""
+    rows = round((bottom - top) / (tall * 0.72))
+    for row in range(rows - 1, -1, -1):
+        y = top + row * tall * 0.72
+        x = -wide / 2 * (row % 2)
+        while x < face.w:
+            shine = light + face.skin.random.uniform(-0.12, 0.12)
+            face.plate([(x + 0.03, y), (x + wide - 0.03, y), (x + wide - 0.03, y + tall * 0.7), (x + wide / 2, y + tall), (x + 0.03, y + tall * 0.7)], color, shine)
+            x += wide
+
+
+def knot(face, x, y, size):
+    """둥근 청동 매듭 문양"""
+    face.round(x, y, size, BRONZE, 0.5)
+    face.round(x, y, size * 0.84, BLACK, 0.5)
+    for dx, dy in ((0, -0.4), (0.36, 0.22), (-0.36, 0.22)):
+        face.round(x + dx * size, y + dy * size, size * 0.4, BRONZE, 0.62)
+        face.round(x + dx * size, y + dy * size, size * 0.24, BLACK, 0.4)
+    face.round(x, y, size * 0.2, STEEL, 0.75)
 
 
 def chest(skin):
-    for name in ("front", "back", "outer", "inner"):
+    sides = ("front", "back", "outer", "inner")
+    for name in sides:
         face = skin.on(BODY, name)
         face.mail(0, 12)
+        scales(face, 4.4, 9.2, 1.0, 1.2)
     skin.on(BODY, "top").fur(0, 4, 0)
     front = skin.on(BODY, "front")
-    front.plate([(0.1, 0), (7.9, 0), (7.9, 4.6), (6.6, 6.7), (4, 7.5), (1.4, 6.7), (0.1, 4.6)], GOLD, 0.6)
-    front.plate([(0.45, 0.2), (3.8, 0.2), (3.8, 6.9), (1.7, 6.3), (0.45, 4.4)], STEEL, 0.72)
-    front.plate([(7.55, 0.2), (4.2, 0.2), (4.2, 6.9), (6.3, 6.3), (7.55, 4.4)], STEEL, 0.62)
-    front.plate([(0.6, 6.5), (4, 7.9), (7.4, 6.5), (7.4, 7.7), (4, 9.1), (0.6, 7.7)], STEEL, 0.52)
-    front.fur(0, 1.9, 1.2)
-    bear(front, 4, 4.1, 1.75)
+    # 가슴을 덮는 두 장의 쇠판
+    for flip in (lambda x: x, lambda x: 8 - x):
+        front.plate([(flip(x), y) for x, y in ((0.2, 0), (3.92, 0), (3.92, 6.6), (2.2, 6.0), (0.5, 4.6))], DARK, 0.74)
+        front.plate([(flip(x), y) for x, y in ((0.75, 0), (3.5, 0), (3.5, 5.7), (2.3, 5.2), (1.0, 4.1))], STEEL, 0.44)
+        studs(front, [(flip(x), y) for x, y in ((0.5, 3.4), (1.55, 5.2), (3.7, 6.2))])
+    # 어깨에서 허리로 지나가는 가죽 띠
+    front.plate([(0.2, 0.6), (1.5, 0.6), (8.2, 8.0), (8.2, 9.4), (7.4, 9.4)], LEATHER, 0.62)
+    studs(front, [(2.0, 1.9), (3.1, 3.1), (5.6, 5.9), (6.7, 7.1)], 0.13)
+    knot(front, 4.3, 4.4, 1.25)
     back = skin.on(BODY, "back")
-    back.plate([(0.1, 0), (7.9, 0), (7.9, 6.2), (4, 8), (0.1, 6.2)], GOLD, 0.55)
-    back.plate([(0.45, 0.2), (3.8, 0.2), (3.8, 7.4), (0.45, 5.9)], STEEL, 0.6)
-    back.plate([(7.55, 0.2), (4.2, 0.2), (4.2, 7.4), (7.55, 5.9)], STEEL, 0.55)
-    back.fur(0, 1.9, 1.2)
+    back.plate([(0.3, 0), (7.7, 0), (7.4, 4.8), (4, 6.2), (0.6, 4.8)], DARK, 0.62)
+    for name in ("front", "back"):
+        skin.on(BODY, name).fur(0, 2.3, 1.4, light=0.56)
     for name in ("outer", "inner"):
         ribs = skin.on(BODY, name)
-        for y in (0.6, 2.6, 4.6):
-            ribs.band(y, y + 1.7, STEEL, 0.5)
-    for name in ("front", "back", "outer", "inner"):  # 허리띠
+        ribs.plate([(0.3, 0), (3.7, 0), (3.7, 4.4), (0.3, 4.4)], LEATHER, 0.5)
+        for y in (1.0, 2.7):
+            ribs.band(y, y + 0.5, LEATHER, 0.7)
+            studs(ribs, [(2, y + 0.25)], 0.14)
+    for name in sides:  # 허리띠와 갑옷 자락
         face = skin.on(BODY, name)
-        face.band(9.4, 11.0, LEATHER, 0.5)
-        if name in ("outer", "inner"):
-            face.round(2, 10.2, 0.4, GOLD)
-    front.plate([(2.7, 9.0), (5.3, 9.0), (5.7, 10.2), (5.3, 11.4), (2.7, 11.4), (2.3, 10.2)], GOLD, 0.66)
-    front.round(4, 10.2, 0.62, BLUE, 0.8)
+        face.band(9.1, 10.5, LEATHER, 0.66)
+        face.band(10.7, 11.2, LEATHER, 0.5)
+        studs(face, [(x + 0.5, 9.8) for x in range(face.w)], 0.12)
+    front.plate([(3.1, 8.9), (4.9, 8.9), (4.9, 10.7), (3.1, 10.7)], BRONZE, 0.56)
+    front.plate([(3.5, 9.3), (4.5, 9.3), (4.5, 10.3), (3.5, 10.3)], BLACK, 0.5)
 
-    top = skin.on(ARM, "top")
-    top.fill(0, 4, (60, 62, 74))
-    top.plate([(0, 0), (4, 0), (4, 4), (0, 4)], STEEL, 0.8)
-    top.plate([(1.4, 0), (2.6, 0), (2.6, 4), (1.4, 4)], GOLD, 0.7)
+    skin.on(ARM, "top").fur(0, 4, 0, light=0.6)
     for name in ("outer", "front", "inner", "back"):
         arm = skin.on(ARM, name)
-        arm.mail(3.5, 9)
-        for y, light in ((3.6, 0.48), (1.9, 0.58), (0, 0.7)):  # 아래 판부터 그려 위 판이 덮게 한다
-            low = y + 2.2
-            arm.plate([(-1, y - 0.6), (5, y - 0.6), (5, low - 0.25), (2, low + 0.35), (-1, low - 0.25)], GOLD, light)
-            arm.plate([(-1, y - 0.6), (5, y - 0.6), (5, low - 0.7), (2, low - 0.1), (-1, low - 0.7)], STEEL, light)
-        arm.band(7.6, 11.4, STEEL, 0.6)  # 팔뚝 보호대
-        arm.band(7.5, 8.2, GOLD, 0.62)
-        arm.band(10.7, 11.5, GOLD, 0.55)
-        if name in ("outer", "front"):
-            arm.plate([(2, 8.5), (2.7, 9.45), (2, 10.4), (1.3, 9.45)], BLUE, 0.8)
-        if name == "outer":
-            arm.round(2, 0.9, 0.62, GOLD, 0.75)
-    skin.on(ARM, "bottom").fill(0, 4, (58, 34, 22))
+        arm.mail(0, 12)
+        for y, light in ((3.7, 0.5), (2.4, 0.58)):  # 어깨 아래로 겹친 쇠판
+            arm.plate([(-1, y), (5, y), (5, y + 1.5), (2, y + 2.0), (-1, y + 1.5)], DARK, light + 0.12)
+            studs(arm, [(0.5, y + 1.15), (3.5, y + 1.15)], 0.13)
+        arm.fur(0, 3.9, 1.7, light=0.55)
+        # 가죽 팔 보호대에 세로로 덧댄 쇠막대
+        arm.band(7.0, 11.6, LEATHER, 0.55)
+        for x in (0.25, 1.55, 2.85):
+            arm.plate([(x, 7.5), (x + 0.9, 7.5), (x + 0.9, 11.1), (x, 11.1)], STEEL, 0.5)
+        for y in (7.0, 8.9, 10.9):
+            arm.band(y, y + 0.55, LEATHER, 0.74)
+            studs(arm, [(0.7, y + 0.27), (2.0, y + 0.27), (3.3, y + 0.27)], 0.11)
+    skin.on(ARM, "bottom").fill(0, 4, (24, 18, 15))
 
 
 def boots(skin):
     for name in ("outer", "front", "inner", "back"):
         leg = skin.on(LEG, name)
-        leg.band(6.4, 12.2, STEEL, 0.5)
+        leg.band(5.8, 12.4, LEATHER, 0.52)
         if name == "front":
-            leg.plate([(0.7, 6.4), (3.3, 6.4), (3.0, 9.4), (2, 10.2), (1.0, 9.4)], STEEL, 0.76)
-            leg.plate([(-1, 10.0), (5, 10.0), (5, 11.0), (-1, 11.0)], GOLD, 0.62)
-            leg.plate([(0, 11.0), (4, 11.0), (4, 12.4), (0, 12.4)], STEEL, 0.7)
-        else:
-            leg.band(8.6, 9.3, LEATHER, 0.5)
-            leg.band(10.2, 11.0, GOLD, 0.52)
-        leg.fur(5.2, 7.6, 1.1)
-    skin.on(LEG, "bottom").fill(0, 4, (40, 26, 20))
+            leg.plate([(0.6, 5.8), (3.4, 5.8), (3.2, 9.2), (2, 10.0), (0.8, 9.2)], DARK, 0.76)
+            leg.plate([(1.75, 5.8), (2.25, 5.8), (2.15, 9.4), (1.85, 9.4)], STEEL, 0.6)
+            leg.plate([(0.3, 10.8), (3.7, 10.8), (3.7, 12.4), (0.3, 12.4)], DARK, 0.7)
+        for y in (7.4, 8.8, 10.2):
+            leg.band(y, y + 0.5, LEATHER, 0.78)
+            studs(leg, [(2, y + 0.25)], 0.14)
+        leg.fur(4.8, 7.0, 1.2, light=0.5)
+    skin.on(LEG, "bottom").fill(0, 4, (18, 14, 12))
 
 
 def leggings(skin):
     for name in ("front", "back", "outer", "inner"):
-        skin.on(BODY, name).mail(8, 12)
+        skin.on(BODY, name).mail(7, 12)
         leg = skin.on(LEG, name)
-        leg.mail(0, 12)
+        leg.band(-1, 13, LEATHER, 0.36)
+        for y in range(1, 12, 2):  # 누빈 바지
+            leg.band(y, y + 0.12, BLACK, 0.4)
         if name == "inner":
             continue
-        for y, light in ((3.2, 0.5), (1.4, 0.58), (0, 0.66)):  # 허벅지를 덮는 판
-            leg.plate([(0.2, y - 0.8), (3.8, y - 0.8), (3.8, y + 1.6), (2, y + 2.3), (0.2, y + 1.6)], GOLD, light)
-            leg.plate([(0.45, y - 0.8), (3.55, y - 0.8), (3.55, y + 1.3), (2, y + 1.9), (0.45, y + 1.3)], STEEL, light)
+        leg.plate([(0.1, -1), (3.9, -1), (3.9, 5.2), (0.1, 5.2)], LEATHER, 0.62)
+        scales(leg, 0, 4.9, 1.0, 1.25, DARK, 0.52)
+        leg.band(4.9, 5.4, LEATHER, 0.7)
         if name == "front":
-            leg.plate([(0.5, 5.8), (3.5, 5.8), (3.8, 7.2), (2, 8.6), (0.2, 7.2)], GOLD, 0.66)
-            leg.round(2, 6.9, 0.55, BLUE, 0.8)
+            leg.plate([(0.6, 5.9), (3.4, 5.9), (3.6, 7.1), (2, 8.5), (0.4, 7.1)], DARK, 0.78)
+            leg.round(2, 6.95, 0.42, BRONZE, 0.58)
 
 
 def cloak(skin):
-    """겉날개 두 장이 등에 모이면 망토처럼 보인다. 바깥으로 갈수록 짧게 자른다."""
+    """겉날개 두 장이 등에 모이면 망토처럼 보인다. 짙은 모직 위에 늑대 털을 두른다."""
+    rng = skin.random
     for name in ("outer", "front", "inner", "back"):
         face = skin.on(WING, name)
-        face.fur(0, 19.6, 3.2, light=0.42)
-        face.fur(0, 4.2, 1.8, light=0.66)
+        # 끝이 해진 천
+        hem, x = [], 0.0
+        while x <= face.w + 0.5:
+            hem.append((x, rng.uniform(16.6, 19.6)))
+            x += rng.uniform(0.25, 0.7)
+        cloth = face.mask(lambda pen, s: pen.polygon([(0, 0), *((px * s, py * s) for px, py in hem), (face.w * s, 0)], fill=255))
+        ys, xs = np.mgrid[0:cloth.height, 0:cloth.width] / SCALE
+        fold = 0.46 + 0.2 * np.sin(xs * 1.7 + 0.6 * np.sin(ys * 0.3)) + 0.06 * np.sin(xs * SCALE * 2.1) * np.sin(ys * SCALE * 1.6) - ys * 0.009
+        table = np.array(WOOL, float)
+        tone = np.clip(fold, 0, 0.999) * 3
+        low = tone.astype(int)
+        rgb = table[low] + (table[np.minimum(low + 1, 3)] - table[low]) * (tone - low)[..., None]
+        face.put(Image.fromarray(np.dstack([rgb, np.array(cloth)]).astype(np.uint8), "RGBA"))
+        face.fur(0, 5.4, 2.0, light=0.54)
     skin.on(WING, "top").fur(0, 2, 0, light=0.6)
 
 
@@ -268,12 +309,12 @@ def main():
     leggings(legs)
     cloak(wing)
     for layer, skin in (("humanoid", plate), ("humanoid_leggings", legs), ("wings", wing)):
-        path = ASSETS / f"textures/entity/equipment/{layer}/bear.png"
+        path = ASSETS / f"textures/entity/equipment/{layer}/king.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         finish(skin.image).save(path)
-    armor = {"humanoid": [{"texture": "rpghud:bear"}], "humanoid_leggings": [{"texture": "rpghud:bear"}]}
-    save(ASSETS / "equipment/bear.json", {"layers": armor})
-    save(ASSETS / "equipment/bear_cloak.json", {"layers": {**armor, "wings": [{"texture": "rpghud:bear"}]}})
+    armor = {"humanoid": [{"texture": "rpghud:king"}], "humanoid_leggings": [{"texture": "rpghud:king"}]}
+    save(ASSETS / "equipment/king.json", {"layers": armor})
+    save(ASSETS / "equipment/king_cloak.json", {"layers": {**armor, "wings": [{"texture": "rpghud:king"}]}})
 
 
 if __name__ == "__main__":

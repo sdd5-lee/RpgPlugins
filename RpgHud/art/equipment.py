@@ -227,19 +227,10 @@ def spear(name):
             "cases": [{"when": ["gui", "ground", "fixed", "on_shelf"], "model": model(name)}]}
 
 
-def solid_look(name):
-    """models.py로 만든 3D 모델. 받은 그림이 있으면 가방에서는 그림을, 손과 바닥에서는 모델을 쓴다."""
-    solid_model = model(f"rpghud:item/equipment/{name}_3d")
-    if not (TEXTURES / f"{name}.png").exists():
-        return solid_model
-    return {"type": "minecraft:select", "property": "minecraft:display_context", "fallback": solid_model,
-            "cases": [{"when": "gui", "model": model(f"rpghud:item/equipment/{name}")}]}
-
-
 def look(name, kind):
     path = f"rpghud:item/equipment/{name}"
     if (MODELS / f"{name}_3d.json").exists():
-        return solid_look(name)
+        return model(f"rpghud:item/equipment/{name}_3d")  # models.py로 만든 3D 모델이 받은 그림보다 먼저다
     if kind == "bow":
         return bow(path, path + "_pulling")
     if kind == "spear":

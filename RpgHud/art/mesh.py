@@ -5,25 +5,64 @@
 """
 import json
 import math
-import random
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-# 색은 어두운 쪽에서 밝은 쪽으로 네 단계
-STEEL = ((62, 66, 84), (118, 124, 144), (184, 190, 206), (244, 247, 252))
-IRON = ((58, 60, 67), (106, 110, 118), (158, 162, 170), (214, 218, 224))
-DARK = ((34, 34, 42), (54, 55, 66), (80, 82, 96), (116, 119, 134))
-GOLD = ((134, 78, 20), (206, 136, 34), (246, 190, 62), (255, 232, 140))
-LEATHER = ((58, 34, 22), (96, 58, 36), (134, 84, 52), (172, 116, 76))
-IVORY = ((128, 106, 84), (186, 166, 136), (226, 212, 184), (252, 246, 228))
-BLUE = ((10, 84, 190), (20, 132, 236), (60, 178, 255), (176, 232, 255))
-BLACK = ((14, 12, 14), (24, 21, 24), (38, 34, 38), (70, 64, 70))
+# 색은 어두운 쪽에서 밝은 쪽으로 네 단계. 샛노란 금이나 새하얀 은은 장난감처럼 보이므로 낮은 채도만 쓴다
+STEEL = ((26, 28, 33), (70, 74, 82), (126, 131, 139), (212, 216, 220))
+WELD = ((25, 27, 32), (58, 62, 70), (108, 113, 122), (186, 191, 197))  # 무늬가 있는 접쇠
+IRON = ((30, 29, 30), (70, 69, 70), (116, 115, 115), (182, 181, 179))
+DARK = ((13, 13, 16), (31, 32, 37), (56, 58, 65), (112, 115, 123))
+BRONZE = ((32, 23, 16), (74, 55, 35), (116, 89, 56), (184, 154, 108))
+LEATHER = ((16, 11, 9), (36, 25, 20), (58, 42, 33), (98, 75, 59))
+MAIL = ((10, 10, 13), (34, 35, 40), (72, 75, 82), (138, 142, 150))
+ICE = ((44, 104, 134), (92, 168, 196), (150, 214, 232), (222, 246, 252))
+BLACK = ((6, 6, 8), (12, 12, 15), (20, 20, 24), (34, 35, 40))
 
 SLANTED = 2.5
 GROW = 0.03
 LIGHT = np.array([-0.42, 0.72, 0.55])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
+
+
+def lattice(cell):
+    """격자점마다 정해진 0~1의 값"""
+    x, y, z = (cell[..., i].astype(np.int64) for i in range(3))
+    h = (x * 374761393 + y * 668265263 + z * 2147483647) & 0xFFFFFFFF
+    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((h ^ (h >> 16)) & 0xFFFF) / 65535
+
+
+def noise(points):
+    """부드럽게 이어지는 얼룩. 모델의 자리로 정해서 옆 다각형과 이어진다."""
+    low = np.floor(points)
+    part = points - low
+    part = part * part * (3 - 2 * part)
+    total = np.zeros(points.shape[:-1])
+    for corner in range(8):
+        step = np.array([corner & 1, corner >> 1 & 1, corner >> 2 & 1])
+        total += np.prod(np.where(step, part, 1 - part), axis=-1) * lattice(low + step)
+    return total
+
+
+def wear(points, color):
+    """재질마다의 밝기 변화. 0이 그대로다."""
+    grime = (noise(points * 0.45 + 7) - 0.5) * 0.24 + (noise(points * 1.7) - 0.5) * 0.14 + (noise(points * 6.0) - 0.5) * 0.08
+    if color is WELD:
+        x, y = points[..., 0], points[..., 1]
+        twist = np.sin(y * 3.4 + np.abs(x) * 5.5 + noise(points * 0.9) * 5)
+        return grime * 0.5 + twist * 0.085
+    if color in (STEEL, IRON, DARK):  # 갈고 긁힌 자국
+        scratch = noise(points * np.array([9.0, 0.8, 9.0]) + 31)
+        return grime * (1.5 if color is IRON else 1.0) + np.where(scratch > 0.8, 0.09, 0) - np.where(scratch < 0.17, 0.07, 0)
+    if color is MAIL:
+        x, y = points[..., 0] + points[..., 2], points[..., 1]
+        row = np.floor(y * 2.2)
+        return grime + 0.17 * np.sin(x * 2.2 * math.pi * 2 + row * math.pi) * np.abs(np.sin(y * 2.2 * math.pi)) - 0.06
+    if color is LEATHER:
+        return grime * 1.3 + (noise(points * 3.5) - 0.5) * 0.12
+    return grime * 1.2
 
 
 def ramp(colors, value):
@@ -154,13 +193,19 @@ class Mesh:
             done.append((points, color, glow, (value,)))
         self.faces = done
 
-    def build(self, texture, display, size=512, seed=1):
+    def build(self, texture, display, size=512):
         """모델과 그림. 그림이 size에 다 들어가지 않으면 오류."""
         self.shade()
-        rng = random.Random(seed)
-        tiles, elements, known = [], [], {}
-        for points, color, glow, (value,) in self.faces:
-            n = normal(points)
+        tiles, elements = [], []
+        name = lambda p: tuple(np.round(p, 1) + 0.0)
+        beside = {}
+        for index, (points, *_) in enumerate(self.faces):
+            for p, q in zip(points, points[1:] + points[:1]):
+                beside.setdefault(frozenset((name(p), name(q))), []).append(index)
+        normals = [normal(points) for points, *_ in self.faces]
+        middles = [np.mean(points, axis=0) for points, *_ in self.faces]
+        for index, (points, color, glow, (value,)) in enumerate(self.faces):
+            n = normals[index]
             edges = [(np.linalg.norm(q - p), i) for i, (p, q) in enumerate(zip(points, points[1:] + points[:1]))]
             longest = max(edges)[1]
             u = points[(longest + 1) % len(points)] - points[longest]
@@ -176,17 +221,23 @@ class Mesh:
             density = self.density * fine
             wide, tall = max(1, math.ceil((right - left) * density - 0.01)), max(1, math.ceil((high - low) * density - 0.01))
             shape = [((x - left) / (right - left) * wide, (high - y) / (high - low) * tall) for x, y in flat]
-            # 모양과 밝기가 같은 다각형은 그림 하나를 함께 쓴다
-            key = (tuple((round(x), round(y)) for x, y in shape), wide, tall, color, round(value, 2), round(v[1], 1), round(u[1], 1))
-            if key not in known:
-                known[key] = len(tiles)
-                tiles.append(paint(shape, wide, tall, color, value, rng, v[1], u[1], fine))
+            # 옆 다각형과 꺾인 모서리만 닳아서 밝다. 거의 평평하게 이어지는 곳에는 줄을 긋지 않는다
+            worn = []
+            for p, q in zip(points, points[1:] + points[:1]):
+                near = [i for i in beside[frozenset((name(p), name(q)))] if i != index]
+                if not near:
+                    worn.append(0.0)
+                    continue
+                bend = 1 - float(np.dot(n, normals[near[0]]))
+                convex = np.dot(middles[near[0]] - p, n) < 0
+                worn.append(min(1.0, bend * 2.2) * (1 if convex else -0.8) if bend > 0.06 else 0.0)
+            tiles.append(paint(shape, wide, tall, color, value, worn, density, glow,
+                               lambda x, y: (u * (left + x * (right - left))[..., None] + v * (high - y * (high - low))[..., None] + n * float(np.dot(points[0], n)))))
             center = u * (left + right) / 2 + v * (low + high) / 2 + n * float(np.dot(points[0], n))
-            elements.append((center, right - left, high - low, euler(np.column_stack([u, v, n])), glow, known[key]))
+            elements.append((center, right - left, high - low, euler(np.column_stack([u, v, n])), glow))
         atlas, spots = pack(tiles, size)
         out = []
-        for center, wide, tall, angles, glow, index in elements:
-            (x, y), tile = spots[index], tiles[index]
+        for (center, wide, tall, angles, glow), (x, y), tile in zip(elements, spots, tiles):
             c = [round(float(value), 4) for value in center]
             uv = [round(value * 16 / size, 5) for value in (x, y, x + tile.width, y + tile.height)]
             element = {"from": [round(c[0] - wide / 2, 4), round(c[1] - tall / 2, 4), c[2]], "to": [round(c[0] + wide / 2, 4), round(c[1] + tall / 2, 4), c[2]],
@@ -234,39 +285,31 @@ def euler(m):
     return [round(math.degrees(a), 4) for a in (x, y, z)]
 
 
-def paint(shape, wide, tall, color, value, rng, up_v, up_u, fine):
-    """다각형 한 장. 위쪽 모서리는 밝게, 아래쪽은 어둡게 해서 조각한 느낌을 낸다."""
-    scale = 4 if fine == 1 else 2
-    base = Image.new("RGB", (wide, tall))
-    pixels = base.load()
-    for y in range(tall):
-        for x in range(wide):
-            slope = ((0.5 - (y + 0.5) / tall) * up_v + ((x + 0.5) / wide - 0.5) * up_u) * 0.16
-            pixels[x, y] = tuple(round(c) for c in ramp(color, value + slope + rng.uniform(-0.018, 0.018)))
-    big = [(x * scale, y * scale) for x, y in shape]
-    lines = Image.new("L", (wide * scale, tall * scale), 128)
-    pen = ImageDraw.Draw(lines)
-    middle = (sum(p[0] for p in big) / len(big), sum(p[1] for p in big) / len(big))
-    if min(wide, tall) >= 5 * fine:
-        for (ax, ay), (bx, by) in zip(big, big[1:] + big[:1]):
-            # 이 변이 다각형의 어느 쪽에 있는지로 밝기를 정한다
-            dx, dy = (ax + bx) / 2 - middle[0], (ay + by) / 2 - middle[1]
-            length = math.hypot(dx, dy) or 1
-            facing = (-dy * up_v + dx * up_u) / length
-            pen.line([(ax, ay), (bx, by)], fill=round(128 + 52 * facing + 16), width=round(2 * scale * fine))
-    lines = lines.resize((wide, tall), Image.BOX)
-    result = Image.new("RGBA", (wide, tall))
+def paint(shape, wide, tall, color, value, worn, density, glow, place):
+    """다각형 한 장. shape은 그림의 점, worn은 변마다 닳은 정도, place는 그림의 자리(0~1)를 모델의 자리로 바꾼다."""
+    ys, xs = np.mgrid[0:tall, 0:wide] + 0.5
+    tone = np.full((tall, wide), value)
+    if not glow:
+        spots = place(xs / wide, ys / tall)
+        tone += wear(spots, color)
+        chips = noise(spots * 2.6 + 90)
+        for (ax, ay), (bx, by), much in zip(shape, shape[1:] + shape[:1], worn):
+            length = math.hypot(bx - ax, by - ay)
+            if not much or length < 0.5:
+                continue
+            far = np.abs((bx - ax) * (ay - ys) - (ax - xs) * (by - ay)) / length / density
+            reach = 0.07 + 0.13 * chips if much > 0 else 0.35
+            tone += np.clip(1 - far / reach, 0, 1) * much * (0.12 + 0.3 * chips if much > 0 else 0.26)
+    tone = np.clip(tone, 0, 0.999) * 3
+    table = np.array(color, float)
+    low = tone.astype(int)
+    rgb = table[low] + (table[np.minimum(low + 1, 3)] - table[low]) * (tone - low)[..., None]
+    scale = 3
     mask = Image.new("L", (wide * scale, tall * scale))
-    ImageDraw.Draw(mask).polygon(big, fill=255, outline=255)
-    mask = mask.resize((wide, tall), Image.BOX)
-    target, light, cover = result.load(), lines.load(), mask.load()
-    for y in range(tall):
-        for x in range(wide):
-            shift = (light[x, y] - 128) * 0.62
-            r, g, b = pixels[x, y]
-            # 투명한 점에도 색을 남긴다. 멀리서 줄여 그릴 때 테두리가 까매지지 않는다
-            target[x, y] = tuple(max(0, min(255, round(c + shift))) for c in (r, g, b)) + (255 if cover[x, y] > 0 else 0,)
-    return result
+    ImageDraw.Draw(mask).polygon([(x * scale, y * scale) for x, y in shape], fill=255, outline=255)
+    cover = np.array(mask.resize((wide, tall), Image.BOX))
+    # 투명한 점에도 색을 남긴다. 멀리서 줄여 그릴 때 테두리가 까매지지 않는다
+    return Image.fromarray(np.dstack([np.clip(rgb.round(), 0, 255), np.where(cover > 0, 255, 0)]).astype(np.uint8), "RGBA")
 
 
 def pack(tiles, size):
