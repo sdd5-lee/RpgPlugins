@@ -18,6 +18,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.rpg.rpgSkill.api.BasicAttackEvent;
 import org.rpg.rpgSkill.cast.Targets;
 import org.rpg.rpgSkill.motion.Motion;
 import org.rpg.rpgSkill.motion.WeaponMotions;
@@ -125,6 +126,9 @@ public final class BasicAttacks {
             if (wait <= EARLY && style != Style.MELEE) queued.put(player.getUniqueId(), clock + wait);
             return;
         }
+        BasicAttackEvent event = new BasicAttackEvent(player, type);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return;
         ready.put(player.getUniqueId(), clock + interval(player, style));
         if (style == Style.ARROW) shootArrow(player, weapon);
         else if (style == Style.BOLT) shootBolt(player, weapon);
