@@ -125,6 +125,7 @@ final class ClassFiles {
                 Fields.lines("description", "설명"),
                 Fields.text("damage", "피해 종류 글자", "-", "화면에만 보입니다."),
                 Fields.choice("stat", "특화 스탯", null, ClassFiles::generalStats),
+                Fields.choice("next-stat", "두 번째 추천 스탯", "", ClassFiles::nextStats, "스탯 창과 직업 고르는 창에 보입니다."),
                 Fields.page("bonus", "특화 스탯 보너스", Material.NETHER_STAR, bonus),
                 Fields.text("weapon-name", "무기 글자", "-", "화면에만 보입니다."),
                 Fields.choices("weapon-types", "쓸 수 있는 RPG 무기", () -> items == null ? Map.of() : items.getWeaponTypes()),
@@ -139,6 +140,13 @@ final class ClassFiles {
             draft.set("icon", Material.IRON_SWORD.name());
             draft.set("stat", GeneralStat.STRENGTH.id());
         }, "§7이 직업인 유저는 직업이 없는 것으로 보입니다.", "§7같은 이름으로 다시 만들면 돌아옵니다.");
+    }
+
+    private static Map<String, String> nextStats() {
+        Map<String, String> result = new LinkedHashMap<>();
+        result.put("", "저절로 고르기");
+        result.putAll(generalStats());
+        return result;
     }
 
     private static Map<String, String> generalStats() {

@@ -24,6 +24,8 @@ import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.StatSnapshot;
 import org.rpg.rpgStat.core.StatService;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -98,8 +100,37 @@ public final class StatGui implements Listener {
     }
 
     private ItemStack infoIcon(Player player) {
-        return icon(Material.EXPERIENCE_BOTTLE, "§f레벨 §e" + service.getLevel(player),
-                List.of("§7남은 포인트: §a" + service.getAvailablePoints(player)));
+        List<String> lore = new ArrayList<>();
+        lore.add("§7남은 포인트: §a" + service.getAvailablePoints(player));
+        if (service.advisor() != null) {
+            List<GeneralStat> recommended = service.advisor().recommended(player);
+            lore.add("");
+            if (recommended.isEmpty()) {
+                lore.add("§7직업을 고르면 추천 스탯이 보입니다. §e/직업");
+            } else {
+                lore.add("§e★ 추천 §f" + String.join(" §7다음 §f", recommended.stream().map(GeneralStat::displayName).toList()));
+                lore.add("§7자꾸 쓰러지면 " + GeneralStat.VITALITY.displayName() + "이나 " + GeneralStat.ENDURANCE.displayName() + "를 찍으세요.");
+            }
+        }
+        return icon(Material.EXPERIENCE_BOTTLE, "§f레벨 §e" + service.getLevel(player), lore);
+    }
+
+    /** 1포인트를 찍으면 오르는 것과 지금 값. 직업 보너스는 따로 적는다. */
+    private List<String> gainLines(Player player, GeneralStat stat) {
+        StatSnapshot now = service.getStats(player);
+        List<String> lines = new ArrayList<>();
+        lines.add("§f1포인트마다");
+        service.getPerPoint(stat).forEach((detail, amount) -> lines.add(gainLine(detail, amount, now, "")));
+        if (service.advisor() != null) {
+            service.advisor().bonus(player, stat).forEach((detail, amount) -> lines.add(gainLine(detail, amount, now, " §6직업 보너스")));
+        }
+        return lines;
+    }
+
+    private static String gainLine(DetailStat detail, double amount, StatSnapshot now, String note) {
+        String unit = detail.percentUnit() ? "%" : "";
+        return " §7" + detail.displayName() + " §a+" + BigDecimal.valueOf(amount).setScale(3, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + unit
+                + " §8(지금 " + number(now.get(detail)) + unit + ")" + note;
     }
 
     private ItemStack statIcon(Player player, GeneralStat stat, Mode mode) {
@@ -116,6 +147,8 @@ public final class StatGui implements Listener {
         lore.add("§7찍은 포인트: §f" + points + " / " + service.getStatCap());
         if (total != points) lore.add("§7버프와 장비 포함: §f" + number(total));
         lore.add("");
+        lore.addAll(gainLines(player, stat));
+        lore.add("");
         if (mode == Mode.SPEND) {
             lore.add("§e클릭 §7+1");
             lore.add("§e쉬프트 클릭 §7+" + SHIFT_AMOUNT);
@@ -123,7 +156,15 @@ public final class StatGui implements Listener {
             lore.add("§e클릭 §7최대 " + service.settings().adjustAmount + "포인트 되돌리기");
             lore.add("§7조절권 1장을 씁니다.");
         }
-        return icon(material, "§6" + stat.displayName(), lore);
+        int rank = service.advisor() == null ? -1 : service.advisor().recommended(player).indexOf(stat);
+        String mark = rank == 0 ? " §e★ 추천" : rank > 0 ? " §a☆ 그다음 추천" : "";
+        ItemStack item = icon(material, "§6" + stat.displayName() + mark, lore);
+        if (rank == 0) {
+            ItemMeta meta = item.getItemMeta();
+            meta.setEnchantmentGlintOverride(true);
+            item.setItemMeta(meta);
+        }
+        return item;
     }
 
     public static List<String> detailLines(StatSnapshot stats) {

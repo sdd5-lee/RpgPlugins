@@ -3,6 +3,7 @@
 # 이름(warrior)은 스킬 파일의 {type: class, class: warrior}와 같아야 합니다. 9개까지 넣을 수 있습니다.
 #   titles: 1단계부터의 이름. 단계보다 모자라면 마지막 이름을 씁니다. 첫 이름이 직업 이름입니다
 #   stat: 특화 스탯. strength(힘), dexterity(민첩), vitality(체력), wisdom(지혜), endurance(인내)
+#   next-stat: 두 번째로 추천할 스탯. 적지 않으면 피해를 올리는 스탯(물리는 힘, 마법은 지혜)이나 체력을 추천합니다
 #   bonus: 특화 스탯 1포인트당 오르는 세부 스탯. 단위가 %인 스탯은 %로 적습니다
 #   weapon-types: RpgItem의 무기 종류
 #   vanilla-weapons: RpgItem 장비가 아닌 무기. 앞에 *를 붙이면 뒷부분만 봅니다

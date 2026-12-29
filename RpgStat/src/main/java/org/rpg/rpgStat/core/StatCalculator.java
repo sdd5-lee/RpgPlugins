@@ -7,6 +7,7 @@ import org.rpg.rpgStat.api.StatModifier;
 import org.rpg.rpgStat.api.StatSnapshot;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -21,6 +22,10 @@ public final class StatCalculator {
         this.perPoint = perPoint;
         this.caps = caps;
         this.luckCap = luckCap;
+    }
+
+    public Map<DetailStat, Double> perPoint(GeneralStat stat) {
+        return Collections.unmodifiableMap(perPoint.getOrDefault(stat, Map.of()));
     }
 
     /** @param isPlayer 최대 체력의 상한은 유저에게만 적용한다. 정예와 보스의 체력은 이 값을 넘는다 */
