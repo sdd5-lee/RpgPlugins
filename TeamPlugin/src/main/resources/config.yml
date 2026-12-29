@@ -17,4 +17,4 @@ finder:
     lindworm:
       name: 린드부름
       icon: DRAGON_HEAD
-      min-size: 4
+      min-size: 2

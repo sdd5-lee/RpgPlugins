@@ -19,6 +19,7 @@ import java.util.Set;
  * @param mob         RpgMob의 몬스터
  * @param look        나타날 때, 발악할 때, 쓰러졌을 때의 이펙트
  * @param health      체력에 더 곱하는 값
+ * @param soloHealth  혼자 싸울 때 보스와 부하의 체력에 한 번 더 곱하는 값
  * @param debuff      싸우는 동안 유저에게 거는 RpgStat의 보스전 디버프. 없으면 null
  * @param attackEvery 공격 사이의 시간(틱)
  * @param skillMin    스킬 사이의 가장 짧은 시간(틱)
@@ -26,7 +27,7 @@ import java.util.Set;
  * @param gates       체력이 많은 것부터
  * @param enrage      발악. 없으면 null
  */
-public record Boss(String id, String name, Material icon, String mob, String look, int level, double health, String debuff, int debuffTier,
+public record Boss(String id, String name, Material icon, String mob, String look, int level, double health, double soloHealth, String debuff, int debuffTier,
                    int attackEvery, List<Move> attacks, int skillMin, int skillMax, List<Move> skills, List<Gate> gates, List<Call> calls, Enrage enrage,
                    Rewards rewards) {
 
@@ -122,7 +123,8 @@ public record Boss(String id, String name, Material icon, String mob, String loo
         List<Call> calls = Yaml.list(section, "calls", call -> new Call(Yaml.whole(call, "at", 50, 1, 100), Move.read(call)));
         ConfigurationSection rage = section.getConfigurationSection("enrage");
         return new Boss(id, Yaml.text(section, "name"), Yaml.material(section, "icon", Material.DRAGON_HEAD), Yaml.text(section, "mob"), Yaml.look(section),
-                Yaml.whole(section, "level", 1, 1, 1000), Yaml.number(section, "health", 1, 0.01, 1000), Yaml.optional(section, "debuff"), Yaml.whole(section, "debuff-tier", 1, 1, 3),
+                Yaml.whole(section, "level", 1, 1, 1000), Yaml.number(section, "health", 1, 0.01, 1000), Yaml.number(section, "solo-health", 1, 0.01, 1000),
+                Yaml.optional(section, "debuff"), Yaml.whole(section, "debuff-tier", 1, 1, 3),
                 Math.max(1, Yaml.ticks(attack, "every", 3, 120)), Yaml.list(attack, "moves", Move::read),
                 every[0] * Yaml.SECOND, every[1] * Yaml.SECOND, Yaml.list(skill, "moves", Move::read),
                 gates.stream().sorted(Comparator.comparingInt(Gate::at).reversed()).toList(), calls, rage == null ? null : readEnrage(rage),

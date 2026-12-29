@@ -17,7 +17,7 @@ lindwurm:
     - "앞산 너머 북쪽 골짜기에 사는, 허물을 벗는 큰 뱀."
   room: lindwurm_den
   gate: {world: world, x: 0.5, y: 93, z: -220.5}
-  players: [4, 8]
+  players: [1, 8]
   levels: 25~30
   conditions:
     - {type: level, min: 20}

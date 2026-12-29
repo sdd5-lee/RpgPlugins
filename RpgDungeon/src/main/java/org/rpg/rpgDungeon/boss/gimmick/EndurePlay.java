@@ -36,7 +36,7 @@ final class EndurePlay extends GimmickPlay {
 
     @Override
     public String help() {
-        return "혼자 남았습니다. " + Text.time(arena.settings().gimmicks().endureTime()) + " 동안 쓰러지지 말고 버티세요";
+        return (arena.players() > 1 ? "혼자 남았습니다. " : "") + Text.time(arena.settings().gimmicks().endureTime()) + " 동안 쓰러지지 말고 버티세요";
     }
 
     @Override
