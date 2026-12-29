@@ -16,10 +16,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.rpg.rpgSkill.cast.Targets;
+import org.rpg.rpgSkill.motion.Motion;
+import org.rpg.rpgSkill.motion.WeaponMotions;
 import org.rpg.rpgSkill.player.Settings;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgStat.api.DamageKind;
@@ -32,8 +33,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
-/** 좌클릭으로 나가는 기본 공격. 활은 화살을, 지팡이는 마법 구슬을 쏘고 나머지 무기는 바닐라처럼 때린다. */
+/** 좌클릭으로 나가는 기본 공격. 활은 화살을, 지팡이는 마법 구슬을 쏘고 나머지 무기는 바닐라처럼 때리며 움직임만 그린다. */
 public final class BasicAttacks {
 
     private static final double ARROW_SPEED = 3;
@@ -62,28 +64,44 @@ public final class BasicAttacks {
         }
     }
 
-    private final Plugin plugin;
+    private static final class Shot {
+        private final Arrow arrow;
+        private Location last;
+
+        private Shot(Arrow arrow) {
+            this.arrow = arrow;
+            this.last = arrow.getLocation();
+        }
+    }
+
     private final RpgStatApi stats;
     private final SkillService service;
+    private final WeaponMotions motions;
     /** 다음에 쏠 수 있는 시각(틱). */
     private final Map<UUID, Integer> ready = new HashMap<>();
     private final Map<UUID, Integer> queued = new HashMap<>();
     private final List<Bolt> bolts = new ArrayList<>();
+    /** 쏜 화살과 바로 전에 있던 자리. */
+    private final List<Shot> arrows = new ArrayList<>();
     private int clock;
 
-    public BasicAttacks(Plugin plugin, RpgStatApi stats, SkillService service) {
-        this.plugin = plugin;
+    public BasicAttacks(RpgStatApi stats, SkillService service, WeaponMotions motions) {
         this.stats = stats;
         this.service = service;
+        this.motions = motions;
     }
 
     public void forget(Player player) {
         ready.remove(player.getUniqueId());
         queued.remove(player.getUniqueId());
+        motions.forget(player);
     }
 
     private Style styleOf(ItemStack item) {
-        String type = service.weaponType(item);
+        return styleOf(service.weaponType(item));
+    }
+
+    private Style styleOf(String type) {
         Settings settings = service.settings();
         if (type == null) return Style.MELEE;
         return settings.arrowWeapons.contains(type) ? Style.ARROW : settings.boltWeapons.contains(type) ? Style.BOLT : Style.MELEE;
@@ -97,16 +115,19 @@ public final class BasicAttacks {
     public void swing(Player player) {
         if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return;
         ItemStack weapon = player.getInventory().getItemInMainHand();
-        Style style = styleOf(weapon);
-        if (style == Style.MELEE || !stats.canAttack(player)) return;
+        String type = service.weaponType(weapon);
+        if (type == null || !stats.canAttack(player)) return;
+        Style style = styleOf(type);
         int wait = ready.getOrDefault(player.getUniqueId(), 0) - clock;
         if (wait > 0) {
-            if (wait <= EARLY) queued.put(player.getUniqueId(), clock + wait);
+            // 직접 때리는 무기는 바닐라가 때리므로 덜 찬 공격에는 움직임만 뺀다
+            if (wait <= EARLY && style != Style.MELEE) queued.put(player.getUniqueId(), clock + wait);
             return;
         }
         ready.put(player.getUniqueId(), clock + interval(player, style));
         if (style == Style.ARROW) shootArrow(player, weapon);
-        else shootBolt(player, weapon);
+        else if (style == Style.BOLT) shootBolt(player, weapon);
+        else motions.swing(player, type, clock);
     }
 
     /** 다음 공격까지의 틱. 활은 공격 속도가 따로 없어 설정의 값에 공격 속도 스탯을 곱한다. */
@@ -130,7 +151,9 @@ public final class BasicAttacks {
             Player player = Bukkit.getPlayer(entry.getKey());
             if (player != null) swing(player);
         }
-        bolts.removeIf(this::fly);
+        // 맞는 순간 다른 플러그인이 또 쏘게 할 수 있으므로 복사본을 본다
+        for (Bolt bolt : List.copyOf(bolts)) if (fly(bolt)) bolts.remove(bolt);
+        arrows.removeIf(this::trail);
     }
 
     // ==========================================
@@ -150,7 +173,24 @@ public final class BasicAttacks {
             arrow.remove();
             return;
         }
+        arrows.add(new Shot(arrow));
+        motions.shoot(player, WeaponMotions.ARROW);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1, 1.1f);
+    }
+
+    /** 화살이 지나간 자리에 빛을 남긴다. 맞거나 박히면 true. */
+    private boolean trail(Shot shot) {
+        Arrow arrow = shot.arrow;
+        if (!arrow.isValid() || arrow.isInBlock() || arrow.getTicksLived() > 60) return true;
+        Location now = arrow.getLocation();
+        if (!now.getWorld().equals(shot.last.getWorld())) return true;
+        Vector path = now.toVector().subtract(shot.last.toVector());
+        for (int i = 0; i < 4; i++) {
+            Location at = shot.last.clone().add(path.clone().multiply(i / 4.0));
+            Motion.dot(at, at, i % 2 == 0 ? WeaponMotions.ARROW : Motion.bright(WeaponMotions.ARROW), 8);
+        }
+        shot.last = now;
+        return false;
     }
 
     // ==========================================
@@ -160,6 +200,7 @@ public final class BasicAttacks {
     private void shootBolt(Player player, ItemStack weapon) {
         Location from = player.getEyeLocation();
         bolts.add(new Bolt(player, from, service.damageKind(weapon), service.settings().boltRange));
+        motions.shoot(player, WeaponMotions.BOLT);
         player.getWorld().playSound(from, Sound.ENTITY_ILLUSIONER_CAST_SPELL, SoundCategory.PLAYERS, 0.5f, 1.8f);
     }
 
@@ -171,19 +212,24 @@ public final class BasicAttacks {
         RayTraceResult hit = bolt.at.getWorld().rayTrace(bolt.at, bolt.direction, step, FluidCollisionMode.NEVER, true, BOLT_SIZE,
                 entity -> entity instanceof LivingEntity living && Targets.isEnemy(living));
         double moved = hit == null ? step : hit.getHitPosition().distance(bolt.at.toVector());
-        for (double distance = 0; distance < moved; distance += 0.4) trail(bolt.at.clone().add(bolt.direction.clone().multiply(distance)));
+        for (double distance = 0; distance < moved; distance += 0.4) glow(bolt.at.clone().add(bolt.direction.clone().multiply(distance)));
         bolt.at.add(bolt.direction.clone().multiply(step));
         bolt.left -= step;
         if (hit == null) return bolt.left <= 0;
         Location point = hit.getHitPosition().toLocation(bolt.at.getWorld());
+        motions.impact(point, bolt.direction, WeaponMotions.BOLT);
         point.getWorld().spawnParticle(Particle.ENCHANTED_HIT, point, 14, 0.2, 0.2, 0.2, 0.25);
         point.getWorld().playSound(point, Sound.BLOCK_AMETHYST_BLOCK_BREAK, SoundCategory.PLAYERS, 0.8f, 1.5f);
         if (hit.getHitEntity() instanceof LivingEntity victim) stats.dealDamage(shooter, victim, DamageRequest.basic(bolt.kind, 1));
         return true;
     }
 
-    private static void trail(Location at) {
-        at.getWorld().spawnParticle(Particle.END_ROD, at, 1, 0.02, 0.02, 0.02, 0);
+    private static void glow(Location at) {
         at.getWorld().spawnParticle(Particle.WITCH, at, 1, 0.05, 0.05, 0.05, 0);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int i = 0; i < 2; i++) {
+            Location to = at.clone().add(random.nextDouble(-0.25, 0.25), random.nextDouble(-0.25, 0.25), random.nextDouble(-0.25, 0.25));
+            Motion.dot(at, to, i == 0 ? WeaponMotions.BOLT : Motion.bright(WeaponMotions.BOLT), 7);
+        }
     }
 }

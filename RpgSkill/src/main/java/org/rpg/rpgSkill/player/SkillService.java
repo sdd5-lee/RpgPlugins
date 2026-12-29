@@ -623,6 +623,7 @@ public final class SkillService implements RpgSkillApi {
             else data.cooldowns.put(skill.id(), previous);
             return cast.failed() ? "쓸 수 있는 대상이나 자리가 없습니다" : "스킬 효과를 불러오지 못했습니다. 관리자에게 알려 주세요";
         }
+        player.swingMainHand();
         if (!free) {
             rollReset(player, skill);
             applyItemEffects(cast);

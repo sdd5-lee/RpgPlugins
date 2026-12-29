@@ -34,6 +34,8 @@ import org.rpg.rpgSkill.listener.CombatListener;
 import org.rpg.rpgSkill.listener.PlayerListener;
 import org.rpg.rpgSkill.mythic.MythicEngine;
 import org.rpg.rpgSkill.mythic.SkillPack;
+import org.rpg.rpgSkill.motion.Motion;
+import org.rpg.rpgSkill.motion.WeaponMotions;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillCategory;
 import org.rpg.rpgSkill.skill.SkillDefinition;
@@ -55,6 +57,7 @@ import java.util.logging.Level;
 public final class RpgSkill extends JavaPlugin {
 
     /** 기본 스킬 파일. skills와 mythic 폴더에 같은 이름으로 들어 있다. */
+    private Motion motion;
     private static final List<String> BUNDLED = List.of("warrior", "archer", "mage", "guardian", "priest", "common");
     private static final int SECOND = 20;
 
@@ -93,7 +96,8 @@ public final class RpgSkill extends JavaPlugin {
 
         effects = new TimedEffects(stats);
         CombatListener combat = new CombatListener(this, stats, effects, targets, items);
-        SkillActions actions = new SkillActions(this, stats, targets, effects, combat);
+        motion = new Motion(this);
+        SkillActions actions = new SkillActions(this, stats, targets, effects, combat, motion);
         combat.connect(service, actions);
         SkillEngine engine = connectMythic(actions);
         actions.setEngine(engine);
@@ -102,7 +106,7 @@ public final class RpgSkill extends JavaPlugin {
 
         HotbarListener hotbar = new HotbarListener(this, service);
         service.setChangeListener(hotbar::update);
-        BasicAttacks basics = new BasicAttacks(this, stats, service);
+        BasicAttacks basics = new BasicAttacks(stats, service, new WeaponMotions(motion));
         KeyListener keys = new KeyListener(this, service, hotbar, basics);
         keys.replaceMelee();
         players = new PlayerListener(this, service, hotbar, effects, combat, player -> {
@@ -150,6 +154,7 @@ public final class RpgSkill extends JavaPlugin {
         if (players == null) return;
         Bukkit.getOnlinePlayers().forEach(players::quit);
         effects.clearAll();
+        motion.clear();
     }
 
     // ==========================================

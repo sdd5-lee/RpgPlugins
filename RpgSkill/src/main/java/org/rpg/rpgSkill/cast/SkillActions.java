@@ -1,6 +1,7 @@
 package org.rpg.rpgSkill.cast;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -19,7 +20,9 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.rpg.rpgSkill.api.SkillReviveEvent;
+import org.rpg.rpgSkill.motion.Motion;
 import org.rpg.rpgStat.api.BuffView;
+import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.RpgStatApi;
@@ -68,6 +71,10 @@ public final class SkillActions {
         }
     }
 
+    /** 이 거리 안의 부채꼴은 칼로 벤 것처럼 그린다. */
+    private static final double SLASH_RANGE = 6;
+    /** 휘두른 무기의 궤적이 그리는 반지름. */
+    private static final double SWING_RADIUS = 3;
     private static final int TRAP_CHECK_TICKS = 4;
     private static final double GRAVITY = 0.08;
     /** 노리는 대상에서 벗어난 뒤 다시 노리지 않는 시간. */
@@ -79,17 +86,19 @@ public final class SkillActions {
     private final Targets targets;
     private final TimedEffects effects;
     private final Passives passives;
+    private final Motion motion;
     private final Map<String, Action> actions = new LinkedHashMap<>();
     private final Set<String> warned = new HashSet<>();
     private SkillEngine engine = SkillEngine.NONE;
     private Strike strike;
 
-    public SkillActions(Plugin plugin, RpgStatApi stats, Targets targets, TimedEffects effects, Passives passives) {
+    public SkillActions(Plugin plugin, RpgStatApi stats, Targets targets, TimedEffects effects, Passives passives, Motion motion) {
         this.plugin = plugin;
         this.stats = stats;
         this.targets = targets;
         this.effects = effects;
         this.passives = passives;
+        this.motion = motion;
         actions.put("rpghit", this::hit);
         actions.put("rpgtrap", this::trap);
         actions.put("rpgwall", this::wall);
@@ -144,6 +153,7 @@ public final class SkillActions {
             // 뒤로 갈수록 강해지는 스킬도 모두 맞히면 적어 둔 피해가 되게 나눈다
             double share = (1 + ramp * i) / (hits + ramp * hits * (hits - 1) / 2.0);
             boolean first = i == 0;
+            int turn = i;
             if (chain > 0) {
                 chain(cast, params, chosen, share, i * interval, chain);
                 if (first) reportMultiHit(cast, chosen.size());
@@ -152,7 +162,7 @@ public final class SkillActions {
             later(cast, i * interval, () -> {
                 List<LivingEntity> victims = keep ? chosen.stream().filter(victim -> canStrike(cast, victim)).toList()
                         : select(cast, params, inherited, fixed);
-                show(cast, params, fixed, victims);
+                show(cast, params, fixed, victims, turn);
                 int struck = strikeAll(cast, params, victims, share, fixed);
                 if (first) reportMultiHit(cast, struck);
             });
@@ -167,8 +177,7 @@ public final class SkillActions {
             later(cast, delay + i * gap, () -> {
                 if (!canStrike(cast, victim)) return;
                 Location from = previous != null && previous.getWorld().equals(victim.getWorld()) ? Targets.center(previous) : hand(cast.caster());
-                if (params.flag("beam", false)) drawLine(params, from, Targets.center(victim));
-                burst(params, Targets.center(victim));
+                strikeMark(cast, params, from, victim);
                 playSound(params, victim.getLocation());
                 if (params.flag("leap", false)) rush(cast.caster(), victim.getLocation());
                 strikeAll(cast, params, List.of(victim), share, null);
@@ -206,6 +215,7 @@ public final class SkillActions {
                 }
                 cancel();
                 playSound(params, spot);
+                if (moves(cast, params)) motion.shockwave(spot, radius, Tint.of(cast, params));
                 strikeAll(cast, params, victims, 1, spot);
             }
         }.runTaskTimer(plugin, TRAP_CHECK_TICKS, TRAP_CHECK_TICKS);
@@ -356,7 +366,7 @@ public final class SkillActions {
                 List<LivingEntity> receivers = receivers(cast, params, inherited, fixed);
                 for (LivingEntity receiver : receivers) {
                     healPercent(cast, receiver, amount);
-                    showAt(params, receiver.getLocation(), 0.6);
+                    bless(cast, params, receiver.getLocation(), 0.6);
                 }
                 effects.useHealBoost(cast.caster());
                 playSound(params, cast.caster().getLocation());
@@ -394,11 +404,14 @@ public final class SkillActions {
 
     private void buff(SkillCast cast, Params params, List<LivingEntity> inherited, Location origin) {
         Location fixed = params.text("at", "self").equals("self") ? null : center(cast, params, origin);
-        if (fixed != null) showAt(params, fixed, params.number("radius", 1));
+        if (fixed != null) {
+            showAt(params, fixed, params.number("radius", 1));
+            if (moves(cast, params)) motion.shockwave(fixed, params.number("radius", 1), Tint.of(cast, params));
+        }
         for (LivingEntity receiver : receivers(cast, params, inherited, fixed)) {
             applyBuffs(cast, params, receiver, params.text("id", ""));
             if (params.has("glow")) receiver.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, params.ticks("glow", 0), 0, false, false));
-            if (fixed == null) showAt(params, receiver.getLocation(), 0.8);
+            if (fixed == null) bless(cast, params, receiver.getLocation(), 0.8);
         }
         playSound(params, fixed != null ? fixed : cast.caster().getLocation());
     }
@@ -430,7 +443,7 @@ public final class SkillActions {
                 if (!view.harmful() || view.persistent() || only != null && !only.contains(view.id())) continue;
                 if (stats.removeBuff(receiver, view.id())) left--;
             }
-            showAt(params, receiver.getLocation(), 0.8);
+            bless(cast, params, receiver.getLocation(), 0.8);
         }
         playSound(params, cast.caster().getLocation());
     }
@@ -457,7 +470,7 @@ public final class SkillActions {
             return;
         }
         effects.guard(ally, cast.caster(), params.number("percent", 30), params.ticks("time", 8));
-        showAt(params, ally.getLocation(), 0.8);
+        bless(cast, params, ally.getLocation(), 0.8);
         playSound(params, ally.getLocation());
     }
 
@@ -505,6 +518,7 @@ public final class SkillActions {
         if (params.has("nofall")) effects.preventFall(caster, params.ticks("nofall", 5));
         playSound(params, caster.getLocation());
         showAt(params, caster.getLocation(), 0.6);
+        if (!cast.passive()) motion.follow(caster, 8, Tint.of(cast, params));
     }
 
     /** 정한 자리의 바로 앞까지 뛰어간다. */
@@ -534,6 +548,8 @@ public final class SkillActions {
         double drag = (1 - Math.pow(0.91, flight)) / (1 - 0.91);
         caster.setVelocity(new Vector(path.getX() / drag, Math.min(1.2, path.getY() / flight + GRAVITY * flight / 2), path.getZ() / drag));
         effects.preventFall(caster, 100);
+        motion.shockwave(caster.getLocation(), 1.5, Tint.of(cast, params));
+        motion.follow(caster, (int) Math.min(30, flight), Tint.of(cast, params));
         playSound(params, caster.getLocation());
     }
 
@@ -551,6 +567,8 @@ public final class SkillActions {
             caster.teleport(spot);
             caster.setFallDistance(0);
             showAt(params, spot, 0.8);
+            motion.gather(start.clone().add(0, 1, 0), Tint.of(cast, params));
+            motion.aura(spot, Tint.of(cast, params));
             playSound(params, spot);
             return;
         }
@@ -622,7 +640,10 @@ public final class SkillActions {
                     if (cast.active()) caster.sendMessage("§c[스킬] 시전이 끊겼습니다: " + cast.skill().name());
                     return;
                 }
-                if (age % 10 == 0) showAt(params, caster.getLocation(), 0.8);
+                if (age % 10 == 0) {
+                    showAt(params, caster.getLocation(), 0.8);
+                    motion.gather(caster.getLocation().add(0, 1, 0), Tint.of(cast, params));
+                }
                 if (age < time) return;
                 cancel();
                 engine.run(cast, next);
@@ -637,6 +658,7 @@ public final class SkillActions {
     private void effect(SkillCast cast, Params params, List<LivingEntity> inherited, Location origin) {
         Location center = center(cast, params, origin);
         showAt(params, center, params.number("radius", 1));
+        if (moves(cast, params)) motion.shockwave(center, params.number("radius", 1), Tint.of(cast, params));
         playSound(params, center);
     }
 
@@ -651,25 +673,78 @@ public final class SkillActions {
         };
     }
 
-    private void show(SkillCast cast, Params params, Location fixed, List<LivingEntity> victims) {
+    /** @param turn 여러 번 때리는 스킬의 몇 번째 타격인지. 베는 쪽을 번갈아 바꾼다 */
+    private void show(SkillCast cast, Params params, Location fixed, List<LivingEntity> victims, int turn) {
         Player caster = cast.caster();
         Location sound = fixed != null ? fixed : caster.getLocation();
         switch (params.text("shape", "aim")) {
-            case "circle" -> showAt(params, fixed != null ? fixed : caster.getLocation(), params.number("radius", 4));
-            case "cone" -> drawCone(params, caster, params.number("range", 5), params.number("angle", 90));
+            case "circle" -> {
+                double radius = params.number("radius", 4);
+                Location center = fixed != null ? fixed : caster.getLocation();
+                showAt(params, center, radius);
+                if (moves(cast, params)) {
+                    Color color = Tint.of(cast, params);
+                    motion.shockwave(center, radius, color);
+                    if (fixed != null) motion.rain(center, radius, color);
+                    else if (cast.skill().kind() == DamageKind.PHYSICAL) motion.slash(caster, Math.min(radius, 3.5), 360, 0, turn % 2 == 0, color, 4);
+                }
+            }
+            case "cone" -> {
+                double range = params.number("range", 5);
+                double angle = params.number("angle", 90);
+                drawCone(params, caster, range, angle);
+                if (moves(cast, params)) {
+                    // 가까운 곳은 베고, 무기가 닿지 않는 곳까지 물결이 퍼진다
+                    if (cast.skill().kind() == DamageKind.PHYSICAL && range <= SLASH_RANGE) {
+                        motion.slash(caster, Math.min(range, SWING_RADIUS), Math.min(180, angle + 40), turn % 2 == 0 ? 25 : -25, turn % 2 == 0, Tint.of(cast, params), 3);
+                    }
+                    if (cast.skill().kind() != DamageKind.PHYSICAL || range > SWING_RADIUS) motion.wave(caster, range, angle, Tint.of(cast, params));
+                }
+            }
             case "line" -> {
                 Location from = hand(caster);
-                drawLine(params, from, from.clone().add(from.getDirection().multiply(params.number("range", 5))));
+                Location to = from.clone().add(from.getDirection().multiply(params.number("range", 5)));
+                drawLine(params, from, to);
+                if (moves(cast, params)) {
+                    motion.spiral(from, to, Math.clamp(params.number("radius", 1) * 0.5, 0.25, 0.9), Tint.of(cast, params));
+                    motion.hoop(from.clone().add(from.getDirection()), from.getDirection(), 0.1, 1, 14, Tint.of(cast, params), 7);
+                }
             }
             default -> {
-                for (LivingEntity victim : victims) {
-                    if (params.flag("beam", false)) drawLine(params, hand(caster), Targets.center(victim));
-                    burst(params, Targets.center(victim));
-                }
+                for (LivingEntity victim : victims) strikeMark(cast, params, hand(caster), victim);
                 if (!victims.isEmpty()) sound = victims.getFirst().getLocation();
+                if (!victims.isEmpty() && moves(cast, params) && !params.flag("beam", false) && cast.skill().kind() == DamageKind.PHYSICAL
+                        && sound.distanceSquared(caster.getLocation()) <= SLASH_RANGE * SLASH_RANGE) {
+                    motion.slash(caster, SWING_RADIUS, 150, turn % 2 == 0 ? 40 : -40, turn % 2 == 0, Tint.of(cast, params), 3);
+                }
             }
         }
         playSound(params, sound);
+    }
+
+    /** 고른 적 한 명을 맞힌 자리. 이어진 줄이 있으면 먼 공격이고, 없으면 베거나 터진다. */
+    private void strikeMark(SkillCast cast, Params params, Location from, LivingEntity victim) {
+        Location center = Targets.center(victim);
+        boolean beam = params.flag("beam", false);
+        if (beam) drawLine(params, from, center);
+        burst(params, center);
+        if (!moves(cast, params)) return;
+        Color color = Tint.of(cast, params);
+        if (beam) motion.spiral(from, center, 0.2, color);
+        if (!beam && cast.skill().kind() == DamageKind.PHYSICAL) {
+            motion.cross(center, center.toVector().subtract(from.toVector()).setY(0), 1.4, color);
+        } else motion.spark(center, 1.4, color);
+    }
+
+    /** 움직이는 그림을 함께 그릴지. 패시브가 저절로 발동한 것과 입자를 적지 않은 부품은 조용히 넘어간다. */
+    private static boolean moves(SkillCast cast, Params params) {
+        return !cast.passive() && params.has("particle");
+    }
+
+    /** 버프, 회복, 정화를 받은 자리. */
+    private void bless(SkillCast cast, Params params, Location feet, double radius) {
+        showAt(params, feet, radius);
+        if (moves(cast, params)) motion.aura(feet, Tint.of(cast, params));
     }
 
     private Particle particle(Params params) {
