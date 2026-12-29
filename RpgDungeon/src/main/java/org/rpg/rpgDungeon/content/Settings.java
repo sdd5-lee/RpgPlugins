@@ -15,9 +15,10 @@ import java.util.List;
  * @param idleTime        시작하지 않고 이만큼 지나면 닫는다
  * @param awaySeconds     접속이 끊긴 자리를 남기는 시간(초)
  * @param gateRange       입구를 정한 던전에 들어갈 때 모여야 하는 거리
+ * @param closeGates      맵에 지은 방으로 걸어 들어가지 못하게 막는지
  * @param healthByPlayers 인원마다 보스와 무리의 체력에 곱하는 값. 1명부터 차례로
  */
-public record Settings(String world, int maxOpen, int idleTime, int awaySeconds, int enterTime, double gateRange, Summoner summoner, Downed downed,
+public record Settings(String world, int maxOpen, int idleTime, int awaySeconds, int enterTime, double gateRange, boolean closeGates, Summoner summoner, Downed downed,
                        Gimmicks gimmicks, List<Double> healthByPlayers, Rewards rewards) {
 
     /** 말을 걸면 싸움이 시작되는 환영. */
@@ -79,7 +80,7 @@ public record Settings(String world, int maxOpen, int idleTime, int awaySeconds,
         String world = config.getString("world", "rpg_dungeons");
         if (!world.matches("[a-z0-9_]+")) throw new IllegalArgumentException("world에는 영어 소문자, 숫자, _만 쓸 수 있습니다: " + world);
         return new Settings(world, Yaml.whole(config, "max-open", 5, 1, 100), Yaml.ticks(config, "idle-seconds", 600, 86_400),
-                Yaml.whole(config, "away-seconds", 300, 0, 3600), Yaml.ticks(config, "enter-seconds", 5, 60), Yaml.number(config, "gate-range", 30, 1, 1000),
+                Yaml.whole(config, "away-seconds", 300, 0, 3600), Yaml.ticks(config, "enter-seconds", 5, 60), Yaml.number(config, "gate-range", 30, 1, 1000), config.getBoolean("close-gates", true),
                 new Summoner(Yaml.ticks(config, "summoner.seconds", 10, 120), Yaml.color(config.getString("summoner.name", "&b노른의 환영")), entity, Yaml.lines(config, "summoner.lines")),
                 new Downed(Yaml.ticks(config, "downed.seconds", 30, 600), Math.max(1, Yaml.ticks(config, "downed.revive-seconds", 3, 60)),
                         Yaml.number(config, "downed.revive-range", 2.5, 0.5, 20), Yaml.number(config, "downed.health", 30, 1, 100)),

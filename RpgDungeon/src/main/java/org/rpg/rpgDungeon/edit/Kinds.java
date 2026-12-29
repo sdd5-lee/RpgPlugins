@@ -215,6 +215,7 @@ final class Kinds {
                 Fields.integer("away-seconds", "접속이 끊긴 자리(초)", 300, 0, 3600, "이 안에 돌아오면 이어서 합니다."),
                 Fields.decimal("enter-seconds", "들어가기 전 시간(초)", 5, 1, 0, 60),
                 Fields.decimal("gate-range", "입구에 모이는 거리", 30, 5, 1, 1000),
+                Fields.toggle("close-gates", "입구 막기", true, "맵에 지은 방으로 걸어 들어가지 못합니다.", "크리에이티브와 관전은 들어갈 수 있습니다."),
                 Fields.page("summoner", "환영", Material.ARMOR_STAND, List.of(
                         Fields.text("name", "이름", "&b노른의 환영"),
                         Fields.choice("entity", "모습", EntityType.MANNEQUIN.name(), Kinds::entities),

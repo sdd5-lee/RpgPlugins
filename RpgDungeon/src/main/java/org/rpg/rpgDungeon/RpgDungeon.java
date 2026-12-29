@@ -18,6 +18,7 @@ import org.rpg.rpgDungeon.content.Content;
 import org.rpg.rpgDungeon.content.Dungeon;
 import org.rpg.rpgDungeon.edit.Editor;
 import org.rpg.rpgDungeon.listener.BattleListener;
+import org.rpg.rpgDungeon.listener.GateListener;
 import org.rpg.rpgDungeon.listener.RunListener;
 import org.rpg.rpgDungeon.listener.SkillListener;
 import org.rpg.rpgDungeon.listener.WorldListener;
@@ -119,6 +120,7 @@ public final class RpgDungeon extends JavaPlugin {
         listen(new BattleListener(arenas));
         listen(new RunListener(this, arenas));
         listen(new WorldListener(rooms.world()));
+        listen(new GateListener(services));
         listen(new WandListener(this, wand));
         // 다른 플러그인의 클래스를 쓰므로 있을 때만 불러온다
         if (getServer().getPluginManager().isPluginEnabled("RpgSkill")) listen(new SkillListener(arenas));
