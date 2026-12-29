@@ -114,7 +114,7 @@ public final class BossFight implements Stage {
 
     @Override
     public boolean start() {
-        entity = arena.spawn(boss.mob(), arena.center(), boss.level(), arena.settings().healthFor(arena.players()) * boss.health());
+        entity = arena.spawn(boss.mob(), arena.center(), boss.level(), healthScale() * boss.health());
         if (entity == null) return false;
         entity.getPersistentDataContainer().set(OWN_BAR, PersistentDataType.BYTE, (byte) 1);
         show(boss.look(), Looks.Phase.SPAWN, 0);
@@ -123,6 +123,11 @@ public final class BossFight implements Stage {
         arena.bar().setVisible(true);
         updateBar();
         return true;
+    }
+
+    /** 싸움을 시작할 때의 인원에 따른 체력 배율. 부하와 허물에도 곱한다. */
+    private double healthScale() {
+        return arena.settings().healthFor(arena.players()) * (arena.players() <= 1 ? boss.soloHealth() : 1);
     }
 
     @Override
@@ -398,7 +403,7 @@ public final class BossFight implements Stage {
         long alive = summoned.values().stream().filter(summon.mob()::equals).count();
         int count = (int) Math.min(summon.count(), summon.max() - alive);
         for (Location place : Ground.ring(arena, entity.getLocation(), Math.max(0, count), SUMMON_DISTANCE)) {
-            LivingEntity mob = arena.spawn(summon.mob(), place, boss.level(), arena.settings().healthFor(arena.players()));
+            LivingEntity mob = arena.spawn(summon.mob(), place, boss.level(), healthScale());
             if (mob == null) continue;
             summoned.put(mob.getUniqueId(), summon.mob());
             looks.play(entity, look, Looks.Phase.SUMMON, EffectArea.circle(place, 1, 0));
@@ -408,7 +413,7 @@ public final class BossFight implements Stage {
     /** 앞에 남긴 것을 부수기 전에는 더 남기지 않는다. */
     void leaveHusk(Step.Husk husk) {
         if (!husks.isEmpty()) return;
-        LivingEntity left = arena.spawn(husk.mob(), Ground.findOr(arena, entity.getLocation(), arena.center()), boss.level(), arena.settings().healthFor(arena.players()));
+        LivingEntity left = arena.spawn(husk.mob(), Ground.findOr(arena, entity.getLocation(), arena.center()), boss.level(), healthScale());
         if (left == null) return;
         left.setAI(false);
         left.setGlowing(true);

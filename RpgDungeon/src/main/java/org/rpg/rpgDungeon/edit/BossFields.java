@@ -32,6 +32,7 @@ final class BossFields {
                 Fields.choice("mob", "몬스터", null, kinds::mobs, "RpgMob의 몬스터입니다. 기본 체력과 방어력은 그쪽에서 정합니다."),
                 Fields.integer("level", "레벨", 1, 1, MAX_LEVEL),
                 Fields.decimal("health", "체력 배율", 1, 0.1, 0.01, 1000, "몬스터의 체력에 곱합니다.", "인원에 따른 배율은 기본 설정에 있습니다."),
+                Fields.decimal("solo-health", "혼자일 때 체력 배율", 1, 0.1, 0.01, 1000, "혼자 싸울 때 보스와 부하의 체력에 한 번 더 곱합니다.", "여럿이 싸우는 보스는 0.5로 두면 한 사람이 깎을 체력이 같아집니다."),
                 Fields.material("icon", "아이콘", Material.DRAGON_HEAD),
                 kinds.look(),
                 Fields.choice("debuff", "보스전 디버프", "", () -> Kinds.orNothing(kinds.buffs()), "싸우는 동안 걸립니다.", "boss-로 시작하는 것을 고릅니다."),

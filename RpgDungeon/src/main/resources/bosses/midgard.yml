@@ -3,6 +3,7 @@
 #
 # 이름:
 #   mob: RpgMob의 몬스터 / level / health: 체력에 더 곱하는 값 / debuff: RpgStat의 보스전 디버프
+#   solo-health: 혼자 싸울 때 보스와 부하의 체력에 한 번 더 곱하는 값. 비우면 1
 #   attack: 늘 쓰는 공격. every(초)마다 순서대로 하나
 #   skill: 가끔 쓰는 스킬. every: [10, 15] 초마다 아무거나 하나
 #   gates: 이 체력(at, %)에서 기믹을 할 때까지 체력이 더 내려가지 않습니다. 비우면 막지 않습니다
@@ -30,6 +31,7 @@ lindwurm:
   icon: TURTLE_SCUTE
   mob: lindwurm
   level: 30
+  solo-health: 0.5     # 2명일 때의 절반. 1명부터 8명까지 한 사람이 깎을 체력이 같아집니다
   debuff: boss-battle
   attack:
     every: 3

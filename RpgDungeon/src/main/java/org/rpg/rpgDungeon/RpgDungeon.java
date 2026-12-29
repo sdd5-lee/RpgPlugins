@@ -178,10 +178,11 @@ public final class RpgDungeon extends JavaPlugin {
         return "던전 " + content.dungeons().all().size() + "개, 보스 " + content.bosses().all().size() + "명, 방 " + content.rooms().all().size() + "개를 다시 읽었습니다.";
     }
 
-    /** 파티 찾기에서 보스를 골라 모을 수 있게 한다. */
+    /** 파티 찾기에서 보스를 골라 모을 수 있게 한다. 혼자 들어갈 수 있어도 모집은 두 명부터다. */
     private void addFinderTargets() {
         for (Dungeon dungeon : content.dungeons().all()) {
-            if (dungeon.kind() == Dungeon.Kind.BOSS) services.parties().addFinderTarget(new FinderTarget(dungeon.id(), dungeon.name(), dungeon.icon(), dungeon.minPlayers()));
+            if (dungeon.kind() != Dungeon.Kind.BOSS || dungeon.maxPlayers() < 2) continue;
+            services.parties().addFinderTarget(new FinderTarget(dungeon.id(), dungeon.name(), dungeon.icon(), Math.max(2, dungeon.minPlayers())));
         }
     }
 

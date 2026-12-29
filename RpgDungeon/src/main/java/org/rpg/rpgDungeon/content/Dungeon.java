@@ -83,7 +83,7 @@ public record Dungeon(String id, String name, Kind kind, Material icon, List<Str
 
     static Dungeon read(String id, ConfigurationSection section, RpgCoreApi core, Content content) {
         Kind kind = Step.find(Kind.class, section.getString("kind", Kind.BOSS.id()), "던전 종류");
-        int[] players = Yaml.range(section, "players", kind == Kind.BOSS ? 4 : 1, kind == Kind.TRIAL ? 1 : 8, 1, 8);
+        int[] players = Yaml.range(section, "players", 1, kind == Kind.TRIAL ? 1 : 8, 1, 8);
         ConfigurationSection puzzle = section.getConfigurationSection("puzzle");
         String record = Yaml.optional(section, "record");
         RewardSet rewards = Yaml.rewards(core, section.getList("rewards"));

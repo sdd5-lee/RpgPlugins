@@ -97,7 +97,7 @@ final class Kinds {
                 Fields.material("icon", "아이콘", Material.DRAGON_HEAD),
                 Fields.lines("description", "설명"),
                 Fields.choice("room", "방", "", () -> orNothing(labels(content.rooms()))),
-                Buttons.range(Material.PLAYER_HEAD, "players", "인원", "명", kind.equals("boss") ? 4 : 1, kind.equals("trial") ? 1 : 8, "들어갈 수 있는 인원입니다."),
+                Buttons.range(Material.PLAYER_HEAD, "players", "인원", "명", 1, kind.equals("trial") ? 1 : 8, "들어갈 수 있는 인원입니다."),
                 Fields.text("levels", "보일 레벨", "", "예: 25~30"),
                 Buttons.gate("gate", "입구", "정하면 파티가 모두 근처에 모여야 들어갑니다.", "정하지 않으면 어디서나 들어갑니다."),
                 Fields.conditions("conditions", "들어가는 조건"),
