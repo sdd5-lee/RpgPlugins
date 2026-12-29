@@ -28,7 +28,6 @@ import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
 
-import java.util.Objects;
 import java.util.UUID;
 
 /** 던전 월드의 블록과 바닥의 아이템을 지킨다. 방은 다음 파티가 다시 쓴다. */
@@ -103,10 +102,10 @@ public final class WorldListener implements Listener {
         protect(event, event.getFrom(), null);
     }
 
-    /** 다른 사람의 전리품끼리 합쳐지면 한 사람의 몫이 사라진다. */
+    /** 합쳐지면 아무도 줍지 않은 것을 깐 사람이나 버린 사람에게 돌려줄 수 없다. */
     @EventHandler(ignoreCancelled = true)
     public void onMerge(ItemMergeEvent event) {
-        if (isHere(event.getEntity().getLocation()) && !Objects.equals(event.getEntity().getOwner(), event.getTarget().getOwner())) event.setCancelled(true);
+        if (isHere(event.getEntity().getLocation())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)

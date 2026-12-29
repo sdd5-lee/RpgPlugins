@@ -51,8 +51,9 @@ public final class RewardService {
      *
      * @param boss  보스를 잡은 것이 아니면 null
      * @param share 보스를 잡은 것이 아니면 null
+     * @param rolls 상자의 표를 뽑는 횟수
      */
-    private record Result(Dungeon dungeon, Boss boss, Share share) {
+    private record Result(Dungeon dungeon, Boss boss, Share share, int rolls) {
     }
 
     /** 접속이 끊긴 사이에 깨서 아직 받지 못한 것. */
@@ -77,12 +78,13 @@ public final class RewardService {
         Boss boss = run.boss();
         List<Member> fighters = run.members().stream().filter(Member::fighting).toList();
         double needed = run.settings().rewards().share() / Math.max(1, run.players());
+        int rolls = run.settings().rewards().rolls(run.players());
         Map<Member, Share> shares = new HashMap<>();
         for (Member member : fighters) {
             shares.put(member, new Share(percent(member, fighters, Member::dealt), percent(member, fighters, Member::healed), percent(member, fighters, Member::taken), needed));
         }
         for (Member member : fighters) {
-            Result result = new Result(run.dungeon(), boss, boss == null ? null : shares.get(member));
+            Result result = new Result(run.dungeon(), boss, boss == null ? null : shares.get(member), rolls);
             Player player = member.player();
             if (player != null) give(player, result, chest);
             else owed.put(member.id(), new Owed(result, System.currentTimeMillis() + run.settings().awaySeconds() * MILLIS));
@@ -122,11 +124,11 @@ public final class RewardService {
         player.sendMessage("  " + share.describe());
         if (share.passed()) giveFirst(player, boss);
         else player.sendMessage("  §7상자를 받지 못했습니다. 세 가지 모두 기준을 넘지 못했습니다.");
-        giveDaily(player, dungeon, boss, share.passed(), chest);
+        giveDaily(player, dungeon, boss, share.passed() ? result.rolls() : 0, chest);
     }
 
     /** 받았다는 횟수를 먼저 저장하고, 저장에 성공했을 때만 준다. */
-    private void giveDaily(Player player, Dungeon dungeon, Boss boss, boolean passed, LootChest chest) {
+    private void giveDaily(Player player, Dungeon dungeon, Boss boss, int rolls, LootChest chest) {
         int used = daily.used(player, boss.id());
         if (used >= daily.limit()) {
             player.sendMessage("  §7오늘 받을 수 있는 보상 " + daily.limit() + "번을 모두 받았습니다.");
@@ -135,7 +137,8 @@ public final class RewardService {
         daily.set(player, boss.id(), used + 1);
         services.core().saveThen(player, () -> {
             services.core().giveRewards(player, boss.rewards().clear(), dungeon.name());
-            List<ItemStack> items = passed ? roll(player, boss) : List.of();
+            List<ItemStack> items = new ArrayList<>();
+            for (int i = 0; i < rolls; i++) items.addAll(roll(player, boss));
             if (chest != null) chest.put(player, items);
             else if (!items.isEmpty()) services.core().storeItems(player.getUniqueId(), items, dungeon.name());
             String opened = items.isEmpty() ? "" : chest != null ? "§e상자가 나타났습니다. 때려서 여세요. " : "§e상자에서 나온 것을 보관함에 넣었습니다. ";

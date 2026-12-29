@@ -6,6 +6,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgCore.api.ConditionSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
@@ -51,6 +52,7 @@ public final class SkillService implements RpgSkillApi {
     /** 장착한 스킬의 첫 핫바 칸. 유저에게는 3번으로 보인다. */
     public static final int FIRST_HOTBAR_SLOT = 2;
     public static final int WEAPON_SLOT = 0;
+    private static final double ABILITY_RANGE = 10;
     private static final String MODULE = "rpgskill";
     /** 침묵 중에 쓸 수 있는 스킬도 기절 중에는 쓸 수 없다. */
     private static final String STUN = "stun";
@@ -535,7 +537,7 @@ public final class SkillService implements RpgSkillApi {
         targets.setAllyCheck(check);
     }
 
-    /** 번호 키를 눌렀을 때. 안내 문구를 돌려준다. 시전했거나 빈칸이면 null. */
+    /** 스킬 칸의 조작을 했을 때. 안내 문구를 돌려준다. 시전했거나 빈칸이면 null. */
     public String pressSlot(Player player, int slot) {
         SkillDefinition skill = equipped(player, slot);
         if (skill == null) return null;
@@ -547,6 +549,49 @@ public final class SkillService implements RpgSkillApi {
         ConditionSet condition = castConditions.get(skill.id());
         if (!condition.isMet(player)) return condition.unmet(player).getFirst();
         return cast(player, skill, getSkillLevel(player, skill.id()), false);
+    }
+
+    public Settings settings() {
+        return settings;
+    }
+
+    /** 손에 든 것이 스킬을 쓰는 무기이거나, 직업에 맞지 않더라도 무기인지. */
+    public boolean holdsWeapon(Player player) {
+        ItemStack item = player.getInventory().getItemInMainHand();
+        return isWeapon(player, item) || items.isWeapon(item) || settings.isWeapon(item);
+    }
+
+    /** 이 무기로 스킬이 나가는지. */
+    public boolean isClassWeapon(Player player, ItemStack item) {
+        return isWeapon(player, item);
+    }
+
+    /** 무기 종류. RPG 무기가 아니면 바탕 아이템으로 정한다. 무기가 아니면 null. */
+    public String weaponType(ItemStack item) {
+        if (item == null || item.getType().isAir()) return null;
+        String type = items.weaponType(item);
+        if (type != null) return type;
+        String name = item.getType().name();
+        if (name.equals("BOW") || name.equals("CROSSBOW")) return "bow";
+        if (name.equals("MACE")) return "mace";
+        if (name.endsWith("_SWORD")) return "sword";
+        if (name.endsWith("_AXE")) return "axe";
+        return name.endsWith("_SPEAR") || name.equals("TRIDENT") ? "spear" : null;
+    }
+
+    public Map<String, String> weaponTypes() {
+        return items.weaponTypes();
+    }
+
+    /** 무기에 적힌 기본 공격의 종류. 적혀 있지 않으면 마법. */
+    public DamageKind damageKind(ItemStack weapon) {
+        String id = weapon.hasItemMeta() ? weapon.getItemMeta().getPersistentDataContainer().get(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING) : null;
+        DamageKind kind = id == null ? null : DamageKind.find(id);
+        return kind == null ? DamageKind.MAGIC : kind;
+    }
+
+    public void dropAbility(Player player) {
+        items.dropKey(player, targets.aimedEnemy(player, ABILITY_RANGE));
     }
 
     private boolean isWeapon(Player player, ItemStack item) {
@@ -578,6 +623,7 @@ public final class SkillService implements RpgSkillApi {
             else data.cooldowns.put(skill.id(), previous);
             return cast.failed() ? "쓸 수 있는 대상이나 자리가 없습니다" : "스킬 효과를 불러오지 못했습니다. 관리자에게 알려 주세요";
         }
+        player.swingMainHand();
         if (!free) {
             rollReset(player, skill);
             applyItemEffects(cast);

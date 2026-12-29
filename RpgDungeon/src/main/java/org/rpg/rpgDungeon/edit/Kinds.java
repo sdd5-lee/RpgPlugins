@@ -215,6 +215,7 @@ final class Kinds {
                 Fields.integer("away-seconds", "접속이 끊긴 자리(초)", 300, 0, 3600, "이 안에 돌아오면 이어서 합니다."),
                 Fields.decimal("enter-seconds", "들어가기 전 시간(초)", 5, 1, 0, 60),
                 Fields.decimal("gate-range", "입구에 모이는 거리", 30, 5, 1, 1000),
+                Fields.toggle("close-gates", "입구 막기", true, "맵에 지은 방으로 걸어 들어가지 못합니다.", "크리에이티브와 관전은 들어갈 수 있습니다."),
                 Fields.page("summoner", "환영", Material.ARMOR_STAND, List.of(
                         Fields.text("name", "이름", "&b노른의 환영"),
                         Fields.choice("entity", "모습", EntityType.MANNEQUIN.name(), Kinds::entities),
@@ -240,6 +241,7 @@ final class Kinds {
                         Fields.decimal("loot-seconds", "상자가 남아 있는 시간(초)", 120, 10, 0, 3600),
                         Fields.decimal("again-seconds", "다시 도전할 수 있을 때까지(초)", 15, 5, 0, 3600),
                         Fields.choice("announce-grade", "모두에게 알리는 등급", Grade.LEGENDARY.id(), () -> options(Grade.values(), Grade::id, Grade::id), "이 등급부터 빛기둥도 나옵니다."),
+                        Fields.decimal("rolls-per-player", "인원 1명마다 상자에서 뽑는 횟수", 1, 0.5, 0, 10, "1이면 4명일 때 각자의 상자에서 네 번 뽑습니다.", "0이면 인원과 상관없이 한 번입니다."),
                         Fields.decimal("luck-chance", "행운 1마다 늘어나는 확률(%)", 0.5, 0.1, 0, 100))));
     }
 

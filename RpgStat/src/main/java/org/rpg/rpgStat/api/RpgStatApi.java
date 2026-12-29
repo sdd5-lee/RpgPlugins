@@ -37,6 +37,12 @@ public interface RpgStatApi {
     /** 몬스터의 레벨 등이 바뀌었을 때 스탯을 다시 묻게 한다. */
     void refreshMob(LivingEntity entity);
 
+    /** 스탯을 1포인트 찍을 때 오르는 세부 스탯. 직업 보너스는 빠져 있다. */
+    Map<DetailStat, Double> getPerPoint(GeneralStat stat);
+
+    /** 스탯 창에 추천 스탯을 보여 줄 쪽을 정한다. null이면 추천하지 않는다. */
+    void setAdvisor(StatAdvisor advisor);
+
     // ---- 레벨과 포인트 ----
 
     int getLevel(Player player);

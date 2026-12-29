@@ -42,6 +42,8 @@ import java.util.logging.Level;
 public final class RpgCore extends JavaPlugin {
 
     private static final int SAVE_TICKS = 100;
+    private static final int SECOND_TICKS = 20;
+    private static final int DAY_TICKS = 24_000;
     private static final int DEFAULT_COMBAT_SECONDS = 10;
 
     private PlayerListener players;
@@ -87,11 +89,12 @@ public final class RpgCore extends JavaPlugin {
                 boolean keepInventory = yaml.getBoolean("world.keep-inventory", true);
                 boolean protectBlocks = yaml.getBoolean("world.protect-blocks", true);
                 boolean noHunger = yaml.getBoolean("world.no-hunger", true);
+                int mainTime = Math.clamp(yaml.getInt("world.main-time", WorldRules.NOON), WorldRules.FLOWING, DAY_TICKS - 1);
                 Map<String, ConditionSet> nextConditions = readSets(yaml, "condition-sets", service::parseConditions, problems);
                 Map<String, RewardSet> nextRewards = readSets(yaml, "reward-sets", service::parseRewards, problems);
                 return () -> {
                     combat.setSeconds(seconds);
-                    rules.set(keepInventory, protectBlocks, noHunger);
+                    rules.set(keepInventory, protectBlocks, noHunger, mainTime);
                     replace(conditions, nextConditions);
                     replace(rewards, nextRewards);
                 };
@@ -103,12 +106,14 @@ public final class RpgCore extends JavaPlugin {
                     Fields.toggle("world.protect-blocks", "블록 보호", true, "모든 월드에서 블록을 부수거나 놓지 못합니다.",
                             "크리에이티브 모드의 관리자는 할 수 있습니다."),
                     Fields.toggle("world.no-hunger", "배고픔 없애기", true, "배고픔이 닳지 않고, 배가 불러도", "체력이 저절로 차지 않습니다."),
+                    Fields.integer("world.main-time", "미드가르드의 시간", WorldRules.NOON, WorldRules.FLOWING, DAY_TICKS - 1, "이 시간에 멈춰 둡니다. 6000이 한낮, 12000이 해질녘,", "18000이 한밤입니다. -1이면 낮과 밤이 흐릅니다."),
                     Fields.entrySets("reward-sets", "보상 묶음", EntryKind.REWARD, "/코어관리 보상 <유저> <묶음> 으로 줍니다."),
                     Fields.entrySets("condition-sets", "조건 묶음", EntryKind.CONDITION, "/코어관리 조건 <유저> <묶음> 으로 확인합니다.")),
-                    "전투 시간, 인벤토리 세이브, 블록 보호,", "배고픔, 보상 묶음, 조건 묶음"));
+                    "전투 시간, 인벤토리 세이브, 블록 보호,", "배고픔, 시간, 보상 묶음, 조건 묶음"));
             Plugin stat = getServer().getPluginManager().getPlugin("RpgStat");
             if (stat != null && stat.isEnabled()) StatSettings.register(stat, service);
         });
+        Bukkit.getScheduler().runTaskTimer(this, rules::holdTime, SECOND_TICKS, SECOND_TICKS);
         Bukkit.getScheduler().runTaskTimer(this, players::saveDirty, SAVE_TICKS, SAVE_TICKS);
     }
 

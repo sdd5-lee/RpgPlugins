@@ -110,6 +110,11 @@ public final class ClassConfig {
         GeneralStat stat = GeneralStat.find(statName);
         if (stat == null) throw new IllegalArgumentException("stat에 없는 스탯입니다: " + statName);
 
+        String damage = section.getString("damage", "-");
+        String nextName = section.getString("next-stat", "");
+        GeneralStat next = nextName.isBlank() ? nextStat(stat, damage) : GeneralStat.find(nextName);
+        if (next == null) throw new IllegalArgumentException("next-stat에 없는 스탯입니다: " + nextName);
+
         Map<DetailStat, Double> bonus = new EnumMap<>(DetailStat.class);
         ConfigurationSection bonusSection = section.getConfigurationSection("bonus");
         if (bonusSection != null) {
@@ -121,10 +126,16 @@ public final class ClassConfig {
             }
         }
         return new ClassDefinition(id, List.copyOf(titles), icon, List.copyOf(section.getStringList("description")),
-                section.getString("damage", "-"), stat, bonus, section.getString("weapon-name", "-"),
+                damage, stat, next, bonus, section.getString("weapon-name", "-"),
                 Set.copyOf(section.getStringList("weapon-types")),
                 section.getStringList("vanilla-weapons").stream().map(name -> name.toUpperCase(Locale.ROOT)).toList(),
                 List.copyOf(section.getMapList("first-rewards")));
+    }
+
+    /** 따로 정하지 않았으면 피해를 올리는 스탯. 특화 스탯이 이미 그것이면 버티기 위한 체력. */
+    private static GeneralStat nextStat(GeneralStat stat, String damage) {
+        GeneralStat power = damage.contains("마법") ? GeneralStat.WISDOM : GeneralStat.STRENGTH;
+        return power == stat ? GeneralStat.VITALITY : power;
     }
 
     // ==========================================

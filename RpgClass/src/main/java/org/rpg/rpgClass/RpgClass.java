@@ -40,11 +40,12 @@ public final class RpgClass extends JavaPlugin {
 
     private ClassService service;
     private RpgSkillApi skills;
+    private RpgStatApi stats;
     private ClassFiles files;
 
     @Override
     public void onEnable() {
-        RpgStatApi stats = getServer().getServicesManager().load(RpgStatApi.class);
+        stats = getServer().getServicesManager().load(RpgStatApi.class);
         RpgCoreApi core = getServer().getServicesManager().load(RpgCoreApi.class);
         skills = getServer().getServicesManager().load(RpgSkillApi.class);
         if (stats == null || core == null || skills == null) {
@@ -68,6 +69,7 @@ public final class RpgClass extends JavaPlugin {
         core.registerItems(Tickets.NAMESPACE, tickets);
         registerConditions(core);
         skills.setWeaponCheck(service::isClassWeapon);
+        stats.setAdvisor(service.advisor());
         getServer().getServicesManager().register(RpgClassApi.class, service, this, ServicePriority.Normal);
 
         PlayerListener players = new PlayerListener(this, service, tickets);
@@ -91,6 +93,7 @@ public final class RpgClass extends JavaPlugin {
     public void onDisable() {
         if (service == null) return;
         skills.setWeaponCheck(null);
+        stats.setAdvisor(null);
         Bukkit.getOnlinePlayers().forEach(service::quit);
     }
 

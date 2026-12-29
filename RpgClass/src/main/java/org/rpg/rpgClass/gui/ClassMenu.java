@@ -11,6 +11,7 @@ import org.rpg.rpgClass.core.StageRule;
 import org.rpg.rpgCore.menu.ConfirmMenu;
 import org.rpg.rpgCore.menu.Menu;
 import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.StatModifier;
 
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ public final class ClassMenu extends Menu {
         List<String> lore = new ArrayList<>();
         lore.add("§7" + stage + "차 · " + definition.name());
         lore.add("§7특화 스탯: §f" + definition.stat().displayName() + " " + Numbers.format(service.statsOf(player).get(definition.stat())));
+        lore.add("§e★ 추천 스탯: §f" + String.join(" §7다음 §f", definition.recommended().stream().map(GeneralStat::displayName).toList()) + " §e/스탯");
         for (StatModifier modifier : service.bonus(definition, service.statsOf(player))) {
             boolean percent = modifier.stat() instanceof DetailStat detail && detail.percentUnit();
             lore.add("§7직업 보너스: §f" + modifier.stat().displayName() + " §a+" + Numbers.format(modifier.amount()) + (percent ? "%" : ""));

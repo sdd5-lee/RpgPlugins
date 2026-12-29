@@ -69,7 +69,7 @@ public final class DungeonMenu extends PagedMenu<Dungeon> {
         set(COUNT_SLOT, button(Material.CLOCK, "§f열린 던전 " + plugin.runs().all().size() + "/" + plugin.content().settings().maxOpen(), List.of("§7가득 차면 순서를 기다립니다")));
         Run follow = plugin.entrance().findFollowable(player);
         if (follow != null) set(FOLLOW_SLOT, button(Material.ENDER_EYE, "§d파티가 있는 던전으로", List.of("§7" + follow.dungeon().name(), "§7" + follow.state().displayName())));
-        if (plugin.runs().of(player) != null) set(LEAVE_SLOT, button(Material.BARRIER, "§c던전 나가기", List.of("§7들어온 자리로 돌아갑니다")));
+        if (plugin.runs().of(player) != null) set(LEAVE_SLOT, button(Material.BARRIER, "§c던전 나가기", List.of("§7들어온 자리로 돌아갑니다", "§7파티장이 나가면 모두 함께 나갑니다")));
         else if (plugin.entrance().isWaiting(player)) set(LEAVE_SLOT, button(Material.BARRIER, "§c입장 취소", List.of("§7함께 가는 파티 모두 취소됩니다")));
     }
 

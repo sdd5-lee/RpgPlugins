@@ -9,8 +9,10 @@ import org.rpg.rpgCore.menu.Menu;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillCategory;
 import org.rpg.rpgSkill.skill.SkillDefinition;
+import org.rpg.rpgSkill.skill.SkillType;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** 스킬 창의 첫 화면. 직업, 공용, 히든 중 하나로 들어간다. */
@@ -39,6 +41,8 @@ public final class SkillHomeMenu extends Menu {
         List<String> lore = new ArrayList<>(List.of("§7배운 스킬: §f" + known.size() + "개"));
         service.upcoming(player, category).stream().findFirst().ifPresent(next -> lore.add("§7다음 스킬: §f" + next.name()
                 + (next.level() > 1 ? " §7(" + next.level() + "레벨)" : "")));
+        lore.add("§7" + String.join(" · ", Arrays.stream(SkillType.values())
+                .map(type -> type.displayName() + " §f" + known.stream().filter(skill -> skill.type() == type).count() + "§7").toList()));
         lore.add("§e클릭하면 엽니다.");
         Material material = switch (category) {
             case CLASS -> Material.DIAMOND_SWORD;

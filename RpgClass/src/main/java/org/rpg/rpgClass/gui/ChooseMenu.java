@@ -12,6 +12,8 @@ import org.rpg.rpgClass.core.ClassDefinition;
 import org.rpg.rpgClass.core.ClassService;
 import org.rpg.rpgCore.menu.ConfirmMenu;
 import org.rpg.rpgCore.menu.Menu;
+import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.GeneralStat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,18 +43,24 @@ public final class ChooseMenu extends Menu {
         }
     }
 
-    private static ItemStack icon(ClassDefinition definition, boolean current) {
+    private ItemStack icon(ClassDefinition definition, boolean current) {
         List<String> lore = new ArrayList<>();
         definition.description().forEach(line -> lore.add("§7" + line));
         lore.add("");
-        lore.add("§7특화 스탯: §f" + definition.stat().displayName());
+        lore.add("§e★ 추천 스탯: §f" + String.join(" §7다음 §f", definition.recommended().stream().map(GeneralStat::displayName).toList()));
         lore.add("§7피해 종류: §f" + definition.damage());
         lore.add("§7무기: §f" + definition.weaponName());
-        definition.bonus().forEach((stat, amount) -> lore.add("§7" + definition.stat().displayName() + " 1마다 " + stat.displayName()
-                + " §a+" + Numbers.format(amount) + (stat.percentUnit() ? "%" : "")));
+        lore.add("");
+        lore.add("§f" + definition.stat().displayName() + " 1포인트마다");
+        service.perPoint(definition.stat()).forEach((stat, amount) -> lore.add(gain(stat, amount)));
+        definition.bonus().forEach((stat, amount) -> lore.add(gain(stat, amount) + " §6직업 보너스"));
         lore.add("");
         lore.add(current ? "§a지금 직업입니다" : "§e클릭하여 고르기");
         return clean(button(definition.icon(), (current ? "§a" : "§f") + definition.name(), lore), current);
+    }
+
+    private static String gain(DetailStat stat, double amount) {
+        return " §7" + stat.displayName() + " §a+" + Numbers.format(amount) + (stat.percentUnit() ? "%" : "");
     }
 
     /** 아이콘으로 쓴 무기의 공격력 같은 바닐라 설명을 숨긴다. */

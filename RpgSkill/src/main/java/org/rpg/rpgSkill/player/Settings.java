@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** config.yml */
@@ -36,6 +37,13 @@ public final class Settings {
     final boolean combatLock;
     /** 스킬 창에 미리 보여 주는, 아직 배우지 않은 스킬의 수. */
     final int previewCount;
+    /** 번호 키로도 스킬을 쓰는지. */
+    public final boolean numberKeys;
+    /** 좌클릭하면 화살을 쏘는 무기 종류와, 마법 구슬을 쏘는 무기 종류. */
+    public final Set<String> arrowWeapons;
+    public final Set<String> boltWeapons;
+    public final double arrowsPerSecond;
+    public final double boltRange;
     private final List<Area> respecAreas = new ArrayList<>();
     private final List<String> weaponPatterns;
 
@@ -49,6 +57,11 @@ public final class Settings {
         defaultTier = LevelValue.steps(tiers);
         previewCount = Math.max(0, config.getInt("preview-count", 3));
         combatLock = config.getBoolean("combat-lock", true);
+        numberKeys = config.getBoolean("number-keys", true);
+        arrowWeapons = names(config, "arrow-weapons", "bow");
+        boltWeapons = names(config, "bolt-weapons", "staff");
+        arrowsPerSecond = Math.clamp(config.getDouble("arrows-per-second", 1), 0.1, 10);
+        boltRange = Math.clamp(config.getDouble("bolt-range", 20), 1, 64);
         weaponPatterns = config.getStringList("weapon-items").stream().map(name -> name.toUpperCase(Locale.ROOT)).toList();
         for (Map<?, ?> raw : config.getMapList("respec-areas")) {
             double[] from = point(raw.get("from"));
@@ -59,6 +72,11 @@ public final class Settings {
             }
             respecAreas.add(new Area(raw.get("world").toString(), from, to));
         }
+    }
+
+    /** 전에 만든 설정 파일에는 없는 항목이라 기본값을 쓴다. */
+    private static Set<String> names(ConfigurationSection config, String path, String fallback) {
+        return config.isList(path) ? Set.copyOf(config.getStringList(path)) : Set.of(fallback);
     }
 
     private static double[] point(Object raw) {

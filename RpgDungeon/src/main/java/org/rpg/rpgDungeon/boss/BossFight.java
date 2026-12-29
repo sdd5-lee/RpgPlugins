@@ -118,7 +118,7 @@ public final class BossFight implements Stage {
         if (entity == null) return false;
         entity.getPersistentDataContainer().set(OWN_BAR, PersistentDataType.BYTE, (byte) 1);
         show(boss.look(), Looks.Phase.SPAWN, 0);
-        arena.title("§c" + boss.name(), "", 40);
+        arena.title("§c" + boss.fullName(), "", 40);
         arena.bar().setColor(BarColor.RED);
         arena.bar().setVisible(true);
         updateBar();
@@ -159,6 +159,7 @@ public final class BossFight implements Stage {
     public void died(LivingEntity dead) {
         if (dead.equals(entity)) {
             killed = true;
+            arena.setFinisher(dead.getKiller());
             show(boss.look(), Looks.Phase.DEATH, 0);
             arena.setChestPlace(Ground.findOr(arena, dead.getLocation(), arena.center()));
         }
@@ -221,7 +222,7 @@ public final class BossFight implements Stage {
     private void updateBar() {
         double percent = percent();
         arena.bar().setProgress(Math.clamp(percent / 100, 0, 1));
-        arena.bar().setTitle("§c" + boss.name() + " §f" + (int) Math.ceil(percent) + "% §7" + number(entity.getHealth()) + "/" + number(maxHealth())
+        arena.bar().setTitle("§c" + boss.fullName() + " §f" + (int) Math.ceil(percent) + "% §7" + number(entity.getHealth()) + "/" + number(maxHealth())
                 + (stunned > 0 ? " §e쓰러짐 " + Text.seconds(stunned) + "초" : enraged ? " §4발악" : ""));
     }
 

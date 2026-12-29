@@ -2,6 +2,7 @@ package org.rpg.rpgDungeon.run;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -29,6 +30,8 @@ public abstract class Arena {
     protected final Map<UUID, Member> members = new LinkedHashMap<>();
     protected final Map<UUID, LivingEntity> mobs = new LinkedHashMap<>();
     protected final TempBlocks blocks = new TempBlocks();
+    /** 보스를 마지막으로 때린 유저의 이름. 아직 살아 있거나 유저가 잡은 것이 아니면 null. */
+    private String finisher;
     protected final BossBar bar = Bukkit.createBossBar("", BarColor.RED, BarStyle.SOLID);
 
     protected Arena(Services services) {
@@ -150,6 +153,24 @@ public abstract class Arena {
 
     public void title(String title, String subtitle, int ticks) {
         online().forEach(player -> player.sendTitle(title, subtitle, 5, ticks, 10));
+    }
+
+    /** 보스가 쓰러졌다. */
+    public void setFinisher(Player player) {
+        finisher = player == null ? null : player.getName();
+    }
+
+    /** 보스가 쓰러진 화면을 보여 준다. */
+    protected void celebrate(String title, String subtitle) {
+        for (Player player : online()) {
+            player.sendTitle("§6" + title, finisher == null ? "§e" + subtitle : "§f마지막 일격 §e" + finisher, 10, 60, 20);
+            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
+        }
+    }
+
+    /** 채팅에 붙이는 마지막 일격. 모르면 비어 있다. */
+    protected String finisherText() {
+        return finisher == null ? "" : " §f마지막 일격: §e" + finisher;
     }
 
     // ==========================================

@@ -14,7 +14,10 @@ import org.rpg.rpgClass.item.Tickets;
 import org.rpg.rpgCore.api.Condition;
 import org.rpg.rpgCore.api.RewardSet;
 import org.rpg.rpgCore.api.RpgCoreApi;
+import org.rpg.rpgStat.api.DetailStat;
+import org.rpg.rpgStat.api.GeneralStat;
 import org.rpg.rpgStat.api.RpgStatApi;
+import org.rpg.rpgStat.api.StatAdvisor;
 import org.rpg.rpgStat.api.StatModifier;
 import org.rpg.rpgStat.api.StatSnapshot;
 
@@ -281,6 +284,27 @@ public final class ClassService implements RpgClassApi {
         double points = Math.max(0, current.get(definition.stat())); // 디버프로 음수가 될 수 있다
         if (points == 0) return List.of();
         return definition.bonus().entrySet().stream().map(entry -> StatModifier.flat(entry.getKey(), entry.getValue() * points)).toList();
+    }
+
+    public Map<DetailStat, Double> perPoint(GeneralStat stat) {
+        return stats.getPerPoint(stat);
+    }
+
+    /** 스탯 창에 보여 줄 추천과 직업 보너스. */
+    public StatAdvisor advisor() {
+        return new StatAdvisor() {
+            @Override
+            public List<GeneralStat> recommended(Player player) {
+                ClassDefinition definition = definition(player);
+                return definition == null ? List.of() : definition.recommended();
+            }
+
+            @Override
+            public Map<DetailStat, Double> bonus(Player player, GeneralStat stat) {
+                ClassDefinition definition = definition(player);
+                return definition == null || definition.stat() != stat ? Map.of() : definition.bonus();
+            }
+        };
     }
 
     public StatSnapshot statsOf(Player player) {

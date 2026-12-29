@@ -30,6 +30,7 @@ import org.rpg.rpgStat.api.RpgBuffApplyEvent;
 import org.rpg.rpgStat.api.RpgHealEvent;
 import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.RpgStatChangeEvent;
+import org.rpg.rpgStat.api.StatAdvisor;
 import org.rpg.rpgStat.api.StatModifier;
 import org.rpg.rpgStat.api.StatSnapshot;
 import org.rpg.rpgStat.buff.ActiveBuff;
@@ -84,6 +85,7 @@ public final class StatService implements RpgStatApi {
     private final Map<UUID, PlayerData> players = new HashMap<>();
     private final List<MobStatProvider> providers = new ArrayList<>();
     private final Map<UUID, Shot> shots = new HashMap<>();
+    private StatAdvisor advisor;
     private PendingDamage pending;
     private boolean warnedHealthLimit;
     /** 서버가 켜진 뒤로 지난 틱. 짧은 간격을 잴 때만 쓴다. */
@@ -349,6 +351,21 @@ public final class StatService implements RpgStatApi {
     @Override
     public void removeSource(LivingEntity entity, String source) {
         setSource(entity, source, List.of());
+    }
+
+    @Override
+    public Map<DetailStat, Double> getPerPoint(GeneralStat stat) {
+        return settings.calculator.perPoint(stat);
+    }
+
+    @Override
+    public void setAdvisor(StatAdvisor advisor) {
+        this.advisor = advisor;
+    }
+
+    /** 추천할 쪽이 없으면 null. */
+    public StatAdvisor advisor() {
+        return advisor;
     }
 
     @Override

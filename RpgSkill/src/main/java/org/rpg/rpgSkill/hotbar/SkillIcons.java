@@ -46,10 +46,10 @@ final class SkillIcons {
         ItemMeta meta = item.getItemMeta();
         List<String> lore = new ArrayList<>();
         if (skill == null) {
-            meta.setDisplayName("§7빈 스킬 칸");
+            meta.setDisplayName("§7빈 스킬 칸 §8[" + SkillKey.of(slot).displayName() + "]");
             lore.add("§8/스킬에서 등록할 수 있습니다.");
         } else {
-            meta.setDisplayName("§a" + skill.name() + " §7Lv." + level);
+            meta.setDisplayName("§e[" + SkillKey.of(slot).displayName() + "] §a" + skill.name() + " §7Lv." + level);
             skill.describe(level).forEach(line -> lore.add("§7" + line));
             if (damage != null) lore.addAll(damage.lines());
         }

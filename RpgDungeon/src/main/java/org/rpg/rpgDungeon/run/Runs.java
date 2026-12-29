@@ -74,10 +74,20 @@ public final class Runs {
         players.forEach(run::enter);
     }
 
+    /** 스스로 나간다. 파티장이 나가면 모두 함께 나간다. */
     public void leave(Player player) {
         Run run = of(player);
-        run.leave(player);
+        if (run.members().size() > 1 && isPartyLeader(run, player)) {
+            run.broadcast("파티장 " + player.getName() + "님이 나가서 모두 함께 나갑니다.");
+            run.close();
+        } else {
+            run.leave(player);
+        }
         sweep();
+    }
+
+    private boolean isPartyLeader(Run run, Player player) {
+        return run.party() != null && services.parties().getPartyById(run.party()).map(party -> party.isLeader(player.getUniqueId())).orElse(false);
     }
 
     public void close(Run run) {

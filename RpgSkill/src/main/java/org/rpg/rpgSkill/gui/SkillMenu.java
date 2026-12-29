@@ -10,18 +10,23 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgCore.menu.ConfirmMenu;
 import org.rpg.rpgCore.menu.Menu;
+import org.rpg.rpgSkill.hotbar.SkillKey;
 import org.rpg.rpgSkill.player.DamageEstimate;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillCategory;
 import org.rpg.rpgSkill.skill.SkillDefinition;
+import org.rpg.rpgSkill.skill.SkillType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** 한 분류의 스킬을 보고, 강화하고, 등록할 스킬을 고르는 창. */
 public final class SkillMenu extends Menu {
 
-    private static final int PAGE_SIZE = 36;
+    private static final int ROWS = 4;
+    private static final int WIDTH = 9;
     private static final int PREVIOUS_SLOT = 36;
     private static final int NEXT_SLOT = 44;
     private static final int FIRST_TAB_SLOT = 39;
@@ -33,7 +38,11 @@ public final class SkillMenu extends Menu {
     private final SkillService service;
     private SkillCategory tab;
     private int page;
-    private List<SkillDefinition> shown = List.of();
+    private final Map<Integer, SkillDefinition> shown = new HashMap<>();
+
+    /** 한 종류의 스킬 한 줄. 첫 칸은 종류 표시라서 여덟 개까지 들어간다. */
+    private record Row(SkillType type, List<SkillDefinition> skills) {
+    }
 
     SkillMenu(Plugin plugin, SkillService service, SkillCategory tab) {
         super(plugin, 6, "§8스킬 목록");
@@ -45,10 +54,19 @@ public final class SkillMenu extends Menu {
     protected void draw(Player player) {
         List<SkillDefinition> all = new ArrayList<>(service.known(player, tab));
         all.addAll(service.upcoming(player, tab));
-        int lastPage = Math.max(0, (all.size() - 1) / PAGE_SIZE);
+        List<Row> rows = rows(all);
+        int lastPage = (rows.size() - 1) / ROWS;
         page = Math.clamp(page, 0, lastPage);
-        shown = List.copyOf(all.subList(page * PAGE_SIZE, Math.min(all.size(), (page + 1) * PAGE_SIZE)));
-        for (int i = 0; i < shown.size(); i++) set(i, icon(player, shown.get(i)));
+        shown.clear();
+        for (int i = 0; i < ROWS && page * ROWS + i < rows.size() && !all.isEmpty(); i++) {
+            Row row = rows.get(page * ROWS + i);
+            set(i * WIDTH, typeIcon(player, row.type()));
+            for (int column = 0; column < row.skills().size(); column++) {
+                int slot = i * WIDTH + 1 + column;
+                shown.put(slot, row.skills().get(column));
+                set(slot, icon(player, row.skills().get(column)));
+            }
+        }
         if (all.isEmpty()) {
             set(13, button(Material.PAPER, "§7아직 배운 스킬이 없습니다.", tab == SkillCategory.CLASS ? List.of("§7직업을 고르면 열립니다.") : List.of()));
         }
@@ -64,6 +82,42 @@ public final class SkillMenu extends Menu {
         set(HOME_SLOT, button(Material.OAK_DOOR, "§f첫 화면으로", List.of()));
         set(INFO_SLOT, pointIcon(player, service));
         set(RESET_SLOT, button(Material.TNT, "§c모두 되돌리기", List.of("§7배운 스킬은 그대로 두고", "§7찍은 포인트를 모두 돌려받습니다.")));
+    }
+
+    /** 공격, 버프, 패시브를 줄로 나눈다. 하나도 없는 종류도 한 줄을 두어 있다는 것을 알 수 있게 한다. */
+    private static List<Row> rows(List<SkillDefinition> all) {
+        List<Row> rows = new ArrayList<>();
+        for (SkillType type : SkillType.values()) {
+            List<SkillDefinition> skills = all.stream().filter(skill -> skill.type() == type).toList();
+            for (int from = 0; from == 0 || from < skills.size(); from += WIDTH - 1) {
+                rows.add(new Row(type, skills.subList(from, Math.min(skills.size(), from + WIDTH - 1))));
+            }
+        }
+        return rows;
+    }
+
+    /** 줄의 첫 칸. 이 종류로 무엇을 할 수 있는지와, 배운 버프와 패시브의 효과를 모아 보여 준다. */
+    private ItemStack typeIcon(Player player, SkillType type) {
+        List<SkillDefinition> learned = service.known(player, tab).stream().filter(skill -> skill.type() == type).toList();
+        List<String> lore = new ArrayList<>();
+        lore.add(switch (type) {
+            case ATTACK -> "§7등록해서 쓰는, 피해를 주는 스킬입니다.";
+            case BUFF -> "§7등록해서 쓰는, 강화와 회복과 약화 스킬입니다.";
+            case PASSIVE -> "§7등록하지 않아도 배우면 늘 적용됩니다.";
+        });
+        lore.add("§7배운 스킬: §f" + learned.size() + "개");
+        if (type != SkillType.ATTACK && !learned.isEmpty()) {
+            lore.add("");
+            lore.add(type == SkillType.PASSIVE ? "§f지금 적용 중" : "§f쓸 수 있는 버프");
+            for (SkillDefinition skill : learned) {
+                lore.add("§a" + skill.name() + " §7" + String.join(" ", skill.describe(service.getSkillLevel(player, skill.id()))));
+            }
+        }
+        return decorate(switch (type) {
+            case ATTACK -> button(Material.RED_STAINED_GLASS_PANE, "§c공격 스킬", lore);
+            case BUFF -> button(Material.LIGHT_BLUE_STAINED_GLASS_PANE, "§b버프 스킬", lore);
+            case PASSIVE -> button(Material.YELLOW_STAINED_GLASS_PANE, "§e패시브", lore);
+        }, false);
     }
 
     static ItemStack pointIcon(Player player, SkillService service) {
@@ -88,7 +142,7 @@ public final class SkillMenu extends Menu {
             return decorate(button(Material.GRAY_DYE, "§8" + skill.name(), lore), false);
         }
         skill.upcoming(level).forEach(line -> lore.add("§8" + line));
-        if (!skill.passive()) lore.add("§e좌클릭: 번호에 등록");
+        if (!skill.passive()) lore.add("§e좌클릭: 쓸 키에 등록");
         lore.add(level < skill.maxLevel() ? "§e우클릭: 강화 (포인트 1)" : "§a최고 레벨");
         if (level > 1) lore.add("§eQ: 1레벨 되돌리기");
         boolean equipped = false;
@@ -98,7 +152,7 @@ public final class SkillMenu extends Menu {
 
     private ItemStack equipIcon(Player player, int slot) {
         SkillDefinition skill = service.equipped(player, slot);
-        String name = "§f" + EquipMenu.number(slot) + "번: " + (skill == null ? "§7비어 있음" : "§a" + skill.name());
+        String name = "§f" + SkillKey.of(slot).displayName() + ": " + (skill == null ? "§7비어 있음" : "§a" + skill.name());
         return decorate(button(skill == null ? Material.WHITE_STAINED_GLASS_PANE : skill.icon(), name,
                 List.of(skill == null ? "§7위의 스킬을 좌클릭해 등록합니다." : "§e우클릭: 빼기")), false);
     }
@@ -113,7 +167,7 @@ public final class SkillMenu extends Menu {
 
     @Override
     protected void onClick(Player player, int slot, ClickType click) {
-        if (slot < shown.size()) {
+        if (shown.containsKey(slot)) {
             onSkill(player, shown.get(slot), click);
             return;
         } else if (slot == PREVIOUS_SLOT) {
@@ -162,7 +216,7 @@ public final class SkillMenu extends Menu {
             report(player, problem);
             return;
         }
-        new ConfirmMenu(plugin(), "§8스킬 포인트 되돌리기", "§c모두 되돌릴까요?", List.of("§7배운 스킬과 등록한 번호는 그대로입니다."), () -> {
+        new ConfirmMenu(plugin(), "§8스킬 포인트 되돌리기", "§c모두 되돌릴까요?", List.of("§7배운 스킬과 등록한 키는 그대로입니다."), () -> {
             // 창을 열어 둔 사이에 전투가 시작되거나 마을을 벗어났을 수 있다
             String late = service.respecProblem(player);
             if (late == null) service.resetPoints(player);
