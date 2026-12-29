@@ -60,6 +60,11 @@ public record Boss(String id, String name, Material icon, String mob, String loo
         }
     }
 
+    /** 레벨을 붙인 이름. 예: Lv.30 린드부름 */
+    public String fullName() {
+        return "Lv." + level + " " + name;
+    }
+
     public List<Move> moves() {
         List<Move> result = new ArrayList<>(attacks);
         result.addAll(skills);
