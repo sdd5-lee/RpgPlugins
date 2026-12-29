@@ -240,6 +240,7 @@ final class Kinds {
                         Fields.decimal("loot-seconds", "상자가 남아 있는 시간(초)", 120, 10, 0, 3600),
                         Fields.decimal("again-seconds", "다시 도전할 수 있을 때까지(초)", 15, 5, 0, 3600),
                         Fields.choice("announce-grade", "모두에게 알리는 등급", Grade.LEGENDARY.id(), () -> options(Grade.values(), Grade::id, Grade::id), "이 등급부터 빛기둥도 나옵니다."),
+                        Fields.decimal("rolls-per-player", "인원 1명마다 상자에서 뽑는 횟수", 1, 0.5, 0, 10, "1이면 4명일 때 각자의 상자에서 네 번 뽑습니다.", "0이면 인원과 상관없이 한 번입니다."),
                         Fields.decimal("luck-chance", "행운 1마다 늘어나는 확률(%)", 0.5, 0.1, 0, 100))));
     }
 

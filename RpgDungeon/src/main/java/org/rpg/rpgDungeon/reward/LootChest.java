@@ -29,8 +29,8 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * 보스가 쓰러진 자리의 큰 상자. 각자 자기 몫을 까고, 나온 아이템은 자기만 보고 줍는다.
- * 까지 않았거나 줍지 않은 것은 보관함으로 간다.
+ * 보스가 쓰러진 자리의 큰 상자. 각자 자기 몫을 까고, 바닥에 나온 아이템은 던전에 있는 누구나 줍는다.
+ * 까지 않은 것과 상자가 사라질 때까지 아무도 줍지 않은 것은 깐 사람의 보관함으로 간다.
  */
 public final class LootChest {
 
@@ -39,7 +39,7 @@ public final class LootChest {
     private static final int BEAM_GAP = 5;
     private static final int PICKUP_DELAY = 20;
 
-    /** 바닥에 나온 아이템. */
+    /** 바닥에 나온 아이템. owner는 깐 사람이다. */
     private record Dropped(Item item, UUID owner, boolean beam) {
     }
 
@@ -110,8 +110,6 @@ public final class LootChest {
         Grade grade = services.items().getGrade(stack);
         boolean rare = grade != null && grade.compareTo(settings.announce()) >= 0;
         Item item = place.getWorld().dropItem(place.clone().add(0, SIZE, 0), stack, entity -> {
-            entity.setVisibleByDefault(false);
-            entity.setOwner(player.getUniqueId());
             entity.setPickupDelay(PICKUP_DELAY);
             entity.setUnlimitedLifetime(true);
             entity.setPersistent(false);
@@ -122,10 +120,9 @@ public final class LootChest {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         double angle = random.nextDouble(Math.PI * 2);
         item.setVelocity(new Vector(Math.cos(angle) * 0.2, 0.3, Math.sin(angle) * 0.2));
-        player.showEntity(services.plugin(), item);
         dropped.add(new Dropped(item, player.getUniqueId(), rare));
         if (rare) {
-            Bukkit.broadcastMessage(Text.PREFIX + "§e" + player.getName() + "§f님이 " + origin + "에서 " + nameOf(stack) + "§f을(를) 얻었습니다!");
+            Bukkit.broadcastMessage(Text.PREFIX + "§e" + player.getName() + "§f님의 " + origin + " 상자에서 " + nameOf(stack) + "§f이(가) 나왔습니다!");
             place.getWorld().playSound(place, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1.2f);
         }
     }
@@ -151,18 +148,13 @@ public final class LootChest {
         for (int i = 0; i < 12; i++) location.getWorld().spawnParticle(Particle.END_ROD, location.clone().add(0, i * 0.7, 0), 1, 0, 0, 0, 0);
     }
 
-    /** 나가는 사람의 몫을 보관함에 넣는다. */
+    /** 나가는 사람이 까지 않은 몫을 보관함에 넣는다. 바닥에 나온 것은 남은 사람이 주울 수 있게 둔다. */
     public void leave(UUID player) {
-        List<ItemStack> left = new ArrayList<>();
         List<ItemStack> unopened = contents.remove(player);
-        if (unopened != null) left.addAll(unopened);
-        for (Dropped drop : List.copyOf(dropped)) {
-            if (!drop.owner().equals(player)) continue;
-            if (drop.item().isValid()) left.add(drop.item().getItemStack());
-            drop.item().remove();
-            dropped.remove(drop);
-        }
-        if (left.isEmpty()) return;
+        if (unopened != null) store(player, unopened);
+    }
+
+    private void store(UUID player, List<ItemStack> left) {
         services.core().storeItems(player, left, origin);
         Player online = Bukkit.getPlayer(player);
         if (online != null) online.sendMessage(Text.PREFIX + "받지 않은 아이템을 보관함에 넣었습니다. §7/보관함");
@@ -170,8 +162,12 @@ public final class LootChest {
 
     public void close() {
         closed = true;
+        for (Dropped drop : dropped) {
+            if (drop.item().isValid()) contents.computeIfAbsent(drop.owner(), id -> new ArrayList<>()).add(drop.item().getItemStack());
+            drop.item().remove();
+        }
+        dropped.clear();
         for (UUID player : List.copyOf(contents.keySet())) leave(player);
-        for (Dropped drop : List.copyOf(dropped)) leave(drop.owner());
         if (look != null) look.remove();
         if (box != null) box.remove();
     }

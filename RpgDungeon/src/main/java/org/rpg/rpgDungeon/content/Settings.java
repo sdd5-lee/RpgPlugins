@@ -48,9 +48,13 @@ public record Settings(String world, int maxOpen, int idleTime, int awaySeconds,
      * @param lootTime     깬 뒤 상자를 깔 수 있는 시간
      * @param againTime    깬 뒤 환영이 다시 나타나기까지
      * @param announce     이 등급부터 빛기둥과 서버 전체 알림
+     * @param rollsPerPlayer 싸움을 시작한 인원 1명마다 상자의 표를 뽑는 횟수. 적어도 한 번은 뽑는다
      * @param luckChance   행운 1마다 희귀한 것이 나올 확률이 늘어나는 %
      */
-    public record Rewards(int dailyLimit, int resetHour, double share, int lootTime, int againTime, Grade announce, double luckChance) {
+    public record Rewards(int dailyLimit, int resetHour, double share, int lootTime, int againTime, Grade announce, double rollsPerPlayer, double luckChance) {
+        public int rolls(int players) {
+            return Math.max(1, (int) Math.round(players * rollsPerPlayer));
+        }
     }
 
     public double healthFor(int players) {
@@ -85,6 +89,7 @@ public record Settings(String world, int maxOpen, int idleTime, int awaySeconds,
                 List.copyOf(health),
                 new Rewards(Yaml.whole(config, "rewards.daily-limit", 5, 0, 1000), Yaml.whole(config, "rewards.reset-hour", 5, 0, 23),
                         Yaml.number(config, "rewards.share", 30, 0, 100), Yaml.ticks(config, "rewards.loot-seconds", 120, 3600),
-                        Yaml.ticks(config, "rewards.again-seconds", 15, 3600), announce, Yaml.number(config, "rewards.luck-chance", 0.5, 0, 100)));
+                        Yaml.ticks(config, "rewards.again-seconds", 15, 3600), announce,
+                        Yaml.number(config, "rewards.rolls-per-player", 1, 0, 10), Yaml.number(config, "rewards.luck-chance", 0.5, 0, 100)));
     }
 }

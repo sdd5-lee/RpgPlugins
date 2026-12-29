@@ -41,4 +41,5 @@ rewards:
   loot-seconds: 120     # 상자가 남아 있는 시간. 까지 않은 것은 보관함으로 갑니다
   again-seconds: 15     # 깬 뒤 다시 도전할 수 있을 때까지
   announce-grade: legendary   # 이 등급부터 빛기둥이 서고 서버 전체에 알립니다
+  rolls-per-player: 1   # 인원 1명마다 상자에서 뽑는 횟수. 4명이면 각자의 상자에서 네 번 뽑습니다. 0이면 인원과 상관없이 한 번
   luck-chance: 0.5      # 행운 1마다 luck: true 인 것의 확률이 늘어나는 %
