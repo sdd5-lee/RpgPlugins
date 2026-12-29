@@ -12,6 +12,7 @@ import org.rpg.rpgSkill.cast.TimedEffects;
 import org.rpg.rpgSkill.hotbar.HotbarListener;
 import org.rpg.rpgSkill.player.SkillService;
 
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /** 접속, 퇴장, 죽음에 맞춰 스킬 상태를 만들고 지운다. */
@@ -22,13 +23,15 @@ public final class PlayerListener implements Listener {
     private final HotbarListener hotbar;
     private final TimedEffects effects;
     private final CombatListener combat;
+    private final Consumer<Player> onQuit;
 
-    public PlayerListener(Plugin plugin, SkillService service, HotbarListener hotbar, TimedEffects effects, CombatListener combat) {
+    public PlayerListener(Plugin plugin, SkillService service, HotbarListener hotbar, TimedEffects effects, CombatListener combat, Consumer<Player> onQuit) {
         this.plugin = plugin;
         this.service = service;
         this.hotbar = hotbar;
         this.effects = effects;
         this.combat = combat;
+        this.onQuit = onQuit;
     }
 
     // RpgStat과 RpgCore가 유저 정보를 만든 뒤에 처리한다
@@ -56,6 +59,7 @@ public final class PlayerListener implements Listener {
     public void quit(Player player) {
         effects.clear(player);
         combat.forget(player);
+        onQuit.accept(player);
         service.quit(player);
         hotbar.removeIcons(player);
     }

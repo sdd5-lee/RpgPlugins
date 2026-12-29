@@ -99,8 +99,8 @@ public final class EffectEngine implements Listener {
         if (event.getAttacker() instanceof Player player) {
             trigger(player, event.isBasicAttack() ? Trigger.HIT : Trigger.SKILL_HIT, event.getVictim());
             if (event.isCritical()) trigger(player, Trigger.CRIT, event.getVictim());
-            // 적을 때린 좌클릭에는 클릭 이벤트가 오지 않는다
-            if (event.isBasicAttack() && event.getProjectile() == null) {
+            // 적을 때린 좌클릭에는 클릭 이벤트가 오지 않는다. 멀리 쏜 기본 공격은 쏠 때 클릭 이벤트가 왔다
+            if (event.isMelee()) {
                 List<EffectDef> effects = tracker.effects(player, EquipSlot.MAINHAND);
                 press(player, effects, sneaking(player, effects, Trigger.LEFT_CLICK, Trigger.SNEAK_LEFT_CLICK), event.getVictim());
             }

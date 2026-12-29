@@ -23,7 +23,9 @@ import org.rpg.rpgSkill.cast.Targets;
 import org.rpg.rpgSkill.cast.TimedEffects;
 import org.rpg.rpgSkill.command.SkillAdminCommand;
 import org.rpg.rpgSkill.command.SkillCommand;
+import org.rpg.rpgSkill.combat.BasicAttacks;
 import org.rpg.rpgSkill.hotbar.HotbarListener;
+import org.rpg.rpgSkill.hotbar.KeyListener;
 import org.rpg.rpgSkill.item.SkillBooks;
 import org.rpg.rpgSkill.link.ItemLink;
 import org.rpg.rpgSkill.link.PartyAllies;
@@ -100,11 +102,18 @@ public final class RpgSkill extends JavaPlugin {
 
         HotbarListener hotbar = new HotbarListener(this, service);
         service.setChangeListener(hotbar::update);
-        players = new PlayerListener(this, service, hotbar, effects, combat);
+        BasicAttacks basics = new BasicAttacks(this, stats, service);
+        KeyListener keys = new KeyListener(this, service, hotbar, basics);
+        keys.replaceMelee();
+        players = new PlayerListener(this, service, hotbar, effects, combat, player -> {
+            keys.forget(player);
+            basics.forget(player);
+        });
         SkillBooks books = new SkillBooks(this, service);
         registerCore(core, books);
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(hotbar, this);
+        getServer().getPluginManager().registerEvents(keys, this);
         getServer().getPluginManager().registerEvents(players, this);
         getServer().getPluginManager().registerEvents(books, this);
         register("스킬", new SkillCommand(this, service));
@@ -124,7 +133,11 @@ public final class RpgSkill extends JavaPlugin {
             // MythicMobs는 처음에 모르던 부품을 첫 틱에 다시 찾으므로 그 뒤에 확인한다
             if (mythic != null) Bukkit.getScheduler().runTaskLater(this, this::checkMythic, SECOND);
         });
-        Bukkit.getScheduler().runTaskTimer(this, effects::tick, 1, 1);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            effects.tick();
+            keys.tick();
+            basics.tick();
+        }, 1, 1);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (service.isLoaded(player)) service.refresh(player);

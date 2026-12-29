@@ -296,7 +296,8 @@ public final class DamageListener implements Listener {
         double raw = attack.attack();
         double penetrated = defense;
         if (attacker != null) {
-            RpgDamageEvent damageEvent = new RpgDamageEvent(attacker, victim, attack.projectile(), attack.kind(), pending == null, raw, penetrated,
+            RpgDamageEvent damageEvent = new RpgDamageEvent(attacker, victim, attack.projectile(), attack.kind(),
+                    pending == null || pending.request.basic(), raw, penetrated,
                     critical, multiplier, attack.triggerEffects());
             Bukkit.getPluginManager().callEvent(damageEvent);
             if (damageEvent.isCancelled()) {
@@ -394,7 +395,7 @@ public final class DamageListener implements Listener {
             }
         }
         Bukkit.getPluginManager().callEvent(new RpgDamageAppliedEvent(attacker, victim, result.projectile(), result.kind(),
-                result.pending() == null, result.attack(),
-                result.damage(), result.critical(), result.triggerEffects()));
+                result.pending() == null || result.pending().request.basic(), result.attack(),
+                result.damage(), result.critical(), result.triggerEffects(), result.pending() == null && result.projectile() == null));
     }
 }

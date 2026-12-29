@@ -203,6 +203,11 @@ public final class SkillFiles {
                 Fields.integer("tier-2-level", "버프가 II단계가 되는 레벨", 10, 2, 1000),
                 Fields.integer("tier-3-level", "버프가 III단계가 되는 레벨", 20, 2, 1000),
                 Fields.toggle("combat-lock", "전투 중 스킬 바꾸기 막기", true),
+                Fields.toggle("number-keys", "번호 키로도 스킬 쓰기", true, "끄면 핫바 3~8번은 재사용 대기만 보여 줍니다."),
+                Fields.choices("arrow-weapons", "좌클릭으로 화살을 쏘는 무기", service::weaponTypes, "적지 않으면 활입니다."),
+                Fields.decimal("arrows-per-second", "1초에 쏘는 화살", 1, 0.1, 0.1, 10, "공격 속도 스탯만큼 더 빨라집니다."),
+                Fields.choices("bolt-weapons", "좌클릭으로 마법 구슬을 쏘는 무기", service::weaponTypes, "적지 않으면 지팡이입니다."),
+                Fields.decimal("bolt-range", "마법 구슬이 날아가는 거리", 20, 1, 1, 64),
                 Fields.areas("respec-areas", "포인트를 되돌리는 마을 구역", "없으면 전투 중만 아니면 어디서나 됩니다."),
                 Fields.materials("weapon-items", "스킬이 나가는 바닐라 무기", "직업 플러그인이 있으면 직업 무기를 대신 봅니다.", "*_SWORD처럼 적으면 끝이 같은 것을 모두 씁니다."));
     }

@@ -29,7 +29,7 @@ import org.rpg.rpgSkill.skill.SkillDefinition;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 핫바 3~8번에 스킬 아이콘을 고정하고, 번호 키로 시전한다. 1번은 무기, 2번과 9번은 소모품 자리다. */
+/** 핫바 3~8번에 스킬 아이콘을 고정해 재사용 대기를 보여 주고, 번호 키로도 시전한다. 1번은 무기, 2번과 9번은 소모품 자리다. */
 public final class HotbarListener implements Listener {
 
     private final Plugin plugin;
@@ -51,7 +51,7 @@ public final class HotbarListener implements Listener {
         return mode == GameMode.SURVIVAL || mode == GameMode.ADVENTURE;
     }
 
-    private boolean isLocked(Player player) {
+    boolean isLocked(Player player) {
         return service.isLoaded(player) && locks(player.getGameMode());
     }
 
@@ -82,7 +82,7 @@ public final class HotbarListener implements Listener {
         if (isSkillSlot(inventory.getHeldItemSlot())) inventory.setHeldItemSlot(SkillService.WEAPON_SLOT);
         if (!displaced.isEmpty()) {
             service.core().giveItems(player, displaced, "스킬 칸에 있던 아이템");
-            player.sendMessage("§e[스킬] §f핫바 3~8번은 스킬 칸이라서 있던 아이템을 옮겼습니다.");
+            player.sendMessage("§e[스킬] §f핫바 3~8번은 스킬의 재사용 대기를 보여 주는 칸이라서 있던 아이템을 옮겼습니다.");
         }
     }
 
@@ -106,6 +106,7 @@ public final class HotbarListener implements Listener {
         event.setCancelled(true);
         // 취소하면 서버가 지금 손의 위치를 다시 보내므로, 물약 칸에서 눌러도 무기로 돌아온다
         player.getInventory().setHeldItemSlot(SkillService.WEAPON_SLOT);
+        if (!service.settings().numberKeys) return;
         String problem = service.pressSlot(player, event.getNewSlot() - SkillService.FIRST_HOTBAR_SLOT);
         if (problem != null) ActionBar.send(player, "§c" + problem);
     }

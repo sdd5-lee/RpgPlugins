@@ -10,6 +10,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.rpg.rpgCore.menu.ConfirmMenu;
 import org.rpg.rpgCore.menu.Menu;
+import org.rpg.rpgSkill.hotbar.SkillKey;
 import org.rpg.rpgSkill.player.DamageEstimate;
 import org.rpg.rpgSkill.player.SkillService;
 import org.rpg.rpgSkill.skill.SkillCategory;
@@ -141,7 +142,7 @@ public final class SkillMenu extends Menu {
             return decorate(button(Material.GRAY_DYE, "§8" + skill.name(), lore), false);
         }
         skill.upcoming(level).forEach(line -> lore.add("§8" + line));
-        if (!skill.passive()) lore.add("§e좌클릭: 번호에 등록");
+        if (!skill.passive()) lore.add("§e좌클릭: 쓸 키에 등록");
         lore.add(level < skill.maxLevel() ? "§e우클릭: 강화 (포인트 1)" : "§a최고 레벨");
         if (level > 1) lore.add("§eQ: 1레벨 되돌리기");
         boolean equipped = false;
@@ -151,7 +152,7 @@ public final class SkillMenu extends Menu {
 
     private ItemStack equipIcon(Player player, int slot) {
         SkillDefinition skill = service.equipped(player, slot);
-        String name = "§f" + EquipMenu.number(slot) + "번: " + (skill == null ? "§7비어 있음" : "§a" + skill.name());
+        String name = "§f" + SkillKey.of(slot).displayName() + ": " + (skill == null ? "§7비어 있음" : "§a" + skill.name());
         return decorate(button(skill == null ? Material.WHITE_STAINED_GLASS_PANE : skill.icon(), name,
                 List.of(skill == null ? "§7위의 스킬을 좌클릭해 등록합니다." : "§e우클릭: 빼기")), false);
     }
@@ -215,7 +216,7 @@ public final class SkillMenu extends Menu {
             report(player, problem);
             return;
         }
-        new ConfirmMenu(plugin(), "§8스킬 포인트 되돌리기", "§c모두 되돌릴까요?", List.of("§7배운 스킬과 등록한 번호는 그대로입니다."), () -> {
+        new ConfirmMenu(plugin(), "§8스킬 포인트 되돌리기", "§c모두 되돌릴까요?", List.of("§7배운 스킬과 등록한 키는 그대로입니다."), () -> {
             // 창을 열어 둔 사이에 전투가 시작되거나 마을을 벗어났을 수 있다
             String late = service.respecProblem(player);
             if (late == null) service.resetPoints(player);

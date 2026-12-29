@@ -9,9 +9,14 @@ package org.rpg.rpgStat.api;
  * @param canCrit        치명타가 나올 수 있는지
  * @param triggerEffects 흡혈과 반사를 발동하는지. 다른 플러그인도 이 값이 false면 추가 효과를 발동하지 않는다
  * @param ignoreDefense  방어력을 무시하는지
+ * @param basic          기본 공격으로 볼지. 무기 인챈트와 기본 공격에 붙는 효과가 발동한다
  */
 public record DamageRequest(DamageKind kind, double coefficient, double fixedAttack, boolean canCrit,
-                            boolean triggerEffects, boolean ignoreDefense) {
+                            boolean triggerEffects, boolean ignoreDefense, boolean basic) {
+
+    public DamageRequest(DamageKind kind, double coefficient, double fixedAttack, boolean canCrit, boolean triggerEffects, boolean ignoreDefense) {
+        this(kind, coefficient, fixedAttack, canCrit, triggerEffects, ignoreDefense, false);
+    }
 
     /** 실제로 쓸 피해 종류. 정하지 않았으면 높은 쪽. */
     public DamageKind kindFor(StatSnapshot stats) {
@@ -21,6 +26,11 @@ public record DamageRequest(DamageKind kind, double coefficient, double fixedAtt
     /** 스킬 한 번. 치명타와 흡혈이 발동하고, 무기 인챈트는 발동하지 않는다. */
     public static DamageRequest skill(DamageKind kind, double coefficient) {
         return new DamageRequest(kind, coefficient, -1, true, true, false);
+    }
+
+    /** 플러그인이 대신 쏘는 기본 공격. 지팡이의 마법 구슬처럼 바닐라 투사체가 아닌 것에 쓴다. */
+    public static DamageRequest basic(DamageKind kind, double coefficient) {
+        return new DamageRequest(kind, coefficient, -1, true, true, false, true);
     }
 
     /** 어떤 직업이 써도 손해가 없도록 공격력과 마법 공격력 중 높은 쪽으로 계산하는 스킬. */
