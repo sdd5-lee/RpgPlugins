@@ -67,6 +67,7 @@ public final class BasicAttacks {
     private static final class Shot {
         private final Arrow arrow;
         private Location last;
+        private int age;
 
         private Shot(Arrow arrow) {
             this.arrow = arrow;
@@ -181,10 +182,11 @@ public final class BasicAttacks {
     /** 화살이 지나간 자리에 빛을 남긴다. 맞거나 박히면 true. */
     private boolean trail(Shot shot) {
         Arrow arrow = shot.arrow;
-        if (!arrow.isValid() || arrow.isInBlock() || arrow.getTicksLived() > 60) return true;
+        if (!arrow.isValid() || ++shot.age > 60) return true;
         Location now = arrow.getLocation();
         if (!now.getWorld().equals(shot.last.getWorld())) return true;
         Vector path = now.toVector().subtract(shot.last.toVector());
+        if (path.lengthSquared() < 0.01) return shot.age > 2;
         for (int i = 0; i < 4; i++) {
             Location at = shot.last.clone().add(path.clone().multiply(i / 4.0));
             Motion.dot(at, at, i % 2 == 0 ? WeaponMotions.ARROW : Motion.bright(WeaponMotions.ARROW), 8);
