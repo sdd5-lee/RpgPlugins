@@ -2,8 +2,12 @@ package org.rpg.rpgCore.core;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.GameRule;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Hanging;
@@ -38,10 +42,14 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 
-/** 모든 월드에 똑같이 적용하는 규칙. 죽어도 아이템을 지키고, 맵의 블록을 바꾸지 못하게 하고, 배고픔을 없앤다. */
+/** 모든 월드에 똑같이 적용하는 규칙. 죽어도 아이템을 지키고, 맵의 블록을 바꾸지 못하게 하고, 배고픔을 없앤다. 기본 월드의 시간도 정한다. */
 public final class WorldRules implements Listener {
 
     public static final String BUILD_PERMISSION = "rpgcore.build";
+
+    /** 낮과 밤이 흐르게 두는 값. */
+    public static final int FLOWING = -1;
+    public static final int NOON = 6000;
 
     private static final int FULL = 20;
 
@@ -49,11 +57,16 @@ public final class WorldRules implements Listener {
     private boolean keepInventory = true;
     private boolean protectBlocks = true;
     private boolean noHunger = true;
+    private int mainTime = FLOWING;
 
-    public void set(boolean keepInventory, boolean protectBlocks, boolean noHunger) {
+    /** @param mainTime 기본 월드에 멈춰 둘 시간. {@link #FLOWING}이면 흐른다 */
+    public void set(boolean keepInventory, boolean protectBlocks, boolean noHunger, int mainTime) {
         this.keepInventory = keepInventory;
         this.protectBlocks = protectBlocks;
         this.noHunger = noHunger;
+        this.mainTime = mainTime;
+        setAdvancing(mainWorld(), mainTime == FLOWING);
+        holdTime();
         if (noHunger) Bukkit.getOnlinePlayers().forEach(player -> player.setFoodLevel(FULL));
     }
 
@@ -91,6 +104,26 @@ public final class WorldRules implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         if (noHunger) event.getPlayer().setFoodLevel(FULL);
+    }
+
+    // ==========================================
+    // 시간
+    // ==========================================
+
+    private static World mainWorld() {
+        return Bukkit.getWorlds().getFirst();
+    }
+
+    /** 게임 규칙은 월드에 저장되므로, 흐르게 바꾸면 다시 켜야 한다. 상수의 이름이 Spigot과 Paper에서 서로 달라 게임 안의 이름으로 찾는다. */
+    @SuppressWarnings("unchecked")
+    private static void setAdvancing(World world, boolean advancing) {
+        GameRule<Boolean> rule = (GameRule<Boolean>) Registry.GAME_RULE.get(NamespacedKey.minecraft("advance_time"));
+        if (rule != null) world.setGameRule(rule, advancing);
+    }
+
+    /** 명령어나 다른 플러그인이 시간을 바꿔도 되돌린다. 매초 부른다. */
+    public void holdTime() {
+        if (mainTime != FLOWING && mainWorld().getTime() != mainTime) mainWorld().setTime(mainTime);
     }
 
     // ==========================================
