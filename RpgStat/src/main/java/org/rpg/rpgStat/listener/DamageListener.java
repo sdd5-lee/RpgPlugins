@@ -330,12 +330,12 @@ public final class DamageListener implements Listener {
     }
 
     /**
-     * 낙하, 용암, 익사 등. 유저는 최대 체력에 비례해 늘려 레벨이 올라도 위험도가 같게 하고,
+     * 낙하, 용암, 익사 등. 유저는 최대 체력에 비례해 늘려 레벨이 올라도 위험도가 같게 하되 낙하는 바닐라 숫자 그대로 두고,
      * RPG 몬스터는 정해진 배율만 곱해 환경 피해로 쉽게 잡히지 않게 한다.
      */
     private void scaleEnvironment(EntityDamageEvent event, LivingEntity victim) {
         double factor;
-        if (victim instanceof Player) factor = service.maxHealth(victim) / 20;
+        if (victim instanceof Player) factor = event.getCause() == DamageCause.FALL ? 1 : service.maxHealth(victim) / 20;
         else factor = service.hasOwnStats(victim) ? service.settings().vanillaMobAttack : 1;
         double damage = event.getFinalDamage() - modifier(event, DamageModifier.ABSORPTION);
         damage *= factor * service.damageMultiplier(victim, BuffDefinition::damageTaken);
