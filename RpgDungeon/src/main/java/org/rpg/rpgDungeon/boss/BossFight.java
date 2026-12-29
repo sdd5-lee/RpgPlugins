@@ -159,6 +159,7 @@ public final class BossFight implements Stage {
     public void died(LivingEntity dead) {
         if (dead.equals(entity)) {
             killed = true;
+            arena.setFinisher(dead.getKiller());
             show(boss.look(), Looks.Phase.DEATH, 0);
             arena.setChestPlace(Ground.findOr(arena, dead.getLocation(), arena.center()));
         }

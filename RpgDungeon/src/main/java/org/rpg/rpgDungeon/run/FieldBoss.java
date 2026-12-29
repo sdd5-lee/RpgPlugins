@@ -2,7 +2,6 @@ package org.rpg.rpgDungeon.run;
 
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -89,11 +88,8 @@ public final class FieldBoss extends Arena {
     // ==========================================
 
     private void clear() {
-        for (Player player : online()) {
-            player.sendTitle("§6" + boss.name(), "§e쓰러뜨렸습니다", 10, 60, 20);
-            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
-        }
-        broadcast("§e" + boss.name() + "을(를) 쓰러뜨렸습니다. " + Text.time(time));
+        celebrate(boss.name(), "쓰러뜨렸습니다");
+        broadcast("§e" + boss.name() + "을(를) 쓰러뜨렸습니다. " + Text.time(time) + finisherText());
         close();
     }
 

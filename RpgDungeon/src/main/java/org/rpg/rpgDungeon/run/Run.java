@@ -219,6 +219,7 @@ public final class Run extends Arena {
         summoner.vanish();
         members.values().forEach(member -> member.reset(member.player() != null));
         players = online().size();
+        setFinisher(null);
         stages.clear();
         if (puzzle) {
             stages.add(PuzzleStage.create(this, dungeon.puzzle()));
@@ -326,11 +327,8 @@ public final class Run extends Arena {
             Player player = member.player();
             if (player != null && member.state != Member.State.ALIVE) downs.stand(member, player);
         });
-        for (Player player : online()) {
-            player.sendTitle("§6" + dungeon.name(), "§e해냈습니다", 10, 60, 20);
-            player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
-        }
-        broadcast("§e" + (boss == null || puzzle ? dungeon.name() + "을(를) 해냈습니다. " : boss.name() + "을(를) 쓰러뜨렸습니다. ") + Text.time(taken));
+        celebrate(dungeon.name(), "해냈습니다");
+        broadcast("§e" + (boss == null || puzzle ? dungeon.name() + "을(를) 해냈습니다. " : boss.name() + "을(를) 쓰러뜨렸습니다. ") + Text.time(taken) + finisherText());
         chest = new LootChest(services, settings.rewards(), dungeon.name(), place);
         rewards.settle(this, chest);
         if (dungeon.kind() != Dungeon.Kind.BOSS) broadcast("§7" + Text.time(settings.rewards().lootTime()) + " 뒤에 돌아갑니다. 먼저 나가려면 /던전 나가기");
