@@ -130,7 +130,7 @@ public final class EquipmentEditor {
         draft.set("grade", Grade.COMMON.id());
         draft.set("level", 1);
         setLook(draft, look);
-        EquipSlot slot = EquipSlot.of(look.getType().getEquipmentSlot());
+        EquipSlot slot = look.getType() == Material.SHIELD ? EquipSlot.MAINHAND : EquipSlot.of(look.getType().getEquipmentSlot());
         setSlot(draft, slot);
         if (slot == EquipSlot.MAINHAND || slot == EquipSlot.OFFHAND) draft.set("weapon-type", guessWeaponType(look.getType()));
         store(id, draft);

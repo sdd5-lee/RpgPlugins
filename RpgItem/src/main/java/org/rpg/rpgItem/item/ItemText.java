@@ -29,7 +29,7 @@ public final class ItemText {
         return color + def.name();
     }
 
-    /** 무기 종류의 이름. 무기나 방패가 아니면 부위의 이름. */
+    /** 무기 종류의 이름. 무기가 아니면 부위의 이름. */
     public static String kind(ItemDef.Equipment def) {
         return def.weaponType() != null ? def.weaponType().name() : def.slot().displayName();
     }

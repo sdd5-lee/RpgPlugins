@@ -152,7 +152,7 @@ public final class SkillMenu extends Menu {
 
     private ItemStack equipIcon(Player player, int slot) {
         SkillDefinition skill = service.equipped(player, slot);
-        String name = "§f" + SkillKey.of(slot).displayName() + ": " + (skill == null ? "§7비어 있음" : "§a" + skill.name());
+        String name = "§f" + SkillKey.of(slot).displayName(service.blocksWithWeapon(player)) + ": " + (skill == null ? "§7비어 있음" : "§a" + skill.name());
         return decorate(button(skill == null ? Material.WHITE_STAINED_GLASS_PANE : skill.icon(), name,
                 List.of(skill == null ? "§7위의 스킬을 좌클릭해 등록합니다." : "§e우클릭: 빼기")), false);
     }

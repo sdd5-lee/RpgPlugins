@@ -68,7 +68,7 @@ public final class ItemFactory {
     }
 
     private ItemStack roll(ItemDef.Equipment def) {
-        Map<String, Double> options = OptionRoller.roll(content.get().optionsFor(def.slot(), def.grade()),
+        Map<String, Double> options = OptionRoller.roll(content.get().optionsFor(def.traitSlot(), def.grade()),
                 content.get().rule(def.grade()).options(), ThreadLocalRandom.current());
         return build(def, new ItemData(options, List.of()));
     }

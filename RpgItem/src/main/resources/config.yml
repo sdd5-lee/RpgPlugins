@@ -76,5 +76,5 @@ weapon-types:
   bow:        {name: 활, ranged: true}
   staff:      {name: 지팡이, attack-speed: 1.4, damage-kind: magic}
   spear:      {name: 창, attack-speed: 1.3}
-  shield:     {name: 방패}
+  shield:     {name: 방패, attack-speed: 1.2}
   mace:       {name: 메이스, attack-speed: 1.2, damage-kind: magic}

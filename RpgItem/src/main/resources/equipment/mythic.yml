@@ -193,10 +193,10 @@ svalinn:
   name: 스발린
   material: SHIELD
   grade: mythic
-  slot: offhand
+  slot: mainhand
   weapon-type: shield
   level: 90
-  stats: {defense: 80, magic-defense: 80, max-health: 300}
+  stats: {attack: 88, defense: 80, magic-defense: 80, max-health: 300}
   effects: [svalinn]
   glow: true
   lore:

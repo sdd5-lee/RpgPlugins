@@ -64,15 +64,17 @@ public final class HotbarListener implements Listener {
         if (!isLocked(player) || player.isDead()) return;
         PlayerInventory inventory = player.getInventory();
         List<ItemStack> displaced = new ArrayList<>();
+        boolean blocking = service.blocksWithWeapon(player);
         for (int i = 0; i < SkillService.SLOTS; i++) {
             SkillDefinition skill = service.equipped(player, i);
             int level = skill == null ? 0 : service.getSkillLevel(player, skill.id());
             ItemStack current = inventory.getItem(SkillService.FIRST_HOTBAR_SLOT + i);
             DamageEstimate damage = skill == null ? null : service.damageOf(player, skill, level);
             String signature = icons.signature(current);
-            if (!SkillIcons.signatureOf(i, skill, level, damage).equals(signature)) {
+            String key = SkillKey.of(i).displayName(blocking);
+            if (!SkillIcons.signatureOf(i, key, skill, level, damage).equals(signature)) {
                 if (signature == null && current != null && !current.getType().isAir()) displaced.add(current.clone());
-                inventory.setItem(SkillService.FIRST_HOTBAR_SLOT + i, icons.create(i, skill, level, damage));
+                inventory.setItem(SkillService.FIRST_HOTBAR_SLOT + i, icons.create(i, key, skill, level, damage));
             }
             int wanted = skill == null ? 0 : (int) Math.ceil(service.getCooldown(player, skill.id()) * 20);
             ItemStack icon = inventory.getItem(SkillService.FIRST_HOTBAR_SLOT + i);
@@ -106,8 +108,10 @@ public final class HotbarListener implements Listener {
         event.setCancelled(true);
         // 취소하면 서버가 지금 손의 위치를 다시 보내므로, 물약 칸에서 눌러도 무기로 돌아온다
         player.getInventory().setHeldItemSlot(SkillService.WEAPON_SLOT);
-        if (!service.settings().numberKeys) return;
-        String problem = service.pressSlot(player, event.getNewSlot() - SkillService.FIRST_HOTBAR_SLOT);
+        int slot = event.getNewSlot() - SkillService.FIRST_HOTBAR_SLOT;
+        // 방패를 들면 우클릭이 막기라서, 그 칸은 번호 키를 꺼도 쓸 수 있어야 한다
+        if (!service.settings().numberKeys && !(slot == SkillKey.RIGHT.ordinal() && service.blocksWithWeapon(player))) return;
+        String problem = service.pressSlot(player, slot);
         if (problem != null) ActionBar.send(player, "§c" + problem);
     }
 

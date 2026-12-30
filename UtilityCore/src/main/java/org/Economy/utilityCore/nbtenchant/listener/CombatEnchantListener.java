@@ -107,7 +107,8 @@ public final class CombatEnchantListener implements Listener {
         add(modifiers, weapon, EnchantValue.ADV_SHARPNESS, attack);
         add(modifiers, weapon, EnchantValue.FRENZY, DetailStat.ATTACK_SPEED);
         add(modifiers, weapon, EnchantValue.LIFESTEAL, DetailStat.LIFESTEAL);
-        for (int i = 1; i < copy.length; i++) {
+        // 주로 쓰는 손에 드는 방패에도 방어구의 인챈트가 붙는다
+        for (int i = isShield(weapon) ? 0 : 1; i < copy.length; i++) {
             add(modifiers, copy[i], EnchantValue.GIANT_VITALITY, DetailStat.MAX_HEALTH);
             add(modifiers, copy[i], EnchantValue.IRON_ARMOR, DetailStat.DEFENSE);
             add(modifiers, copy[i], EnchantValue.ADV_PROTECTION, DetailStat.DEFENSE);
@@ -122,8 +123,18 @@ public final class CombatEnchantListener implements Listener {
         for (int i = 0; i < SLOTS.length; i++) items[i] = player.getInventory().getItem(SLOTS[i]);
         // 보조 손은 방패만 센다. 갑옷을 손에 들어 인챈트를 하나 더 받는 일을 막는다
         int last = items.length - 1;
-        if (items[last] != null && items[last].getType() != Material.SHIELD) items[last] = null;
+        if (!isShield(items[last]) || isShield(items[0]) || isWeapon(items[last])) items[last] = null;
         return items;
+    }
+
+    private static boolean isShield(ItemStack item) {
+        return item != null && item.getType() == Material.SHIELD;
+    }
+
+    /** 공격 속도가 붙은 방패는 주로 쓰는 손에 드는 무기라서 보조 손에서는 세지 않는다. */
+    private static boolean isWeapon(ItemStack shield) {
+        return shield.hasItemMeta() && shield.getItemMeta().hasAttributeModifiers()
+                && shield.getItemMeta().getAttributeModifiers(Attribute.ATTACK_SPEED) != null;
     }
 
     /** 지팡이처럼 기본 공격이 마법 피해인 RPG 무기인지. */

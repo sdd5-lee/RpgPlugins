@@ -2,7 +2,7 @@
 # 최댓값 = (base + per-level x 아이템 레벨) x 등급의 option-multiplier
 # weight가 클수록 잘 나옵니다. slots를 적지 않으면 모든 부위에 붙습니다.
 # type: percent 를 적으면 %로 올립니다. min-grade를 적으면 그 등급부터 나옵니다.
-# 부위: mainhand, offhand, helmet, chestplate, leggings, boots
+# 부위: mainhand, offhand, helmet, chestplate, leggings, boots. 방패는 무기지만 offhand의 옵션이 붙습니다
 
 attack:            {stat: attack, base: 1, per-level: 0.12, weight: 10, slots: [mainhand]}
 magic-attack:      {stat: magic-attack, base: 1, per-level: 0.12, weight: 10, slots: [mainhand]}
