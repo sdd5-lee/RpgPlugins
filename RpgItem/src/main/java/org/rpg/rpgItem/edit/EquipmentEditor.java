@@ -132,7 +132,11 @@ public final class EquipmentEditor {
         setLook(draft, look);
         EquipSlot slot = look.getType() == Material.SHIELD ? EquipSlot.MAINHAND : EquipSlot.of(look.getType().getEquipmentSlot());
         setSlot(draft, slot);
-        if (slot == EquipSlot.MAINHAND || slot == EquipSlot.OFFHAND) draft.set("weapon-type", guessWeaponType(look.getType()));
+        if (slot == EquipSlot.MAINHAND || slot == EquipSlot.OFFHAND) {
+            // 우리 무기는 바탕이 모두 막대기라서 모양으로 알 수 없다
+            boolean own = def instanceof ItemDef.Equipment equipment && equipment.weaponType() != null;
+            draft.set("weapon-type", own ? ((ItemDef.Equipment) def).weaponType().id() : guessWeaponType(look.getType()));
+        }
         store(id, draft);
     }
 
