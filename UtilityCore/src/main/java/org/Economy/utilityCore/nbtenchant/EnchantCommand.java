@@ -348,6 +348,8 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
     }
 
     private String getItemCategory(ItemStack item) {
+        String weapon = EnchantManager.rpgWeaponType(item);
+        if (weapon != null) return weapon.equals("bow") ? "활" : weapon.equals("shield") ? "방어구" : "무기";
         String name = item.getType().name();
         if (name.endsWith("_SWORD") || name.endsWith("_AXE") && !name.equals("PICKAXE")) return "무기";
         if (name.equals("BOW") || name.equals("CROSSBOW")) return "활";

@@ -53,6 +53,7 @@ final class EquipmentEditMenu extends EquipmentMenu {
         lore.add("§8클릭하면 채팅으로 입력합니다. 줄은 | 로 나눕니다.");
         set(LORE_SLOT, button(Material.WRITABLE_BOOK, "§f설명", lore));
         List<String> look = new ArrayList<>(List.of("§7아래 인벤토리의 아이템을 클릭하면", "§7그 아이템의 모양으로 바뀝니다."));
+        if (def.weaponType() != null) look.set(1, "§7그 아이템의 모델로 보입니다. 무기의 바탕은 모두 막대기입니다.");
         if (def.model() != null) look.add("§7모델: " + def.model());
         if (isArmor(def.slot()) && def.material().getEquipmentSlot() != def.slot().bukkit()) look.add("§c이 모양은 " + def.slot().displayName() + " 칸에 입을 수 없습니다.");
         set(LOOK_SLOT, button(def.material(), "§f모양: " + def.material().getKey().getKey(), look));

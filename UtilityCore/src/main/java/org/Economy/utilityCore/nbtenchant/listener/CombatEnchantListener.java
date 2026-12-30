@@ -128,7 +128,7 @@ public final class CombatEnchantListener implements Listener {
     }
 
     private static boolean isShield(ItemStack item) {
-        return item != null && item.getType() == Material.SHIELD;
+        return item != null && (item.getType() == Material.SHIELD || "shield".equals(EnchantManager.rpgWeaponType(item)));
     }
 
     /** 공격 속도가 붙은 방패는 주로 쓰는 손에 드는 무기라서 보조 손에서는 세지 않는다. */

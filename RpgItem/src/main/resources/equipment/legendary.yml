@@ -2,7 +2,7 @@
 
 skofnung:
   name: 스코프눙
-  material: DIAMOND_SWORD
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: sword
@@ -16,7 +16,7 @@ skofnung:
 
 kvernbitr:
   name: 크베른비트
-  material: DIAMOND_SWORD
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: greatsword
@@ -30,7 +30,7 @@ kvernbitr:
 
 eirik_axe:
   name: 에이리크 왕의 도끼
-  material: DIAMOND_AXE
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: axe
@@ -43,7 +43,7 @@ eirik_axe:
 
 einar_bow:
   name: 에이나르의 활
-  material: BOW
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: bow
@@ -56,7 +56,7 @@ einar_bow:
 
 thorbjorg_staff:
   name: 토르비요르그의 지팡이
-  material: BREEZE_ROD
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: staff
@@ -70,7 +70,7 @@ thorbjorg_staff:
 
 asbjorn_spear:
   name: 아스비요른의 창
-  material: DIAMOND_SPEAR
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: spear
@@ -83,7 +83,7 @@ asbjorn_spear:
 
 hrungnir_shield:
   name: 흐룽그니르의 돌방패
-  material: SHIELD
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: shield
@@ -97,7 +97,7 @@ hrungnir_shield:
 
 lyfjaberg:
   name: 리프야베르그
-  material: MACE
+  material: STICK
   grade: legendary
   slot: mainhand
   weapon-type: mace

@@ -2,9 +2,13 @@ package org.rpg.rpgStat.listener;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
@@ -22,15 +26,19 @@ import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionEffectTypeCategory;
+import org.bukkit.util.Vector;
 import org.rpg.rpgStat.api.DamageKind;
 import org.rpg.rpgStat.api.DamageRequest;
 import org.rpg.rpgStat.api.DetailStat;
 import org.rpg.rpgStat.api.RpgDamageAppliedEvent;
 import org.rpg.rpgStat.api.RpgDamageEvent;
+import org.rpg.rpgStat.api.RpgStatApi;
 import org.rpg.rpgStat.api.StatSnapshot;
 import org.rpg.rpgStat.buff.BuffDefinition;
 import org.rpg.rpgStat.core.DamageFormula;
@@ -52,13 +60,20 @@ import java.util.concurrent.ThreadLocalRandom;
 @SuppressWarnings("deprecation") // 바닐라 방어구 감소를 끄는 다른 방법이 없어 DamageModifier를 쓴다
 public final class DamageListener implements Listener {
 
-    /** 공격자의 스탯과 공격 계수. */
+    /** 이만큼 찬 공격에만 휩쓸기가 나간다. 바닐라와 같다. */
+    private static final float SWEEP_CHARGE = 0.9f;
+
+    /**
+     * 공격자의 스탯과 공격 계수.
+     *
+     * @param sweeps 막대기로 만든 검처럼 플러그인이 휩쓸기를 대신해야 하는 공격인지
+     */
     private record Attack(LivingEntity attacker, Projectile projectile, StatSnapshot stats, DamageKind kind, double attack, boolean canCrit,
-                          boolean triggerEffects, boolean ignoreDefense) {
+                          boolean triggerEffects, boolean ignoreDefense, boolean sweeps) {
     }
 
     private record Result(LivingEntity attacker, Projectile projectile, DamageKind kind, double attack, double damage, double shielded,
-                          boolean critical, boolean triggerEffects, StatService.PendingDamage pending) {
+                          boolean critical, boolean triggerEffects, StatService.PendingDamage pending, boolean sweeps) {
     }
 
     /** 공격을 시작한 순간의 충전율. */
@@ -220,7 +235,7 @@ public final class DamageListener implements Listener {
         StatSnapshot stats = service.getStats(pending.attacker != null ? pending.attacker : pending.victim);
         DamageKind kind = request.kindFor(stats);
         return new Attack(pending.attacker, null, stats, kind, service.requestedAttack(pending.attacker, stats, kind, request),
-                request.canCrit(), request.triggerEffects(), request.ignoreDefense());
+                request.canCrit(), request.triggerEffects(), request.ignoreDefense(), false);
     }
 
     /** 스탯으로 계산할 공격이 아니면 null. */
@@ -230,6 +245,7 @@ public final class DamageListener implements Listener {
         LivingEntity attacker;
         Projectile shotBy = null;
         double coefficient = 1;
+        boolean sweeps = false;
         StatSnapshot stats = null;
         DamageKind kind = DamageKind.PHYSICAL;
         if (byEntity.getDamager() instanceof Projectile projectile) {
@@ -255,6 +271,7 @@ public final class DamageListener implements Listener {
                         boolean charge = event.getDamageSource().getDamageType() == DamageType.SPEAR && own.isHandRaised();
                         float swung = takeCharge(own);
                         coefficient = charge ? 1 : swung * swung;
+                        sweeps = swung > SWEEP_CHARGE && own.isOnGround() && !own.isSprinting() && isSweeper(own.getInventory().getItemInMainHand());
                     }
                 }
                 case ENTITY_SWEEP_ATTACK -> coefficient = service.settings().sweep;
@@ -275,7 +292,25 @@ public final class DamageListener implements Listener {
                 ? service.baseAttack(attacker, stats, kind)
                 // 스탯이 없는 바닐라 몬스터는 자기 피해를 공격력으로 바꾼다. 힘 포션은 이미 들어 있다
                 : service.attackFrom(attacker, event.getDamage() * service.settings().vanillaMobAttack);
-        return new Attack(attacker, shotBy, stats, kind, base * coefficient, true, true, false);
+        return new Attack(attacker, shotBy, stats, kind, base * coefficient, true, true, false, sweeps);
+    }
+
+    private static boolean isSweeper(ItemStack weapon) {
+        return weapon.hasItemMeta() && weapon.getItemMeta().getPersistentDataContainer().has(RpgStatApi.SWEEP_KEY, PersistentDataType.BOOLEAN);
+    }
+
+    /** 맞은 대상 바로 옆의 적도 벤다. 바닐라의 휩쓸기와 같은 범위다. */
+    private void sweep(Player attacker, LivingEntity victim, DamageKind kind) {
+        if (service.settings().sweep <= 0 || !attacker.isOnline() || attacker.isDead() || !attacker.getWorld().equals(victim.getWorld())) return;
+        double yaw = Math.toRadians(attacker.getLocation().getYaw());
+        Vector forward = new Vector(-Math.sin(yaw), 0, Math.cos(yaw));
+        for (Entity near : victim.getWorld().getNearbyEntities(victim.getBoundingBox().expand(1, 0.25, 1))) {
+            if (!(near instanceof LivingEntity other) || near instanceof ArmorStand || other.equals(attacker) || other.equals(victim)
+                    || other.isDead() || other.getLocation().distanceSquared(attacker.getLocation()) >= 9) continue;
+            service.dealDamage(attacker, other, DamageRequest.basic(kind, service.settings().sweep));
+        }
+        attacker.getWorld().spawnParticle(Particle.SWEEP_ATTACK, attacker.getLocation().add(forward).add(0, attacker.getHeight() / 2, 0), 1, 0, 0, 0, 0);
+        attacker.getWorld().playSound(attacker.getLocation(), Sound.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1, 1);
     }
 
     private void fight(EntityDamageEvent event, LivingEntity victim, Attack attack, StatService.PendingDamage pending) {
@@ -361,7 +396,8 @@ public final class DamageListener implements Listener {
         }
         results.put(event, new Result(attack == null ? null : attack.attacker(), attack == null ? null : attack.projectile(),
                 attack == null ? null : attack.kind(), raw,
-                damage, shielded, critical, attack != null && attack.triggerEffects(), pending));
+                damage, shielded, critical, attack != null && attack.triggerEffects(), pending,
+                attack != null && attack.sweeps()));
     }
 
     private static double modifier(EntityDamageEvent event, DamageModifier modifier) {
@@ -397,5 +433,7 @@ public final class DamageListener implements Listener {
         Bukkit.getPluginManager().callEvent(new RpgDamageAppliedEvent(attacker, victim, result.projectile(), result.kind(),
                 result.pending() == null || result.pending().request.basic(), result.attack(),
                 result.damage(), result.critical(), result.triggerEffects(), result.pending() == null && result.projectile() == null));
+        // 이 피해가 끝난 뒤에 베도록 다음 틱에 한다
+        if (result.sweeps() && attacker instanceof Player player) Bukkit.getScheduler().runTask(plugin, () -> sweep(player, victim, result.kind()));
     }
 }

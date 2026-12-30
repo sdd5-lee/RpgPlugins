@@ -17,7 +17,7 @@ Gradle 멀티모듈. 공통 설정은 최상위 `build.gradle.kts`, 모듈별 �
 | TeamPlugin | RpgCore | 파티. 초대, 파티 찾기, 점수판. 다른 모듈은 `PartyApi`를 쓴다 |
 | RpgStat | - | 스탯, 레벨 포인트, 데미지 공식, 버프와 보스전 디버프 |
 | RpgCore | RpgStat, EconomyCorePlugin (둘 다 없어도 켜짐) | 유저 데이터, 조건과 보상, 한 번만 주기, 안전 지급과 보관함, 전투 중 확인, 공용 창, 게임 안에서 모든 플러그인의 설정을 고치는 `/서버설정`, 모든 월드의 인벤토리 세이브와 블록 보호와 배고픔 없애기, 관리자 명령어를 모은 `/관리자` |
-| RpgItem | RpgStat, RpgCore, EconomyCorePlugin, UtilityCore (뒤의 둘은 없어도 켜짐) | 장비, 등급, 랜덤 옵션, 고유 효과, 게임 안 장비 편집 창, 모든 장비를 꺼내는 `/장비보관함`, 무기의 명령어 실행, 재료, 제작과 레시피 명령어, 분해, 룬, 조각 교환 |
+| RpgItem | RpgStat, RpgCore, EconomyCorePlugin, UtilityCore (뒤의 둘은 없어도 켜짐) | 장비(무기의 바탕은 모두 막대기), 등급, 랜덤 옵션, 고유 효과, 게임 안 장비 편집 창, 모든 장비를 꺼내는 `/장비보관함`, 무기의 명령어 실행, 재료, 제작과 레시피 명령어, 분해, 룬, 조각 교환 |
 | RpgSkill | RpgStat, RpgCore, MythicMobs, RpgItem, TeamPlugin (뒤의 셋은 없어도 켜짐) | 직업·공용·히든 스킬의 획득과 강화, 6칸 장착, 클릭과 Q, F로 발동, 활과 지팡이의 좌클릭 기본 공격, 기본 공격과 스킬의 움직임(`motion`), 재사용 대기, 패시브. 효과는 MythicMobs 팩에 있음 |
 | RpgClass | RpgStat, RpgCore, RpgSkill, RpgItem (RpgItem은 없어도 켜짐) | 직업 선택과 변경, 전직, 초월, 특화 스탯 보너스, 직업 무기 확인과 직업무기 얻기권. `class`, `class-stage` 조건을 등록해 직업 스킬을 연다 |
 | RpgMob | RpgStat, RpgCore, MythicMobs, RpgItem, TeamPlugin, EconomyCorePlugin (뒤의 넷은 없어도 켜짐) | 몬스터 스탯, 전리품 주인, 경험치와 레벨업, 드롭과 행운, 사냥터와 몬스터가 나오는 자리(7×7칸, 12마리까지), 자리 비움 확인. 몬스터의 모습과 스킬은 MythicMobs 팩에 있음 |

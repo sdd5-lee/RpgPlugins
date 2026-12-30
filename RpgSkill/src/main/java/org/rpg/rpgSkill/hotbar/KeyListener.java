@@ -1,6 +1,7 @@
 package org.rpg.rpgSkill.hotbar;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -102,7 +103,7 @@ public final class KeyListener implements Listener {
      */
     private void watchStab(Player player) {
         ItemStack hand = player.getInventory().getItemInMainHand();
-        if (!hand.getType().name().endsWith("_SPEAR")) {
+        if (hand.getType() == Material.TRIDENT || !"spear".equals(service.weaponType(hand))) { // 삼지창은 찌르지 않고 휘두른다
             State old = states.get(player.getUniqueId());
             if (old != null) old.stabber = null;
             return;
@@ -151,7 +152,7 @@ public final class KeyListener implements Listener {
                 && event.getClickedBlock() != null && event.getClickedBlock().getType().isInteractable() && !player.isSneaking()) return;
         SkillKey key = player.isSneaking() ? SkillKey.SNEAK_RIGHT : SkillKey.RIGHT;
         if (!uses(player, key) || key == SkillKey.RIGHT && service.blocksWithWeapon(player)) return;
-        event.setCancelled(true); // 활을 당기거나 창으로 돌진하지 않게 한다
+        event.setCancelled(true); // 바닐라의 활을 당기거나 창으로 돌진하지 않게 한다
         if (state.noRightUntil >= clock) return;
         press(player, key);
     }
