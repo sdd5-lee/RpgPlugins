@@ -20,7 +20,11 @@ public sealed interface ItemDef {
 
     List<String> lore();
 
+    /** 모든 무기의 바탕 아이템. 무기의 모습과 움직임은 리소스팩과 플러그인이 정한다. */
+    Material WEAPON_MATERIAL = Material.STICK;
+
     /**
+     * @param material   무기는 언제나 {@link #WEAPON_MATERIAL}
      * @param weaponType 무기가 아니면 null
      * @param effects    능력
      * @param model      리소스팩의 아이템 모델. 없으면 null
@@ -31,7 +35,7 @@ public sealed interface ItemDef {
 
         /** 랜덤 옵션과 룬을 고르는 부위. 방패는 손에 드는 무기지만 방어구처럼 방어 옵션과 방어구의 인챈트가 붙는다. */
         public EquipSlot traitSlot() {
-            return material == Material.SHIELD ? EquipSlot.OFFHAND : slot;
+            return weaponType != null && weaponType.id().equals("shield") ? EquipSlot.OFFHAND : slot;
         }
     }
 

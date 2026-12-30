@@ -21,6 +21,9 @@ public interface RpgStatApi {
     /** 무기의 기본 공격 종류를 적는 PDC 키. 값은 {@link DamageKind#id()}. */
     NamespacedKey DAMAGE_KIND_KEY = new NamespacedKey("rpgstat", "damage_kind");
 
+    /** 바닐라의 검이 아니어도 휩쓸기를 하는 무기에 적는 PDC 키. 값은 BOOLEAN. */
+    NamespacedKey SWEEP_KEY = new NamespacedKey("rpgstat", "sweep");
+
     // ---- 스탯 ----
 
     StatSnapshot getStats(LivingEntity entity);

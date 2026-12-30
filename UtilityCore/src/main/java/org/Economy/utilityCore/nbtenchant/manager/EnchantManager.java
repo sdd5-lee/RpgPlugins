@@ -70,6 +70,8 @@ public class EnchantManager {
         return revision;
     }
 
+    private static final NamespacedKey RPG_WEAPON_TYPE = new NamespacedKey("rpgitem", "weapon_type");
+
     public static class EnchantInfo {
         public final String name;
         public final int maxLevel;
@@ -293,6 +295,12 @@ public class EnchantManager {
             AttributeModifier newModifier = new AttributeModifier(uniqueKey, value, operation, slotGroup);
             meta.addAttributeModifier(attribute, newModifier);
         }
+    }
+
+    /** RpgItem 무기의 종류(sword, bow, shield 등). RpgItem 무기는 바탕 아이템이 모두 같아서 아이템에 적힌 글자를 본다. 아니면 null. */
+    public static String rpgWeaponType(ItemStack item) {
+        return item == null || !item.hasItemMeta() ? null
+                : item.getItemMeta().getPersistentDataContainer().get(RPG_WEAPON_TYPE, PersistentDataType.STRING);
     }
 
     public int getEnchantLevel(ItemStack item, String enchantName) {

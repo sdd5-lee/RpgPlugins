@@ -27,10 +27,8 @@ SHEETS = {
         ("thorbjorg_staff", "staff", 7), ("asbjorn_spear", "spear", 7), ("hrungnir_shield", "shield", 0), ("lyfjaberg", "mace", 9)]),
 }
 
-# 우리 그림을 쓸 수 있는 바닐라 아이템. 관리자가 장비의 바탕 아이템을 이 가운데서 바꿔도 그림은 그대로다
-SIMPLE = ("diamond_sword", "diamond_axe", "breeze_rod", "mace")
-VANILLA_SHIELD = {"translation": [0.0, 0.0, 0.0], "left_rotation": [0.0, 0.0, 0.0, 1.0], "right_rotation": [0.0, 0.0, 0.0, 1.0],
-                  "scale": [1.0, -1.0, -1.0]}
+# 우리 그림을 쓸 수 있는 바닐라 아이템. RpgItem의 무기는 모두 막대기다
+BASES = ("stick",)
 
 
 # ==========================================
@@ -205,7 +203,9 @@ HELD = {
     "spear": HANDHELD,  # 손에서는 _in_hand를 쓴다
     "spear_in_hand": {"thirdperson": ([5, 270, -40], [0, 2, 2], thin(1.7)), "firstperson": ([-20, 90, -35], [3.13, 2, 0.13], thin(1.36))},
     "shield": {"thirdperson": ([0, -90, 0], [0, 4, 1.5], [1, 1, 1]), "firstperson": ([0, 0, 5], [-1, -2, 0], [0.9, 0.9, 0.9])},
-    "shield_blocking": {"thirdperson": ([0, -90, 0], [0, 4, 1.5], [1, 1, 1]), "firstperson": ([0, 0, 0], [-4, 2, 0], [0.95, 0.95, 0.95])},
+    # 게임은 바닐라 방패가 아닌 것으로 막으면 내 시점에서 아이템을 -102.25, 13.365, 78.05도로 눕힌다.
+    # 그것을 되돌려, 막을 때 방패의 앞면이 화면 가운데의 조금 왼쪽에 서게 한 값이다
+    "shield_blocking": {"thirdperson": ([0, -90, 0], [0, 4, 1.5], [1, 1, 1]), "firstperson": ([129.51, -71.07, 51.62], [1.61, 2.35, 0.75], [0.95, 0.95, 0.95])},
 }
 
 
@@ -235,22 +235,12 @@ def look(name, kind):
     return model(path)
 
 
-def vanilla_shield():
-    special = lambda base: {"type": "minecraft:special", "base": f"minecraft:item/{base}", "model": {"type": "minecraft:shield"}}
-    return {"type": "minecraft:condition", "property": "minecraft:using_item", "transformation": VANILLA_SHIELD,
-            "on_false": special("shield"), "on_true": special("shield_blocking")}
-
-
 def item_files():
     made = [(name, kind) for _, _, items in SHEETS.values() for name, kind, _ in items if (TEXTURES / f"{name}.png").exists()]
     cases = [{"when": f"rpgitem:{name}", "model": look(name, kind)} for name, kind in made]
-    vanilla = {name: {"model": model(f"minecraft:item/{name}")} for name in SIMPLE}
-    vanilla["bow"] = {"model": bow("minecraft:item/bow", "minecraft:item/bow_pulling")}
-    vanilla["diamond_spear"] = {"model": spear("minecraft:item/diamond_spear"), "swap_animation_scale": 1.95}
-    vanilla["shield"] = {"model": vanilla_shield()}
-    for name, file in vanilla.items():
-        file["model"] = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "cases": cases, "fallback": file["model"]}
-        write(ITEMS / f"{name}.json", file)
+    for name in BASES:
+        write(ITEMS / f"{name}.json", {"model": {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0,
+                                                 "cases": cases, "fallback": model(f"minecraft:item/{name}")}})
 
 
 def make(name, kind, degrees, image):

@@ -37,6 +37,8 @@ public final class ItemFactory {
     /** 설명에서 RpgItem이 쓴 줄 수. 그 아래에는 UtilityCore가 쓴 인챈트 설명이 있다. */
     private static final NamespacedKey LORE_LINES = new NamespacedKey("rpgitem", "lore_lines");
     private static final NamespacedKey TEXT_HASH = new NamespacedKey("rpgitem", "text_hash");
+    /** 바탕 아이템이 모두 같아서, UtilityCore가 활과 방패를 이 글자로 알아본다. */
+    private static final NamespacedKey WEAPON_TYPE = new NamespacedKey("rpgitem", "weapon_type");
     private static final NamespacedKey ATTACK_SPEED = new NamespacedKey("rpgitem", "attack_speed");
 
     private static final int STACK = 64;
@@ -101,6 +103,7 @@ public final class ItemFactory {
         }
         writeText(meta, def, data);
         item.setItemMeta(meta);
+        if (def instanceof ItemDef.Equipment equipment && equipment.weaponType() != null) WeaponBase.apply(item, equipment.weaponType());
         return item;
     }
 
@@ -110,13 +113,18 @@ public final class ItemFactory {
         meta.setUnbreakable(true); // 강화와 수리가 없으므로 닳아서 없어지지 않게 한다
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
         WeaponType type = def.weaponType();
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        if (type == null || !WeaponBase.sweeps(type)) pdc.remove(RpgStatApi.SWEEP_KEY);
+        else pdc.set(RpgStatApi.SWEEP_KEY, PersistentDataType.BOOLEAN, true);
         if (type == null) {
-            meta.getPersistentDataContainer().remove(RpgStatApi.DAMAGE_KIND_KEY);
+            pdc.remove(RpgStatApi.DAMAGE_KIND_KEY);
+            pdc.remove(WEAPON_TYPE);
             // 방어력 표시(HUD)가 비지 않게 바닐라 속성을 남긴다. 피해 계산에는 RpgStat이 쓰지 않는다
             item.getType().getDefaultAttributeModifiers(def.slot().bukkit()).forEach(meta::addAttributeModifier);
             return;
         }
-        meta.getPersistentDataContainer().set(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING, type.kind().id());
+        pdc.set(RpgStatApi.DAMAGE_KIND_KEY, PersistentDataType.STRING, type.kind().id());
+        pdc.set(WEAPON_TYPE, PersistentDataType.STRING, type.id());
         if (type.attackSpeed() > 0) {
             // 속성을 하나라도 적으면 바탕 아이템의 공격력과 공격 속도는 사라진다. 공격력은 RpgStat이 계산한다
             meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(ATTACK_SPEED,
@@ -217,6 +225,7 @@ public final class ItemFactory {
         applyEquipment(item, meta, def);
         writeText(meta, def, data);
         item.setItemMeta(meta);
+        if (def.weaponType() != null) WeaponBase.apply(item, def.weaponType());
         return true;
     }
 
@@ -261,7 +270,8 @@ public final class ItemFactory {
     }
 
     /**
-     * @param base  장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다
+     * @param base  장비의 모양, 부위, 무기 종류. 서버를 다시 켜도 같은 값이 나오도록 글자로 만든다.
+     *              무기에 붙이는 기능을 바꾸면 끝의 숫자를 올린다. 그래야 유저가 이미 가진 무기도 바뀐다
      * @param frame 설명창의 테두리. 재료와 룬은 테두리가 다르면 서로 겹쳐지지 않으므로 넣지 않는다
      *              같은 까닭으로 칸을 더하거나 빼지 않는다. 해시가 달라진다
      */
@@ -269,7 +279,8 @@ public final class ItemFactory {
         static Look of(ItemDef def) {
             return switch (def) {
                 case ItemDef.Equipment equipment -> new Look(equipment.model(), equipment.glow(),
-                        equipment.material().name() + " " + equipment.slot().id() + " " + equipment.weaponType(),
+                        equipment.material().name() + " " + equipment.slot().id() + " " + equipment.weaponType()
+                                + (equipment.weaponType() == null ? "" : " 1"),
                         ItemFrames.isEnabled() ? "rpghud:" + equipment.grade().id() : null);
                 case ItemDef.MaterialItem material -> new Look(material.model(), material.glow(), "", null);
                 case ItemDef.Rune rune -> new Look(rune.model(), rune.glow(), "", null);

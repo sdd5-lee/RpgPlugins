@@ -29,7 +29,8 @@ public record EquipmentParser(Map<String, WeaponType> weaponTypes, Map<String, E
             throw new IllegalArgumentException("행운은 랜덤 옵션으로만 붙습니다");
         }
         int level = Math.max(1, section.getInt("level", 1));
-        return new ItemDef.Equipment(id, Yaml.text(section, "name", id), Yaml.itemMaterial(section), grade, slot, type, level,
+        return new ItemDef.Equipment(id, Yaml.text(section, "name", id),
+                type != null ? ItemDef.WEAPON_MATERIAL : Yaml.itemMaterial(section), grade, slot, type, level,
                 Math.max(1, section.getInt("required-level", level)), stats, effects(section, slot), Yaml.lines(section, "lore"),
                 Yaml.model(section), section.getBoolean("glow"));
     }
