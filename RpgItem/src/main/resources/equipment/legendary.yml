@@ -85,10 +85,10 @@ hrungnir_shield:
   name: 흐룽그니르의 돌방패
   material: SHIELD
   grade: legendary
-  slot: offhand
+  slot: mainhand
   weapon-type: shield
   level: 85
-  stats: {defense: 60, magic-defense: 60, max-health: 200}
+  stats: {attack: 70, defense: 60, magic-defense: 60, max-health: 200}
   effects: [hrungnir_shield]
   lore:
     - '거인 흐룽그니르의 돌로 된 방패.'

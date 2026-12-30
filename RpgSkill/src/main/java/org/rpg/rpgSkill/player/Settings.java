@@ -42,6 +42,8 @@ public final class Settings {
     /** 좌클릭하면 화살을 쏘는 무기 종류와, 마법 구슬을 쏘는 무기 종류. */
     public final Set<String> arrowWeapons;
     public final Set<String> boltWeapons;
+    /** 우클릭하면 언제나 막는 무기 종류. 우클릭 칸의 스킬은 번호 키로 쓴다. */
+    final Set<String> blockWeapons;
     public final double arrowsPerSecond;
     public final double boltRange;
     private final List<Area> respecAreas = new ArrayList<>();
@@ -60,6 +62,7 @@ public final class Settings {
         numberKeys = config.getBoolean("number-keys", true);
         arrowWeapons = names(config, "arrow-weapons", "bow");
         boltWeapons = names(config, "bolt-weapons", "staff");
+        blockWeapons = names(config, "block-weapons", "shield");
         arrowsPerSecond = Math.clamp(config.getDouble("arrows-per-second", 1), 0.1, 10);
         boltRange = Math.clamp(config.getDouble("bolt-range", 20), 1, 64);
         weaponPatterns = config.getStringList("weapon-items").stream().map(name -> name.toUpperCase(Locale.ROOT)).toList();

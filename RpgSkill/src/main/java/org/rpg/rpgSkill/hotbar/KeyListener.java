@@ -150,7 +150,7 @@ public final class KeyListener implements Listener {
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK && event.useInteractedBlock() != Event.Result.DENY
                 && event.getClickedBlock() != null && event.getClickedBlock().getType().isInteractable() && !player.isSneaking()) return;
         SkillKey key = player.isSneaking() ? SkillKey.SNEAK_RIGHT : SkillKey.RIGHT;
-        if (!uses(player, key)) return;
+        if (!uses(player, key) || key == SkillKey.RIGHT && service.blocksWithWeapon(player)) return;
         event.setCancelled(true); // 활을 당기거나 창으로 돌진하지 않게 한다
         if (state.noRightUntil >= clock) return;
         press(player, key);

@@ -441,7 +441,10 @@ public final class ClassService implements RpgClassApi {
         if (!removed.isEmpty()) player.sendMessage("§e[직업] §f전 직업의 무기가 사라졌습니다: " + String.join("§f, ", removed));
     }
 
-    /** 첫 무기 중 대신 쓸 것이 없는 것. 방패처럼 직업 무기가 아닌 것은 같은 종류가 있는지 본다. */
+    /**
+     * 첫 무기 중 대신 쓸 것이 없는 것. 수호자의 창과 방패처럼 첫 무기가 여러 종류면 종류마다 따로 본다.
+     * 첫 무기가 아닌 종류의 직업 무기가 있으면 그것을 대신 쓸 수 있다.
+     */
     private List<ItemStack> missingWeapons(Player player, ClassDefinition own) {
         Set<String> owned = new HashSet<>();
         for (Inventory inventory : List.of(player.getInventory(), player.getEnderChest())) {
@@ -450,17 +453,21 @@ public final class ClassService implements RpgClassApi {
                 if (type != null && weapons.canFight(player, item)) owned.add(type);
             }
         }
-        List<ItemStack> missing = new ArrayList<>();
+        List<ItemStack> first = new ArrayList<>();
         for (String id : starters.getOrDefault(own.id(), List.of())) {
-            ItemStack item;
             try {
-                item = core.createItems(id, 1).getFirst();
+                first.add(core.createItems(id, 1).getFirst());
             } catch (IllegalArgumentException e) {
                 logger.warning(own.name() + "의 첫 무기를 만들지 못했습니다: " + e.getMessage()); // 그사이 지운 장비
-                continue;
             }
+        }
+        Set<String> others = new HashSet<>(own.weaponTypes());
+        first.forEach(item -> others.remove(weapons.type(item)));
+        boolean replaced = !Collections.disjoint(owned, others);
+        List<ItemStack> missing = new ArrayList<>();
+        for (ItemStack item : first) {
             String type = weapons.type(item);
-            if (type == null || owned.contains(type) || own.weaponTypes().contains(type) && !Collections.disjoint(owned, own.weaponTypes())) continue;
+            if (type == null || owned.contains(type) || own.weaponTypes().contains(type) && replaced) continue;
             weapons.bind(item);
             missing.add(item);
         }

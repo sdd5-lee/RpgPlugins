@@ -3,7 +3,7 @@
 # 이름:
 #   name, material(바탕 아이템), grade(common, uncommon, rare, epic, legendary, mythic)
 #   slot: mainhand, offhand, helmet, chestplate, leggings, boots
-#   weapon-type: config.yml의 무기 종류. 무기에는 꼭 있어야 하고 방패에도 적습니다
+#   weapon-type: config.yml의 무기 종류. 무기에는 꼭 있어야 합니다. 방패도 mainhand에 드는 무기입니다
 #   level: 아이템 레벨. 필요 레벨도 같고, 다르게 하려면 required-level을 적습니다
 #   stats: {attack: 6, "defense%": 5}   이름 뒤에 %를 붙이면 비율로 올립니다. 행운은 넣을 수 없습니다
 #   effects: [이름]   effects.yml의 능력. 모든 등급에 넣을 수 있음
@@ -15,7 +15,7 @@ traveler_axe:        {name: 여행자의 도끼, material: IRON_AXE, grade: comm
 traveler_bow:        {name: 여행자의 활, material: BOW, grade: common, slot: mainhand, weapon-type: bow, level: 1, stats: {attack: 7}}
 traveler_staff:      {name: 여행자의 지팡이, material: STICK, grade: common, slot: mainhand, weapon-type: staff, level: 1, stats: {magic-attack: 6}}
 traveler_spear:      {name: 여행자의 창, material: IRON_SPEAR, grade: common, slot: mainhand, weapon-type: spear, level: 1, stats: {attack: 7}}
-traveler_shield:     {name: 여행자의 방패, material: SHIELD, grade: common, slot: offhand, weapon-type: shield, level: 1, stats: {defense: 2, magic-defense: 2}}
+traveler_shield:     {name: 여행자의 방패, material: SHIELD, grade: common, slot: mainhand, weapon-type: shield, level: 1, stats: {attack: 5, defense: 2, magic-defense: 2}}
 traveler_mace:       {name: 여행자의 메이스, material: MACE, grade: common, slot: mainhand, weapon-type: mace, level: 1, stats: {magic-attack: 7}}
 traveler_helmet:     {name: 여행자의 투구, material: LEATHER_HELMET, grade: common, slot: helmet, level: 1, stats: {defense: 1, magic-defense: 1}}
 traveler_chestplate: {name: 여행자의 갑옷, material: LEATHER_CHESTPLATE, grade: common, slot: chestplate, level: 1, stats: {defense: 2, magic-defense: 2}}

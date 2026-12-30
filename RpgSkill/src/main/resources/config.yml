@@ -20,10 +20,13 @@ arrows-per-second: 1     # 공격 속도 스탯만큼 더 빨라짐
 bolt-weapons: [staff]    # 마법 구슬. 무기의 공격 속도를 따름
 bolt-range: 20           # 마법 구슬이 날아가는 거리(칸)
 
+# 우클릭이 언제나 막기인 무기 종류. 이 무기를 들면 우클릭 칸의 스킬은 숫자 키 3으로 씁니다. 쉬프트+우클릭은 그대로 스킬 칸입니다.
+block-weapons: [shield]
+
 # 스킬 포인트를 되돌릴 수 있는 마을 구역. 지금은 미드가르드의 시작마을과 큰 나무 둘레입니다. 비워 두면 전투 중만 아니면 어디서나 됩니다.
 respec-areas:
   - {world: world, from: [-84, -64, -84], to: [84, 320, 84]}
 
 # 1번 칸에 있어야 스킬이 나가는 무기. *는 앞부분이 무엇이든 된다는 뜻입니다.
 # 피해 종류가 적힌 RPG 무기는 여기에 없어도 됩니다. 직업 플러그인이 있으면 직업 무기를 대신 확인합니다.
-weapon-items: ["*_SWORD", "*_AXE", "*_SPEAR", BOW, CROSSBOW, TRIDENT, MACE]
+weapon-items: ["*_SWORD", "*_AXE", "*_SPEAR", BOW, CROSSBOW, TRIDENT, MACE, SHIELD]

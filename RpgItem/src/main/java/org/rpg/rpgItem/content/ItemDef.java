@@ -21,13 +21,18 @@ public sealed interface ItemDef {
     List<String> lore();
 
     /**
-     * @param weaponType 무기나 방패가 아니면 null
+     * @param weaponType 무기가 아니면 null
      * @param effects    능력
      * @param model      리소스팩의 아이템 모델. 없으면 null
      */
     record Equipment(String id, String name, Material material, Grade grade, EquipSlot slot, WeaponType weaponType,
                      int level, int requiredLevel, List<StatModifier> stats, List<EffectDef> effects, List<String> lore,
                      String model, boolean glow) implements ItemDef {
+
+        /** 랜덤 옵션과 룬을 고르는 부위. 방패는 손에 드는 무기지만 방어구처럼 방어 옵션과 방어구의 인챈트가 붙는다. */
+        public EquipSlot traitSlot() {
+            return material == Material.SHIELD ? EquipSlot.OFFHAND : slot;
+        }
     }
 
     /**
@@ -58,7 +63,7 @@ public sealed interface ItemDef {
         /** 이 장비에 넣으면 붙는 인챈트. 넣을 수 없으면 null. */
         public String enchantFor(Equipment equipment) {
             RuneTarget target = RuneTarget.of(equipment);
-            if (target == RuneTarget.ARMOR && !armorSlots.contains(equipment.slot())) return null;
+            if (target == RuneTarget.ARMOR && !armorSlots.contains(equipment.traitSlot())) return null;
             return enchants.get(target);
         }
     }

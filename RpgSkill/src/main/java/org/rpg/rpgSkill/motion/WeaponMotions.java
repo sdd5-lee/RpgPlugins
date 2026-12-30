@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * 기본 공격의 움직임. 직업마다 쓰는 무기가 정해져 있어 무기 종류로 고른다.
- * 전사는 세 번 이어 베고, 수호자는 찌르고, 사제는 내려치고, 궁수와 마법사는 쏘는 순간을 그린다.
+ * 전사는 세 번 이어 베고, 수호자는 창으로 찌르거나 방패로 밀치고, 사제는 내려치고, 궁수와 마법사는 쏘는 순간을 그린다.
  */
 public final class WeaponMotions {
 
@@ -58,6 +58,11 @@ public final class WeaponMotions {
                 motion.thrust(player, step == 2 ? 4.5 : 3.5, SPEAR);
                 if (step == 2) motion.slash(player, 3, 150, 0, true, SPEAR, 3);
                 sound(player, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1.5f);
+            }
+            case "shield" -> {
+                motion.push(player, step == 2 ? 2.6 : 1.8, SPEAR);
+                if (step == 2) motion.shockwave(front(player, 2), 1.8, SPEAR);
+                sound(player, Sound.ITEM_SHIELD_BLOCK, step == 2 ? 0.6f : 0.8f);
             }
             case "mace" -> {
                 motion.slash(player, 2.6, 130, step == 1 ? -60 : -90, false, MACE, 3);

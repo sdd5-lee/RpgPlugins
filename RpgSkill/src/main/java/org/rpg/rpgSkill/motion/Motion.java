@@ -143,6 +143,35 @@ public final class Motion {
         hoop(tip, forward, 0.1, 0.7, 10, bright(color), 6);
     }
 
+    /**
+     * 몸 앞에 세운 방패를 앞으로 밀친다. 여덟 모로 난 판이 커지며 나아가고 앞쪽의 공기가 둥글게 밀려난다.
+     * 눈에 너무 가까우면 자기 화면을 가려서, 한 걸음 앞의 가슴 높이에서 얇게 시작한다.
+     */
+    public void push(Player player, double distance, Color color) {
+        Vector forward = player.getEyeLocation().getDirection();
+        Vector side = side(forward);
+        Vector up = side.clone().crossProduct(forward).normalize();
+        Location body = player.getEyeLocation().subtract(0, 0.5, 0).add(forward.clone().multiply(1.3));
+        int parts = 8;
+        double step = 2 * Math.PI / parts;
+        double chord = 2 * Math.tan(step / 2) * 1.03;
+        double from = 0.55;
+        double to = 1.15;
+        Vector ahead = forward.clone().multiply(distance);
+        for (int i = 0; i < parts; i++) {
+            Vector out = turn(side, up, step * i);
+            Vector along = turn(side, up, step * i + Math.PI / 2);
+            ribbons.draw(body, new Ribbons.Shape(out.clone().multiply(from * 0.85), along, out, chord * from, from * 0.3),
+                    new Ribbons.Shape(ahead.clone().add(out.clone().multiply(to)), along, out, chord * to, 0.03), color, true, 5);
+        }
+        for (int i = 0; i < 18; i++) {
+            Vector out = turn(side, up, 2 * Math.PI * i / 18);
+            Location edge = body.clone().add(out.clone().multiply(from));
+            dot(edge, edge.clone().add(ahead).add(out.multiply(0.5)), i % 2 == 0 ? color : bright(color), 7);
+        }
+        hoop(body.clone().add(ahead), forward, 0.2, 1.3, 16, bright(color), 8);
+    }
+
     /** 두 자리를 잇는 빛줄기와 그 둘레를 도는 두 줄. */
     public void spiral(Location from, Location to, double radius, Color color) {
         Vector path = to.toVector().subtract(from.toVector());

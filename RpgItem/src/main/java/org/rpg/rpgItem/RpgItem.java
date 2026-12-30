@@ -22,6 +22,7 @@ import org.rpg.rpgItem.craft.RecipeBook;
 import org.rpg.rpgItem.craft.RuneService;
 import org.rpg.rpgItem.edit.EquipmentEditor;
 import org.rpg.rpgItem.edit.ItemFiles;
+import org.rpg.rpgItem.edit.ShieldUpgrade;
 import org.rpg.rpgItem.equip.EffectEngine;
 import org.rpg.rpgItem.equip.EquipmentTracker;
 import org.rpg.rpgItem.gui.ItemSettings;
@@ -70,6 +71,7 @@ public final class RpgItem extends JavaPlugin {
         boolean first = Files.notExists(folder.resolve("config.yml"));
         if (first) FILES.forEach(file -> saveResource(file, false));
         try {
+            new ShieldUpgrade(folder, getLogger()).run();
             reload();
         } catch (IllegalArgumentException e) {
             getLogger().log(Level.SEVERE, "설정을 읽지 못해 플러그인을 끕니다. 파일은 고치지 않았습니다.", e);

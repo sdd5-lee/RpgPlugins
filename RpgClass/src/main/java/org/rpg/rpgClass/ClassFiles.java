@@ -51,11 +51,28 @@ final class ClassFiles {
     /** 다른 모듈이 조건과 보상을 모두 등록한 뒤에 부른다. */
     void load() {
         Path folder = plugin.getDataFolder().toPath();
+        addShields(core.openConfig(folder.resolve("classes.yml"), (yaml, problems) -> () -> { }));
         classes = core.openConfig(folder.resolve("classes.yml"), (yaml, problems) -> read(rules == null ? null : rules.get(), yaml, problems));
         rules = core.openConfig(folder.resolve("config.yml"), (yaml, problems) -> read(yaml, classes.get(), problems));
         reload().forEach(plugin.getLogger()::warning);
         core.registerSettings(SettingsPage.of(plugin, core, "직업, 전직", Material.GOLDEN_HELMET, PERMISSION, rules, this::reload, fields(),
                 "직업의 이름과 보너스, 전직 조건, 마을 구역"));
+    }
+
+    /** 방패가 왼손의 보조 장비이던 때의 수호자에 방패를 무기로 넣는다. 무기 글자가 처음 값 그대로일 때만 한다. */
+    private void addShields(ConfigFile file) {
+        for (String id : file.get().getKeys(false)) {
+            ConfigurationSection now = file.get().getConfigurationSection(id);
+            if (now == null || !"창과 방패".equals(now.getString("weapon-name")) || !now.getStringList("weapon-types").equals(List.of("spear"))) continue;
+            file.change(yaml -> {
+                yaml.set(id + ".weapon-name", "창, 방패");
+                yaml.set(id + ".weapon-types", List.of("spear", "shield"));
+                List<String> vanilla = new ArrayList<>(yaml.getStringList(id + ".vanilla-weapons"));
+                if (!vanilla.contains("SHIELD")) vanilla.add("SHIELD");
+                yaml.set(id + ".vanilla-weapons", vanilla);
+            });
+            plugin.getLogger().info("classes.yml의 " + id + "에 방패를 직업 무기로 넣었습니다.");
+        }
     }
 
     /**

@@ -60,9 +60,9 @@ guardian:
   damage: 물리
   stat: endurance
   bonus: {attack: 0.25}
-  weapon-name: 창과 방패
-  weapon-types: [spear]
-  vanilla-weapons: ["*_SPEAR", TRIDENT]
+  weapon-name: 창, 방패
+  weapon-types: [spear, shield]
+  vanilla-weapons: ["*_SPEAR", TRIDENT, SHIELD]
   first-rewards:
     - {type: item, item: "rpgitem:traveler_spear"}
     - {type: item, item: "rpgitem:traveler_shield"}

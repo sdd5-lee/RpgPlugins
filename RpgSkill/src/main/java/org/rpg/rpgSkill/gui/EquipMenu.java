@@ -36,12 +36,12 @@ final class EquipMenu extends Menu {
 
     @Override
     protected void draw(Player player) {
-        set(SKILL_SLOT, SkillMenu.decorate(button(skill.icon(), "§a" + skill.name(), List.of("§7쓸 키를 고르세요.")), true));
+        set(SKILL_SLOT, SkillMenu.decorate(button(skill.icon(), "§a" + skill.name(), service.blocksWithWeapon(player) ? List.of("§7쓸 키를 고르세요.", "§7방패를 들면 우클릭은 막기입니다.") : List.of("§7쓸 키를 고르세요.")), true));
         for (int i = 0; i < SkillService.SLOTS; i++) {
             SkillDefinition current = service.equipped(player, i);
             List<String> lore = List.of(current == null ? "§e클릭하면 등록합니다." : current.equals(skill) ? "§a지금 이 키에 있습니다."
                     : "§e클릭하면 바꿉니다. §7지금: " + current.name());
-            ItemStack key = button(current == null ? Material.WHITE_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE, "§e" + SkillKey.of(i).displayName(), lore);
+            ItemStack key = button(current == null ? Material.WHITE_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE, "§e" + SkillKey.of(i).displayName(service.blocksWithWeapon(player)), lore);
             set(KEY_ROW + COLUMNS[i], key);
             if (current != null) set(CURRENT_ROW + COLUMNS[i], SkillMenu.decorate(button(current.icon(), "§a" + current.name(), lore), current.equals(skill)));
         }
@@ -58,7 +58,7 @@ final class EquipMenu extends Menu {
             if (slot != KEY_ROW + COLUMNS[i] && slot != CURRENT_ROW + COLUMNS[i]) continue;
             String problem = service.equip(player, i, skill);
             SkillMenu.report(player, problem);
-            if (problem == null) player.sendMessage("§e[스킬] §a" + skill.name() + "§f 스킬을 §e" + SkillKey.of(i).displayName() + "§f에 등록했습니다.");
+            if (problem == null) player.sendMessage("§e[스킬] §a" + skill.name() + "§f 스킬을 §e" + SkillKey.of(i).displayName(service.blocksWithWeapon(player)) + "§f에 등록했습니다.");
             back.run();
         }
     }

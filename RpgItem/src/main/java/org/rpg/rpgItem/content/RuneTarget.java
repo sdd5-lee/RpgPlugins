@@ -21,7 +21,7 @@ public enum RuneTarget {
     }
 
     public static RuneTarget of(ItemDef.Equipment equipment) {
-        if (equipment.slot() != EquipSlot.MAINHAND) return ARMOR;
+        if (equipment.traitSlot() != EquipSlot.MAINHAND) return ARMOR;
         return equipment.weaponType().ranged() ? RANGED : MELEE;
     }
 }

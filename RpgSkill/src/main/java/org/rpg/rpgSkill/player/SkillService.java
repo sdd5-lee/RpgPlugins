@@ -574,9 +574,16 @@ public final class SkillService implements RpgSkillApi {
         String name = item.getType().name();
         if (name.equals("BOW") || name.equals("CROSSBOW")) return "bow";
         if (name.equals("MACE")) return "mace";
+        if (name.equals("SHIELD")) return "shield";
         if (name.endsWith("_SWORD")) return "sword";
         if (name.endsWith("_AXE")) return "axe";
         return name.endsWith("_SPEAR") || name.equals("TRIDENT") ? "spear" : null;
+    }
+
+    /** 1번의 무기가 방패처럼 우클릭으로 막는 무기인지. 그러면 우클릭으로는 스킬이 나가지 않는다. */
+    public boolean blocksWithWeapon(Player player) {
+        String type = weaponType(player.getInventory().getItem(WEAPON_SLOT));
+        return type != null && settings.blockWeapons.contains(type);
     }
 
     public Map<String, String> weaponTypes() {
